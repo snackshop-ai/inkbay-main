@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="inkSweep" x1="0.03" y1="0.05" x2="0.97" y2="0.95">
+      <stop offset="0%" stop-color="#14110e" stop-opacity="0.98" />
+      <stop offset="32%" stop-color="#1e1a16" stop-opacity="0.92" />
+      <stop offset="64%" stop-color="#352e27" stop-opacity="0.7" />
+      <stop offset="86%" stop-color="#5b5044" stop-opacity="0.38" />
+      <stop offset="100%" stop-color="#7a6d5d" stop-opacity="0.2" />
+    </linearGradient>
+    <filter id="dryBrush" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035 0.09" numOctaves="3" seed="7" result="handWobble" />
+      <feDisplacementMap in="SourceGraphic" in2="handWobble" scale="1.6" xChannelSelector="R" yChannelSelector="G" result="wobbledStroke" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.42 0.52" numOctaves="3" seed="19" result="charcoalGrain" />
+      <feComponentTransfer in="charcoalGrain" result="charcoalMask">
+        <feFuncA type="linear" slope="3.0" intercept="-0.75" />
+      </feComponentTransfer>
+      <feComposite in="wobbledStroke" in2="charcoalMask" operator="in" result="dryGranulated" />
+      <feMerge>
+        <feMergeNode in="dryGranulated" />
+        <feMergeNode in="wobbledStroke" />
+      </feMerge>
+    </filter>
+  </defs>
+  <path
+    d="M12 3.5 C29 1.8 70 2.1 88 3.5 C95 4.2 98 9 96.8 20 C98.3 38 96.7 62 97.4 79 C96.7 91 91 96 81 96.5 C63 98 37 97 19 96.3 C8.5 95.8 3.1 91 3.7 79 C2.5 61 4 39 3.4 21 C3.6 10 6.4 4.5 12 3.5 Z M13 9 C29 7.5 70 7.8 87 9 C91.7 9.5 93 13.3 91.8 21 C93.2 39 91.5 61 92.4 77 C91.8 85.5 88.4 90 80.8 90.5 C63 92 37 91 19.2 90 C12 89.5 9.1 85.4 9.8 77 C8.6 61 10.1 39 9 22 C9.1 14.2 10.3 10.1 13 9 Z"
+    fill="url(#inkSweep)"
+    fill-rule="evenodd"
+    filter="url(#dryBrush)"
+  />
+  <circle cx="11" cy="5.2" r="1.8" fill="#161310" fill-opacity="0.82" />
+</svg>

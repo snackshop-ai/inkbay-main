@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="inkSweep" x1="0.03" y1="0.05" x2="0.97" y2="0.95">
+      <stop offset="0%" stop-color="#14110e" stop-opacity="0.98" />
+      <stop offset="32%" stop-color="#1e1a16" stop-opacity="0.92" />
+      <stop offset="62%" stop-color="#352e27" stop-opacity="0.68" />
+      <stop offset="85%" stop-color="#5b5044" stop-opacity="0.36" />
+      <stop offset="100%" stop-color="#7a6d5d" stop-opacity="0.2" />
+    </linearGradient>
+    <filter id="dryBrush" x="-10%" y="-20%" width="120%" height="140%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.032 0.09" numOctaves="3" seed="7" result="handWobble" />
+      <feDisplacementMap in="SourceGraphic" in2="handWobble" scale="1.2" xChannelSelector="R" yChannelSelector="G" result="wobbledStroke" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.42 0.52" numOctaves="3" seed="19" result="charcoalGrain" />
+      <feComponentTransfer in="charcoalGrain" result="charcoalMask">
+        <feFuncA type="linear" slope="3.0" intercept="-0.75" />
+      </feComponentTransfer>
+      <feComposite in="wobbledStroke" in2="charcoalMask" operator="in" result="dryGranulated" />
+      <feMorphology in="wobbledStroke" operator="erode" radius="0.45" result="thinSpine" />
+      <feMerge>
+        <feMergeNode in="dryGranulated" />
+        <feMergeNode in="thinSpine" />
+      </feMerge>
+    </filter>
+  </defs>
+  <path
+    d="M1.5 7 C25 5.5 75 6 97 7.5 C99 8 99 15 98.2 24 C99.3 40 97.8 60 98.8 77 C98.5 89 96.5 94 91 94.5 C70 96 30 95 9 94 C3 93.5 1.5 89 2 77 C1 60 2.5 40 1.8 24 C1.5 14 1.8 9 1.5 7 Z M2.8 11 C26 9.5 74 10 96.2 11.5 C97.5 12 97.8 17 97 24 C98 40 96.7 60 97.7 77 C97.4 85 95.8 89.5 90.5 90 C70 91.2 30 90.5 9.5 89.5 C4.5 89 3.4 85 3.8 77 C2.8 60 4.1 40 3.4 24 C3.2 17 3.6 12 2.8 11 Z"
+    fill="url(#inkSweep)"
+    fill-rule="evenodd"
+    filter="url(#dryBrush)"
+  />
+  <circle cx="2.5" cy="8" r="1.2" fill="#161310" fill-opacity="0.82" />
+</svg>
