@@ -4,6 +4,7 @@ import {
   AppSettings,
   CertRecord,
   CertTrack,
+  ModerationLane,
   TabKey,
   TranslationJob,
   TranslationLanguage,
@@ -45,7 +46,6 @@ interface ProfileViewProps {
   username: string | null;
   authorBio: string;
   inkBalance: number;
-  piBalance: number;
   followedAuthorsCount: number;
   readingCount: number;
   streakDays: number;
@@ -53,9 +53,9 @@ interface ProfileViewProps {
   translationJobs: TranslationJob[];
   reports: ViolationReport[];
   settings: AppSettings;
-  onConnectPi: (name: string) => void;
+  onConnectPi: () => void;
   onDisconnectPi: () => void;
-  onUpdateProfile: (name: string, bio: string) => void;
+  onUpdateProfile: (bio: string) => void;
   onGoToTab: (tab: TabKey) => void;
   onClaimTranslationJob: (jobId: string) => void;
   onSubmitTranslationJob: (jobId: string, translatedText: string, aiAssisted: boolean) => void;
@@ -64,9 +64,9 @@ interface ProfileViewProps {
     storyTitle: string,
     targetType: ViolationReport['targetType'],
     category: ViolationReport['category'],
-    reason: string
+    reason: string,
+    lane: ModerationLane
   ) => void;
-  onVoteReport: (reportId: string, approvePenalty: boolean) => void;
   onRedeemInvite: (code: string) => boolean;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onResetLocalData: () => void;
@@ -77,7 +77,6 @@ interface ProfileViewProps {
 export const ProfileView: React.FC<ProfileViewProps> = ({
   username,
   authorBio,
-  piBalance,
   followedAuthorsCount,
   readingCount,
   streakDays,
@@ -92,7 +91,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onSubmitTranslationJob,
   onCompleteExam,
   onCreateReport,
-  onVoteReport,
   onRedeemInvite,
   onUpdateSettings,
   onResetLocalData,
@@ -112,7 +110,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   // Modals matching screenshots
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
-  const [editNameInput, setEditNameInput] = useState(username || 'DocGiaInkBay');
   const [editBioInput, setEditBioInput] = useState(authorBio);
   const [showUiLangSheet, setShowUiLangSheet] = useState(false);
   const [showWorldLangSheet, setShowWorldLangSheet] = useState(false);
@@ -173,9 +170,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     return (
       <ReportCenterView
         reports={reports}
-        isModCertified={Boolean(modCert?.certified)}
         onCreateReport={onCreateReport}
-        onVoteReport={onVoteReport}
         onBack={() => setSubScreen('main')}
       />
     );
@@ -184,8 +179,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   if (subScreen === 'simulation') {
     return (
       <SimulationLabView
-        currentUsername={username}
-        onSelectAccount={onConnectPi}
         onOpenReports={() => setSubScreen('reports')}
         onOpenAssessment={() => setSubScreen('assessment')}
         onBack={() => setSubScreen('main')}
@@ -199,7 +192,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <div className="relative z-10 mx-auto w-full max-w-4xl space-y-5 px-4 pt-2 pb-28 sm:px-8">
         <ScreenHeader
           title="Sách trắng INKBAY"
-          subtitle="Kinh tế INK local, ký quỹ 365 ngày, kiểm duyệt và 3 lớp ngôn ngữ."
+          subtitle="Bản xem thử cơ chế R2; dữ liệu local, không phải giao dịch hoặc quyền lợi thực."
           onBack={() => setSubScreen('main')}
           backLabel="Quay lại Hồ sơ"
         />
@@ -360,7 +353,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <span className="font-serif-literary text-[17px] font-semibold text-[#f5ebd6]">
                   @{username}
                 </span>
-                <span className="text-[12px] text-[#cbb692]">· {piBalance.toFixed(1)} π</span>
+                <span className="text-[12px] text-[#cbb692]">· Pi SDK · backend chưa xác minh</span>
                 <button
                   type="button"
                   onClick={onDisconnectPi}
@@ -374,16 +367,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   onClick={() => setSubScreen('simulation')}
                   className="inline-flex items-center rounded border border-[#8e8475] px-2.5 py-1 text-[12px] text-[#f5ebd6] hover:bg-white/10 cursor-pointer"
                 >
-                  Đổi tài khoản Sandbox
+                  Phòng mô phỏng
                 </button>
               </div>
             ) : (
               <button
                 type="button"
-                onClick={() => setSubScreen('simulation')}
+                onClick={() => void onConnectPi()}
                 className="inline-flex min-h-[38px] items-center rounded border border-[#8e8475] px-4 py-1.5 text-[14px] font-medium text-[#f5ebd6] transition-colors hover:bg-white/10 cursor-pointer"
               >
-                Chọn tài khoản Sandbox
+                Đăng nhập bằng Pi
               </button>
             )}
             <p className="text-[13px] text-[#c7bca9]">{authorBio}</p>
@@ -418,7 +411,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <button
           type="button"
           onClick={() => {
-            setEditNameInput(username || '');
             setEditBioInput(authorBio);
             setShowEditProfileModal(true);
           }}
@@ -449,7 +441,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             if (!inviteCodeInput.trim()) return;
             const ok = onRedeemInvite(inviteCodeInput.trim());
             if (ok) {
-              setInviteFeedback('Đã liên kết mã mời thành công. Hoa hồng 1% chỉ ghi nhận sau khi người được mời mở khóa chương trả phí.');
+              setInviteFeedback('Đã lưu mã mời trong bản demo local; chưa ghi nhận referral hoặc INK thực.');
               setInviteCodeInput('');
             } else {
               setInviteFeedback('Mã mời không hợp lệ hoặc tài khoản đã liên kết mã trước đó.');
@@ -471,8 +463,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </form>
 
         <p className="text-[11.5px] leading-relaxed text-[#5e5446]">
-          Hoa hồng 1% chỉ tính trên lượt mở khóa chương trả phí của người được mời, trích từ phí
-          nền tảng. Không áp dụng cho tip, cọc hay stake.
+          Referral là bucket 1% trong split 10.000 bps của direct paid unlock đủ điều kiện, không
+          trừ thêm từ platform fee. Earning window: 12 tháng lịch UTC; mỗi khoản có hold 30 ngày.
+          Đây là mô phỏng local.
         </p>
       </ParchmentScrollBox>
 
@@ -514,7 +507,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
         <ParchmentScrollBox className="space-y-3 p-4">
           <p className="text-[13.5px] leading-relaxed text-[#2c2620]">
-            Kinh tế INK local, ký quỹ 365 ngày, kiểm duyệt, stake và 3 lớp ngôn ngữ.
+            Giao diện mô phỏng để xem các luồng R2. Chưa kết nối dịch vụ có thẩm quyền; số dư, chứng
+            chỉ và trạng thái không phải dữ liệu vận hành.
           </p>
           <VermilionSealButton onClick={() => setSubScreen('whitepaper')} className="w-full">
             Sách trắng INKBAY
@@ -757,26 +751,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              onUpdateProfile(
-                editNameInput.trim() || username || 'DocGiaInkBay',
-                editBioInput.trim() || 'Tác giả trên InkBay.'
-              );
+              onUpdateProfile(editBioInput.trim() || 'Tác giả trên InkBay.');
               setShowEditProfileModal(false);
             }}
             className="space-y-4"
           >
-            <div>
-              <label className="mb-1 block text-[13px] font-semibold text-[#1e1b18]">
-                Tên hiển thị
-              </label>
-              <input
-                type="text"
-                value={editNameInput}
-                onChange={(e) => setEditNameInput(e.target.value)}
-                placeholder="Tên tài khoản sandbox..."
-                className="w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2 text-[14px]"
-              />
-            </div>
             <div>
               <label className="mb-1 block text-[13px] font-semibold text-[#1e1b18]">
                 Giới thiệu ngắn

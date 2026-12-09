@@ -19,6 +19,7 @@ import {
   AppSettings,
   CertRecord,
   CertTrack,
+  ModerationLane,
   NotificationItem,
   Story,
   StoryChapter,
@@ -31,6 +32,12 @@ import {
   TranslationLanguage,
   ViolationReport,
 } from './types';
+import {
+  BENEFICIARY_DISCOUNT_ENABLED,
+  MARKET_POLICY_APPROVED,
+  STAKING_BACKEND_CONNECTED,
+} from './demoGates';
+import { authenticatePiUser } from './piSdk';
 import {
   BottomScrollNav,
   HeaderBar,
@@ -47,8 +54,8 @@ import { WalletViews } from './components/WalletViews';
 import { ProfileSubScreen, ProfileView } from './components/ProfileView';
 import EnvironmentBanner from './components/EnvironmentBanner';
 
-const makeTxHash = () =>
-  `0x${Math.random().toString(16).slice(2, 6)}...${Math.random().toString(16).slice(2, 6)}`;
+const makeDemoReference = () =>
+  `DEMO-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
 const DEFAULT_SETTINGS: AppSettings = {
   uiLanguage: 'vi',
@@ -65,9 +72,7 @@ const DEFAULT_SETTINGS: AppSettings = {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabKey>('kham_pha');
-  const [username, setUsername] = useState<string | null>(() => {
-    return localStorage.getItem('inkbay_username') || null;
-  });
+  const [username, setUsername] = useState<string | null>(null);
   const [authorBio, setAuthorBio] = useState<string>(() => {
     return localStorage.getItem('inkbay_author_bio') || 'Tác giả trên InkBay.';
   });
@@ -170,14 +175,6 @@ export default function App() {
   >('default');
 
   useEffect(() => {
-    if (username) {
-      localStorage.setItem('inkbay_username', username);
-    } else {
-      localStorage.removeItem('inkbay_username');
-    }
-  }, [username]);
-
-  useEffect(() => {
     localStorage.setItem('inkbay_author_bio', authorBio);
   }, [authorBio]);
 
@@ -245,7 +242,7 @@ export default function App() {
         status: extra?.status || 'Hoàn tất',
         note: extra?.note,
         timestamp: 'Vừa xong',
-        txHash: makeTxHash(),
+        reference: makeDemoReference(),
       },
       ...prev,
     ]);
@@ -272,16 +269,28 @@ export default function App() {
     );
   };
 
-  const handleConnectPi = (name: string) => {
-    setUsername(name);
-    pushNotification(
-      'Đã chọn tài khoản sandbox',
-      `Tài khoản @${name} đã sẵn sàng đọc, sáng tác, dịch thuật và stake INK trên dữ liệu local.`
-    );
+  const handleConnectPi = async () => {
+    try {
+      const user = await authenticatePiUser((payment) => {
+        pushNotification(
+          'Thanh toán Pi cần xử lý',
+          `Giao dịch ${payment.identifier || 'không rõ mã'} chưa được backend đối soát. Không tiếp tục thanh toán trong bản demo.`
+        );
+      });
+      setUsername(user.username);
+      pushNotification(
+        'Đăng nhập Pi thành công',
+        `Pi SDK đã xác thực @${user.username}. Backend InkBay chưa xác minh access token, nên tài khoản chưa có quyền giao dịch thật.`
+      );
+    } catch (error) {
+      pushNotification(
+        'Không thể đăng nhập Pi',
+        error instanceof Error ? error.message : 'Pi SDK trả về lỗi không xác định.'
+      );
+    }
   };
 
-  const handleUpdateProfile = (name: string, bio: string) => {
-    if (name) setUsername(name);
+  const handleUpdateProfile = (bio: string) => {
     setAuthorBio(bio);
   };
 
@@ -297,6 +306,10 @@ export default function App() {
   };
 
   const handleStakeStory = (storyId: string, amount: number): boolean => {
+    if (!STAKING_BACKEND_CONNECTED) {
+      pushNotification('GATE_DISABLED', 'Stake chưa được kết nối với backend có thẩm quyền.');
+      return false;
+    }
     if (inkBalance < amount || amount <= 0) return false;
     const target = stories.find((s) => s.id === storyId);
     if (!target || (username && target.author === username)) return false;
@@ -310,6 +323,10 @@ export default function App() {
   };
 
   const handleUnstake = (storyId: string, amount: number) => {
+    if (!STAKING_BACKEND_CONNECTED) {
+      pushNotification('GATE_DISABLED', 'Rút stake cần kiểm tra kỳ hạn và trạng thái từ backend.');
+      return;
+    }
     const target = stories.find((s) => s.id === storyId);
     setUserStakes((prev) => {
       const next = { ...prev };
@@ -340,8 +357,17 @@ export default function App() {
   };
 
   const handleUnlockChapter = (storyId: string, chapter: StoryChapter): boolean => {
+    const targetStory = stories.find((story) => story.id === storyId);
+    if (targetStory?.lifecycleStatus === 'WIND_DOWN' && chapter.inkCost > 0) {
+      pushNotification('WIND_DOWN', 'Không nhận bán mới trong thời gian kết thúc tác phẩm.');
+      return false;
+    }
+    if (chapter.inkCost > 0 && !MARKET_POLICY_APPROVED) {
+      pushNotification('GATE_DISABLED', 'Paid unlock chưa khả dụng khi market policy chưa được phê duyệt.');
+      return false;
+    }
     const hasActiveStake = (userStakes[storyId] || 0) > 0;
-    const effectiveCost = hasActiveStake
+    const effectiveCost = hasActiveStake && BENEFICIARY_DISCOUNT_ENABLED
       ? Math.ceil(chapter.inkCost * 0.85)
       : chapter.inkCost;
     if (inkBalance < effectiveCost) return false;
@@ -376,13 +402,6 @@ export default function App() {
     return true;
   };
 
-  const handleRecordRead = (storyId: string) => {
-    setReadStoryIds((prev) => (prev.includes(storyId) ? prev : [storyId, ...prev]));
-    setStories((prev) =>
-      prev.map((s) => (s.id === storyId ? { ...s, reads: s.reads + 1 } : s))
-    );
-  };
-
   const handleToggleBookmark = (storyId: string) => {
     setBookmarkedIds((prev) =>
       prev.includes(storyId) ? prev.filter((id) => id !== storyId) : [...prev, storyId]
@@ -390,21 +409,22 @@ export default function App() {
   };
 
   const handlePublishStory = (newStory: Story) => {
-    const escrowCost = newStory.isDraft ? 0 : 1000;
-    if (escrowCost > 0 && inkBalance >= escrowCost) {
-      setInkBalance((b) => b - escrowCost);
-      pushTx('publish', `Xuất bản & ký quỹ "${newStory.title}" (365 ngày)`, -escrowCost, {
+    if (!newStory.isDraft) {
+      if (!MARKET_POLICY_APPROVED) {
+        pushNotification('GATE_DISABLED', 'Market policy chưa được phê duyệt; chỉ có thể lưu bản nháp.');
+        return;
+      }
+      if (inkBalance < 1000) {
+        pushNotification('Không đủ INK ký quỹ', 'Xuất bản cần 1.000 INK ký quỹ trong 180 ngày.');
+        return;
+      }
+      setInkBalance((b) => b - 1000);
+      pushTx('publish', `Mô phỏng ký quỹ "${newStory.title}" (180 ngày)`, -1000, {
         status: 'Escrow',
         note: 'Ký quỹ bảo chứng bản quyền tác phẩm',
       });
     } else {
-      pushTx(
-        'publish',
-        newStory.isDraft
-          ? `Lưu bản nháp "${newStory.title}"`
-          : `Xuất bản "${newStory.title}"`,
-        0
-      );
+      pushTx('publish', `Lưu bản nháp "${newStory.title}"`, 0);
     }
     setStories((prev) => [newStory, ...prev]);
     pushNotification(
@@ -424,6 +444,19 @@ export default function App() {
     chapter: StoryChapter,
     nextStatus?: Story['status']
   ) => {
+    const targetStory = stories.find((story) => story.id === storyId);
+    if (!targetStory) {
+      pushNotification('Không tìm thấy tác phẩm', 'Không thể lưu chương vì tác phẩm không còn tồn tại.');
+      return;
+    }
+    if (targetStory?.lifecycleStatus === 'WIND_DOWN' && !chapter.isDraft) {
+      pushNotification('WIND_DOWN', 'Không thể phát hành chương mới trong thời gian kết thúc tác phẩm.');
+      return;
+    }
+    if (!chapter.isDraft && !MARKET_POLICY_APPROVED) {
+      pushNotification('GATE_DISABLED', 'Không thể phát hành chương khi market policy chưa được phê duyệt.');
+      return;
+    }
     setStories((prev) =>
       prev.map((s) =>
         s.id === storyId
@@ -438,21 +471,25 @@ export default function App() {
     pushTx('publish', chapter.isDraft ? `Lưu nháp ${chapter.title}` : `Đăng ${chapter.title}`, 0);
   };
 
-  const handleDeleteStory = (storyId: string) => {
+  const handleRequestWindDown = (storyId: string) => {
     const target = stories.find((s) => s.id === storyId);
-    setStories((prev) => prev.filter((s) => s.id !== storyId));
-    setBookmarkedIds((prev) => prev.filter((id) => id !== storyId));
-    setReadStoryIds((prev) => prev.filter((id) => id !== storyId));
-    setComments((prev) => prev.filter((c) => c.storyId !== storyId));
-    if (selectedStoryId === storyId) {
-      setSelectedStoryId(null);
+    if (!target) {
+      pushNotification('Không tìm thấy tác phẩm', 'Không thể cập nhật lifecycle cho tác phẩm này.');
+      return;
     }
-    if (target) {
-      pushNotification(
-        'Đã xóa tác phẩm',
-        `Tác phẩm "${target.title}" đã được gỡ khỏi danh sách. Cọc tố cáo (nếu có) được hoàn trả 100% và ký quỹ không mở khóa sớm.`
-      );
+    if (target.lifecycleStatus === 'WIND_DOWN') {
+      pushNotification('WIND_DOWN', 'Tác phẩm đã ở trạng thái wind-down trong bản demo.');
+      return;
     }
+    setStories((prev) =>
+      prev.map((story) =>
+        story.id === storyId ? { ...story, lifecycleStatus: 'WIND_DOWN' } : story
+      )
+    );
+    pushNotification(
+      'Đã yêu cầu wind-down (demo)',
+      `Tác phẩm "${target.title}" được giữ lại cùng chapter lineage, quyền đọc và hồ sơ liên quan. Việc đóng bán/settlement cần backend.`
+    );
   };
 
   const handleUpdateChapter = (
@@ -594,55 +631,29 @@ export default function App() {
     targetType: ViolationReport['targetType'],
     category: ViolationReport['category'],
     reason: string,
-    requireDeposit = false
-  ): boolean => {
-    if (requireDeposit) {
-      if (inkBalance < 20) return false;
-      setInkBalance((b) => b - 20);
-      pushTx('stake', `Cọc gửi tố cáo "${storyTitle}"`, -20);
-    }
+    lane: ModerationLane
+  ) => {
     const id = `rep-${Date.now()}`;
     const newRep: ViolationReport = {
       id,
       storyTitle,
       targetType,
+      lane,
       category,
       reporter: username || 'DocGiaPi',
-      reporterCount: 1,
+      reporterCount: 0,
       reason,
       status: 'Chờ thẩm định',
-      votesForPenalty: 1,
+      votesForPenalty: 0,
       votesAgainst: 0,
-      penaltyInk: 50,
+      penaltyInk: 0,
       createdAt: 'Vừa xong',
     };
     setReports((prev) => [newRep, ...prev]);
     setMyReportIds((prev) => [id, ...prev]);
-    pushNotification('Đã ghi nhận hồ sơ báo cáo', `Báo cáo về "${storyTitle}" đang chờ thẩm định.`);
-    return true;
-  };
-
-  const handleVoteReport = (reportId: string, approvePenalty: boolean) => {
-    setReports((prev) =>
-      prev.map((r) => {
-        if (r.id !== reportId) return r;
-        const nextFor = approvePenalty ? r.votesForPenalty + 1 : r.votesForPenalty;
-        const nextAgainst = !approvePenalty ? r.votesAgainst + 1 : r.votesAgainst;
-        const totalVotes = nextFor + nextAgainst;
-        const consensus = Math.max(nextFor, nextAgainst) / Math.max(1, totalVotes);
-        const nextStatus =
-          totalVotes >= 10 && consensus >= 0.9
-            ? nextFor > nextAgainst
-              ? 'Đã xử lý'
-              : 'Bác bỏ'
-            : r.status;
-        return {
-          ...r,
-          votesForPenalty: nextFor,
-          votesAgainst: nextAgainst,
-          status: nextStatus,
-        };
-      })
+    pushNotification(
+      'Đã thêm hồ sơ mô phỏng',
+      `Báo cáo về "${storyTitle}" chỉ được lưu local; chưa gửi tới hệ thống kiểm duyệt.`
     );
   };
 
@@ -651,7 +662,7 @@ export default function App() {
     setInviteRedeemed(true);
     localStorage.setItem('inkbay_invite_redeemed', 'true');
     pushTx('reward', `Liên kết mã mời ${code.toUpperCase()}`, 0, {
-      note: 'Liên kết thành công; hoa hồng 1% được ghi nhận khi người được mời mở khóa chương trả phí',
+      note: 'Mã demo local. Referral 1% là bucket trong split direct paid unlock đủ điều kiện; earning window 12 tháng UTC, hold 30 ngày mỗi unlock.',
     });
     return true;
   };
@@ -716,7 +727,7 @@ export default function App() {
             onLanguageChange={setLanguageFilter}
             onSelectStory={(story) => setSelectedStoryId(story.id)}
             onOpenStakeLeaderboard={() => setShowStakeLeaderboard(true)}
-            onConnectPi={() => setActiveTab('ho_so')}
+            onConnectPi={handleConnectPi}
             userStakes={userStakes}
           />
         )}
@@ -747,7 +758,7 @@ export default function App() {
             onConsumeSubModeHint={() => setStudioSubModeHint('default')}
             onPublishStory={handlePublishStory}
             onUpdateStory={handleUpdateStory}
-            onDeleteStory={handleDeleteStory}
+            onRequestWindDown={handleRequestWindDown}
             onAddChapter={handleAddChapter}
             onUpdateChapter={handleUpdateChapter}
             onAddComment={handleAddComment}
@@ -759,9 +770,7 @@ export default function App() {
               setProfileSubScreenHint('certificates');
               setActiveTab('ho_so');
             }}
-            onSubmitNewReport={(st, tt, cat, rsn) =>
-              handleCreateReport(st, tt, cat, rsn, true)
-            }
+            onSubmitNewReport={handleCreateReport}
           />
         )}
 
@@ -809,7 +818,6 @@ export default function App() {
             username={username}
             authorBio={authorBio}
             inkBalance={inkBalance}
-            piBalance={piBalance}
             followedAuthorsCount={bookmarkedIds.length}
             readingCount={readStoryIds.length}
             streakDays={readStoryIds.length > 0 ? 1 : 0}
@@ -826,8 +834,7 @@ export default function App() {
             onClaimTranslationJob={handleClaimTranslationJob}
             onSubmitTranslationJob={handleSubmitTranslationJob}
             onCompleteExam={handleCompleteExam}
-            onCreateReport={(st, tt, cat, rsn) => handleCreateReport(st, tt, cat, rsn, false)}
-            onVoteReport={handleVoteReport}
+            onCreateReport={handleCreateReport}
             onRedeemInvite={handleRedeemInvite}
             onUpdateSettings={(patch) => setSettings((prev) => ({ ...prev, ...patch }))}
             onResetLocalData={handleResetLocalData}
@@ -861,7 +868,6 @@ export default function App() {
           onStakeStory={handleStakeStory}
           onUnlockChapter={handleUnlockChapter}
           onTipAuthor={handleTipAuthor}
-          onRecordRead={handleRecordRead}
           onAddComment={handleAddComment}
           onLikeComment={handleLikeComment}
           onGoToWallet={() => {

@@ -17,10 +17,12 @@ import {
   StoryComment,
   StoryFormat,
   StoryGenre,
+  ModerationLane,
   TranslationJob,
   TranslationLanguage,
   ViolationReport,
 } from '../types';
+import { MARKET_POLICY_APPROVED } from '../demoGates';
 import {
   DarkInkCard,
   GoldenBrushButton,
@@ -108,7 +110,7 @@ interface StudioViewsProps {
   comments: StoryComment[];
   onPublishStory: (newStory: Story) => void;
   onUpdateStory: (storyId: string, patch: Partial<Story>) => void;
-  onDeleteStory: (storyId: string) => void;
+  onRequestWindDown: (storyId: string) => void;
   onAddChapter: (storyId: string, chapter: StoryChapter, nextStatus?: Story['status']) => void;
   onUpdateChapter: (storyId: string, chapterId: string, patch: Partial<StoryChapter>) => void;
   onAddComment: (storyId: string, content: string) => void;
@@ -129,8 +131,9 @@ interface StudioViewsProps {
     storyTitle: string,
     targetType: ViolationReport['targetType'],
     category: ViolationReport['category'],
-    reason: string
-  ) => boolean;
+    reason: string,
+    lane: ModerationLane
+  ) => void;
   initialSubModeHint?: 'default' | 'translator_center' | 'works';
   onConsumeSubModeHint?: () => void;
 }
@@ -153,7 +156,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
   comments,
   onPublishStory,
   onUpdateStory,
-  onDeleteStory,
+  onRequestWindDown,
   onAddChapter,
   onUpdateChapter,
   onAddComment,
@@ -190,6 +193,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
   const [repStory, setRepStory] = useState('');
   const [repType, setRepType] = useState<ViolationReport['targetType']>('Truyện');
   const [repCat, setRepCat] = useState<ViolationReport['category']>('Đạo văn / Sao chép');
+  const [repLane, setRepLane] = useState<ModerationLane>('P1');
   const [repReason, setRepReason] = useState('');
 
   // Publish Story Form States (MPublishStoryView)
@@ -302,6 +306,13 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
   });
 
   const handlePublishSubmit = (asDraft: boolean) => {
+    if (!asDraft && !MARKET_POLICY_APPROVED) {
+      notify(
+        'GATE_DISABLED: Chưa có market policy đã phê duyệt cho phân loại độ tuổi và an toàn nội dung. Bạn vẫn có thể lưu bản nháp.'
+      );
+      return;
+    }
+
     const trimmedTitle = title.trim();
     const trimmedSummary = summary.trim();
     const trimmedBody = chapterBody.trim();
@@ -319,7 +330,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
       return;
     }
     if (!asDraft && !confirmRulesChecked) {
-      notify('Vui lòng xác nhận quyền đăng, nguồn gốc đã khai báo và quy tắc ký quỹ 365 ngày.');
+      notify('Vui lòng xác nhận quyền đăng, nguồn gốc đã khai báo và quy tắc ký quỹ 180 ngày.');
       return;
     }
     if (!asDraft && inkBalance < 1000) {
@@ -350,7 +361,6 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
       summary: trimmedSummary || 'Bản nháp tác phẩm mới trên InkBay.',
       stakedInk: asDraft ? 0 : 1000,
       reads: asDraft ? 0 : 1,
-      apyPercent: 12.5,
       status: 'Đang ra',
       coverVariant: activePreset.variant,
       sealText: trimmedTitle.charAt(0).toUpperCase(),
@@ -358,8 +368,6 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
       isDraft: asDraft,
       customCoverUrl: coverUrlInput.trim() || undefined,
       freeChaptersCount,
-      royaltyPercent: 10,
-      originHash: `ink_sha256_${Math.random().toString(16).slice(2, 10)}`,
       chapters: [
         {
           id: `${id}-ch1`,
@@ -406,7 +414,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
     const chWordCount = chapterBody.trim() ? chapterBody.trim().split(/\s+/).length : 0;
     const chCharCount = chapterBody.length;
     const parsedUnlockCost = Math.max(0, Number(inkCost) || 0);
-    const unlockDateLabel = new Date(Date.now() + 90 * 86400000).toLocaleDateString('vi-VN');
+    const unlockDateLabel = new Date(Date.now() + 180 * 86400000).toLocaleDateString('vi-VN');
 
     const nextValidationMsg = (() => {
       if (title.trim().length < 3 || title.trim().length > 120) {
@@ -419,7 +427,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         return 'Nội dung chương đầu cần tối thiểu 80 ký tự.';
       }
       if (!confirmRulesChecked) {
-        return 'Vui lòng đánh dấu xác nhận quyền đăng, nguồn gốc và quy tắc ký quỹ 365 ngày.';
+        return 'Vui lòng đánh dấu xác nhận quyền đăng, nguồn gốc và quy tắc ký quỹ 180 ngày.';
       }
       return null;
     })();
@@ -448,7 +456,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           <p className="text-[13px] text-[#c7bca9]">
             Đăng chương hoặc trang ảnh, đặt số chương miễn phí và giá mở khóa.
           </p>
-          <p className="text-[13px] text-[#b4a895]">Ký quỹ 1.000 INK · 365 ngày</p>
+          <p className="text-[13px] text-[#b4a895]">Ký quỹ 1.000 INK · 180 ngày</p>
         </DarkInkCard>
 
         {toastMsg && (
@@ -456,6 +464,16 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             {toastMsg}
           </ParchmentScrollBox>
         )}
+
+        <ParchmentScrollBox className="space-y-1.5 border border-[#8e1711]/30 bg-[#f7e7dd] p-3.5 text-[12.5px] text-[#75110c]">
+          <p className="font-bold">AGE_CLASSIFICATION · GATE_DISABLED</p>
+          <p>
+            Market và policy phân loại độ tuổi chưa được phê duyệt. Không tự gán ALL_AGES; chưa thể
+            xuất bản hoặc phục vụ nội dung phụ thuộc age gate. Novel cần review từng chương; Comic
+            cần review cover và từng page/segment. Thay manifest sẽ yêu cầu review lại.
+          </p>
+          <p>Chỉ có thể lưu bản nháp trong bản xem thử này.</p>
+        </ParchmentScrollBox>
 
         {/* 01 Định dạng tác phẩm */}
         <ParchmentScrollBox className="space-y-3 p-4 sm:p-5">
@@ -862,7 +880,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           </p>
         </ParchmentScrollBox>
 
-        {/* 05 Xác nhận & ký quỹ 365 ngày */}
+        {/* 05 Xác nhận & ký quỹ 180 ngày */}
         <ParchmentScrollBox className="space-y-3.5 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
@@ -870,7 +888,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 05
               </span>
               <h2 className="font-serif-literary text-[17px] font-medium text-[#1e1b18]">
-                Xác nhận &amp; ký quỹ 365 ngày
+                Xác nhận &amp; ký quỹ 180 ngày
               </h2>
             </div>
             <span className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
@@ -889,7 +907,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               ['Chuẩn bìa', '2:3 · tối thiểu 400×600 px'],
               ['Thể loại', genre],
               ['Nguồn gốc', originType === 'original' ? 'Tự sáng tác' : 'Lấy nguồn từ Web2'],
-              ['Ký quỹ', '1.000 INK · 365 ngày'],
+              ['Ký quỹ', '1.000 INK · 180 ngày'],
               ['Số chương miễn phí', `${freeChaptersCount} chương`],
               ['Giá mở chương', `${parsedUnlockCost} INK`],
               ['Chương đầu', chapterTitle.trim() || 'Chương 1: Mở đầu'],
@@ -906,8 +924,8 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             <p className="flex items-center gap-2 text-[12.5px] text-[#2c2620]">
               <Info className="h-3.5 w-3.5 shrink-0 text-[#355269]" />
               <span>
-                Ký quỹ 1.000 INK trong 365 ngày. Sạch vi phạm → hoàn đủ 1.000 INK vào{' '}
-                {unlockDateLabel}.
+                Ký quỹ 1.000 INK trong 180 ngày theo policy áp dụng. Khi đủ điều kiện và không còn claim/dispute → hoàn phần còn lại theo snapshot.{' '}
+                Mốc minh họa: {unlockDateLabel}.
               </span>
             </p>
           </ParchmentScrollBox>
@@ -930,7 +948,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               onChange={(e) => setConfirmRulesChecked(e.target.checked)}
               className="mt-0.5 h-4 w-4 accent-[#8e1711] cursor-pointer"
             />
-            <span>Tôi xác nhận quyền đăng, nguồn gốc đã khai báo và quy tắc ký quỹ 365 ngày.</span>
+            <span>Tôi xác nhận quyền đăng, nguồn gốc đã khai báo và quy tắc ký quỹ 180 ngày.</span>
           </label>
 
           {/* Validation Status Bar */}
@@ -944,15 +962,17 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           )}
 
           <p className="text-[12.5px] text-[#4e463c]">
-            Xuất bản sẽ bật huy hiệu Tác giả và khóa quyền bỏ phiếu kiểm duyệt của bạn.
+            Xuất bản đang bị khóa bởi AGE_CLASSIFICATION · GATE_DISABLED; bản demo không cấp vai trò,
+            quyền bỏ phiếu hoặc trạng thái xuất bản.
           </p>
 
           <div className="space-y-2">
             <VermilionSealButton
               onClick={() => handlePublishSubmit(false)}
               className="w-full"
+              disabled={!MARKET_POLICY_APPROVED}
             >
-              Xuất bản &amp; Ký quỹ 1.000 INK (365 ngày)
+              Xuất bản &amp; Ký quỹ 1.000 INK (180 ngày)
             </VermilionSealButton>
 
             <button
@@ -1037,6 +1057,14 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
     })();
 
     const saveChapter = (asDraft: boolean) => {
+      if (!asDraft && targetStory.lifecycleStatus === 'WIND_DOWN') {
+        notify('WIND_DOWN: Không thể phát hành chương mới trong giai đoạn kết thúc.');
+        return;
+      }
+      if (!asDraft && !MARKET_POLICY_APPROVED) {
+        notify('GATE_DISABLED: Chỉ có thể lưu chương dưới dạng bản nháp.');
+        return;
+      }
       if (!asDraft && publishValidationError) {
         notify(`Chưa thể xuất bản: ${publishValidationError}`);
         return;
@@ -1309,6 +1337,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             <VermilionSealButton
               onClick={() => saveChapter(false)}
               className="w-full"
+              disabled={!MARKET_POLICY_APPROVED || targetStory.lifecycleStatus === 'WIND_DOWN'}
             >
               Xuất bản chương
             </VermilionSealButton>
@@ -1967,7 +1996,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               ['Thể loại', editGenre],
               ['Ngôn ngữ gốc', `${originLangMeta.code} · ${originLangMeta.value}`],
               ['Nguồn gốc', editOriginType === 'original' ? 'Tự sáng tác' : 'Lấy nguồn từ Web2'],
-              ['Ký quỹ', targetStory.isDraft ? 'Bản nháp · chưa ký quỹ' : '1.000 INK · 365 ngày'],
+              ['Ký quỹ', targetStory.isDraft ? 'Bản nháp · chưa ký quỹ' : '1.000 INK · 180 ngày'],
               ['Chương đang sửa', shortChapterLabel],
               ['Giá mở khóa', parsedEditChCost === 0 ? 'Miễn phí' : `${parsedEditChCost} INK`],
               ['Nội dung', `${editChWords} từ · ${editChChars} ký tự · ${editChParagraphs} đoạn`],
@@ -1984,7 +2013,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               <span className="font-bold text-[#355269]">!</span>
               <span>
                 {targetStory.isDraft
-                  ? 'Bản nháp chưa khóa ký quỹ 1.000 INK. Khi xuất bản chính thức mới khóa ký quỹ 365 ngày.'
+                  ? 'Bản nháp chưa khóa ký quỹ 1.000 INK. Khi xuất bản chính thức mới áp dụng ký quỹ 180 ngày theo snapshot.'
                   : 'Đã ký quỹ 1.000 INK cho tác phẩm này. Ký quỹ chỉ thu một lần cho mỗi bộ truyện; sửa truyện không trừ thêm INK.'}
               </span>
             </p>
@@ -2860,11 +2889,11 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
       {/* TAB 1: Tổng quan (Matches Screenshot 2 exact cards & hierarchy) */}
       {activeTab === 'overview' && (
         <div className="space-y-5">
-          {/* Dark Charcoal Hero Card: KÝ QUỸ TÁC PHẨM · 365 NGÀY */}
+          {/* Dark Charcoal Hero Card: KÝ QUỸ TÁC PHẨM · 180 NGÀY */}
           <DarkInkCard className="space-y-3">
             <div>
               <p className="text-[11px] font-medium tracking-[0.07em] text-[#cbb692]">
-                KÝ QUỸ TÁC PHẨM · 365 NGÀY
+                KÝ QUỸ TÁC PHẨM · 180 NGÀY
               </p>
               <p className="font-mono-web3 mt-1.5 text-[28px] font-semibold text-[#f3dec0]">
                 {escrowDepositInk.toLocaleString('en-US')} INK
@@ -2895,7 +2924,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 onClick={() => setShowReportModal(true)}
                 className="text-[13.5px] font-medium text-[#24201c] transition-colors hover:text-[#8e1711] cursor-pointer"
               >
-                Gửi tố cáo mới · 20 INK
+                Tạo hồ sơ tố cáo
               </button>
             </div>
 
@@ -2905,8 +2934,8 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                   Bạn chưa gửi tố cáo nào
                 </p>
                 <p className="text-[13px] leading-relaxed text-[#4e463c]">
-                  Mỗi tố cáo cần cọc 20 INK và bằng chứng đối chiếu. Tố cáo đúng được hoàn 20 INK
-                  và chia 20% từ cọc tác phẩm vi phạm.
+                  Chọn lane phù hợp và đính kèm bằng chứng. Trong bản xem thử, hồ sơ chỉ lưu local;
+                  không thu cọc, xác minh hoặc tạo kết luận.
                 </p>
               </ParchmentScrollBox>
             ) : (
@@ -2917,10 +2946,10 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                       <p className="font-serif-literary text-[15px] font-bold text-[#1e1b18]">
                         {rep.storyTitle}
                       </p>
-                      <SealStampBadge text={rep.status} />
+                      <SealStampBadge text="Mô phỏng local" />
                     </div>
                     <p className="text-[12.5px] text-[#4e463c]">
-                      {rep.category} · Cọc 20 INK · {rep.createdAt}
+                      {rep.category} · {rep.lane || 'Chưa xác định lane'} · {rep.createdAt}
                     </p>
                     <p className="text-[13px] text-[#2c2620]">{rep.reason}</p>
                   </ParchmentScrollBox>
@@ -3125,7 +3154,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 const draftCount = story.chapters.filter((ch) => ch.isDraft).length;
                 const transCount = Math.max(0, story.languages.length - 1);
                 const storyCommentCount = comments.filter((c) => c.storyId === story.id).length;
-                const escrowDateLabel = new Date(Date.now() + 365 * 86400000).toLocaleDateString(
+                const escrowDateLabel = new Date(Date.now() + 180 * 86400000).toLocaleDateString(
                   'vi-VN'
                 );
 
@@ -3151,7 +3180,11 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                               : 'bg-[#f2d7cf] text-[#8e1711]'
                         }`}
                       >
-                        {story.isDraft ? 'Bản nháp' : story.status}
+                        {story.isDraft
+                          ? 'Bản nháp'
+                          : story.lifecycleStatus === 'WIND_DOWN'
+                            ? 'WIND_DOWN'
+                            : story.status}
                       </span>
                     </div>
 
@@ -3189,7 +3222,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                           </svg>
                           <span>
                             {storyUnlockInk.toLocaleString('en-US')} INK · {storyCommentCount} ·{' '}
-                            {story.reads.toLocaleString('en-US')} lượt đọc
+                            {story.reads.toLocaleString('en-US')} lượt đọc mẫu
                           </span>
                         </p>
                         <p className="text-[12.5px] text-[#2c2620]">
@@ -3207,7 +3240,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                             An toàn
                           </span>
                           <span className="text-[#4e463c]">
-                            Ký quỹ 1.000 INK · còn 365/365 ngày · hoàn {escrowDateLabel}
+                            Ký quỹ 1.000 INK · thời hạn 180 ngày · mốc demo {escrowDateLabel}
                           </span>
                         </div>
                         <div className="h-1 w-full overflow-hidden rounded-full bg-[#e3d5ba]">
@@ -3288,13 +3321,14 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
 
                       <button
                         type="button"
+                        disabled={story.lifecycleStatus === 'WIND_DOWN'}
                         onClick={() => {
                           setDeleteConfirmChecked(false);
                           setDeleteConfirmStoryId(story.id);
                         }}
-                        className="flex min-h-[40px] w-full items-center justify-center rounded-xl text-[13.5px] font-medium text-[#a41d17] transition-colors hover:bg-[#a41d17]/10 cursor-pointer"
+                        className="flex min-h-[40px] w-full items-center justify-center rounded-xl text-[13.5px] font-medium text-[#a41d17] transition-colors hover:bg-[#a41d17]/10 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                       >
-                        Xóa
+                        {story.lifecycleStatus === 'WIND_DOWN' ? 'Đang wind-down' : 'Yêu cầu wind-down'}
                       </button>
                     </div>
                   </SoftCreamCard>
@@ -3305,9 +3339,9 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
 
           {/* 6. Policy Footer Note */}
           <p className="text-[12.5px] leading-relaxed text-[#4e463c]">
-            Thống kê đọc đúng theo tài khoản đang xem. Mỗi tác phẩm mới ký quỹ 1.000 INK trong 365
-            ngày. Xóa truyện hoàn đủ 100% cọc tố cáo cho từng người và không mở khóa sớm ký quỹ —
-            không in thêm INK.
+            Thống kê này chỉ là dữ liệu mô phỏng local. Policy R2 đặt ký quỹ xuất bản 1.000 INK/180
+            ngày cho giao dịch mới; không hồi tố snapshot cũ. Kết thúc tác phẩm phải qua lifecycle và
+            giữ quyền đọc, claim, chapter lineage cùng lịch sử hợp lệ.
           </p>
         </div>
       )}
@@ -3370,10 +3404,10 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         </div>
       )}
 
-      {/* Modal: Chi tiết Ký quỹ 365 ngày */}
+      {/* Modal: Chi tiết Ký quỹ 180 ngày */}
       {showEscrowDetail && (
         <ParchmentModalShell
-          title="Chi tiết Ký quỹ Tác phẩm (365 ngày)"
+          title="Chi tiết Ký quỹ Tác phẩm (180 ngày)"
           subtitle={`Tổng đang ký quỹ: ${escrowDepositInk} INK`}
           onClose={() => setShowEscrowDetail(false)}
           maxWidthClass="max-w-md"
@@ -3382,8 +3416,8 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             <ParchmentScrollBox className="p-4">
               <p className="leading-relaxed">
                 Khi xuất bản tác phẩm mới trên InkBay, tác giả ký quỹ bảo chứng bản quyền trong chu
-                kỳ <strong>365 ngày</strong> để bảo vệ độc giả trước nạn đạo văn và nhận ưu tiên hiển
-                thị.
+                kỳ <strong>180 ngày</strong> theo policy xuất bản đã được phê duyệt. Khoản này không
+                tự động chuyển thành doanh thu hoặc quỹ hoàn tiền.
               </p>
             </ParchmentScrollBox>
             {myStories.length === 0 ? (
@@ -3400,11 +3434,11 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         </ParchmentModalShell>
       )}
 
-      {/* Modal: Gửi tố cáo mới · 20 INK */}
+      {/* Modal: Gửi hồ sơ mô phỏng */}
       {showReportModal && (
         <ParchmentModalShell
-          title="Gửi tố cáo mới · Cọc 20 INK"
-          subtitle={`Số dư khả dụng: ${inkBalance.toLocaleString('en-US')} INK`}
+          title="Tạo hồ sơ tố cáo"
+          subtitle="Lưu local trong bản xem thử · không thu cọc"
           onClose={() => setShowReportModal(false)}
           maxWidthClass="max-w-md"
         >
@@ -3412,16 +3446,11 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             onSubmit={(e) => {
               e.preventDefault();
               if (!repStory.trim() || !repReason.trim()) return;
-              const ok = onSubmitNewReport(repStory.trim(), repType, repCat, repReason.trim());
-              if (!ok) {
-                notify('Cần 20 INK khả dụng để cọc gửi tố cáo. Hãy nhận INK ở mục Ví.');
-                setShowReportModal(false);
-                return;
-              }
+              onSubmitNewReport(repStory.trim(), repType, repCat, repReason.trim(), repLane);
               setRepStory('');
               setRepReason('');
               setShowReportModal(false);
-              notify('Đã gửi tố cáo (-20 INK tiền cọc bảo chứng).');
+              notify('Đã thêm hồ sơ mô phỏng local; chưa gửi hoặc thu cọc.');
             }}
             className="space-y-3.5"
           >
@@ -3464,6 +3493,21 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               </div>
             </div>
             <div>
+              <label className="mb-1 block text-[12.5px] font-semibold">Lane xử lý</label>
+              <select
+                value={repLane}
+                onChange={(e) => setRepLane(e.target.value as ModerationLane)}
+                className="ink-choice-field w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-2.5 py-2 text-[13px]"
+              >
+                <option value="P0">P0 · miễn phí</option>
+                <option value="P1">P1 · quyền tác giả</option>
+                <option value="P2">P2 · policy/content</option>
+              </select>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-[#5e5446]">
+                P2 cần tối thiểu 20 KDV active trước khi nhận cọc/mở collection; mức cọc là 20 INK. Bản demo không thu cọc.
+              </p>
+            </div>
+            <div>
               <label className="mb-1 block text-[13px] font-semibold text-[#1e1b18]">
                 Bằng chứng đối chiếu
               </label>
@@ -3477,7 +3521,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             </div>
             <div className="flex justify-end gap-2">
               <SumiBrushButton onClick={() => setShowReportModal(false)}>Hủy</SumiBrushButton>
-              <VermilionSealButton type="submit">Cọc 20 INK &amp; Gửi</VermilionSealButton>
+              <VermilionSealButton type="submit">Lưu hồ sơ local</VermilionSealButton>
             </div>
           </form>
         </ParchmentModalShell>
@@ -3485,8 +3529,8 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
 
       {nftInspectStory && (
         <ParchmentModalShell
-          title={`Sổ cái NFT · ${nftInspectStory.title}`}
-          subtitle={`Royalty ${nftInspectStory.royaltyPercent ?? 10}%`}
+          title={`Chi tiết chapter · ${nftInspectStory.title}`}
+          subtitle="Thông tin local · chưa có NFT hoặc royalty on-chain"
           onClose={() => setNftInspectStory(null)}
         >
           <div className="space-y-2.5">
@@ -3628,21 +3672,14 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         );
       })()}
 
-      {/* Modal: Xóa tác phẩm (Matches Reference Screenshot) */}
+      {/* Lifecycle wind-down confirmation */}
       {(() => {
         const storyToDelete = stories.find((s) => s.id === deleteConfirmStoryId);
         if (!storyToDelete) return null;
 
-        const escrowUnlockDate = new Date(Date.now() + 365 * 86400000).toLocaleDateString('vi-VN');
-        const matchingReportsCount = myReports.filter(
-          (r) =>
-            r.storyTitle.toLowerCase().includes(storyToDelete.title.toLowerCase()) &&
-            r.status === 'Chờ thẩm định'
-        ).length;
-
         return (
           <ParchmentModalShell
-            title="Xóa tác phẩm"
+            title="Yêu cầu wind-down tác phẩm"
             onClose={() => {
               setDeleteConfirmStoryId(null);
               setDeleteConfirmChecked(false);
@@ -3652,7 +3689,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             <div className="space-y-4">
               <div className="space-y-1">
                 <h3 className="font-serif-literary text-[17.5px] font-medium text-[#1e1b18]">
-                  Xóa “{storyToDelete.title}” khỏi InkBay?
+                  Đưa “{storyToDelete.title}” vào wind-down?
                 </h3>
                 <p className="text-[12.5px] text-[#5e5446]">
                   {storyToDelete.format === 'truyen_tranh' ? 'COMIC' : 'NOVEL'} ·{' '}
@@ -3661,21 +3698,18 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               </div>
 
               <ParchmentScrollBox className="space-y-2 p-4 text-[13px] leading-relaxed text-[#2c2620]">
-                <p className="font-medium text-[#8a5d1c]">Quy tắc dòng tiền khi xóa</p>
+                <p className="font-medium text-[#8a5d1c]">Lifecycle R2 · bản demo</p>
                 <p>
-                  {matchingReportsCount > 0
-                    ? `Tác phẩm hiện có ${matchingReportsCount} cọc tố cáo đang giữ; toàn bộ cọc được hoàn đủ 100% cho người báo cáo.`
-                    : 'Tác phẩm hiện không có cọc tố cáo nào đang giữ.'}
+                  Tác phẩm, chapter lineage, quyền đọc đã cấp và hồ sơ liên quan được giữ lại; không
+                  xóa cứng hoặc tự tạo kết quả hoàn cọc.
                 </p>
                 <p>
-                  {storyToDelete.isDraft
-                    ? 'Tác phẩm bản nháp chưa khóa ký quỹ 1.000 INK.'
-                    : `Ký quỹ 1.000 INK vẫn bị khóa đủ 365 ngày: còn 365 ngày, hoàn ngày ${escrowUnlockDate}. Xóa truyện không giải phóng sớm và không in thêm INK.`}
+                  Yêu cầu local sẽ chặn chapter phát hành và paid unlock mới. Ký quỹ, claim, tranh chấp
+                  và settlement vẫn cần backend có thẩm quyền.
                 </p>
                 <p>
-                  {storyToDelete.chapters.length} chương, bình luận, tiến độ đọc, lượt lưu, lượt
-                  đọc và số liệu của tác phẩm sẽ bị gỡ khỏi InkBay. Định dạng đã xuất bản không thể
-                  khôi phục.
+                  {storyToDelete.chapters.length} chương hiện có vẫn được giữ để phục vụ entitlement
+                  hợp lệ trong quá trình xử lý.
                 </p>
               </ParchmentScrollBox>
 
@@ -3687,7 +3721,8 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                   className="mt-0.5 h-4 w-4 accent-[#8e1711] cursor-pointer"
                 />
                 <span>
-                  Tôi hiểu ký quỹ 1.000 INK vẫn khóa đủ 365 ngày và tác phẩm không thể khôi phục.
+                  Tôi hiểu đây chỉ là trạng thái demo; không xóa dữ liệu, không settlement và không
+                  xác nhận quyền lợi thực.
                 </span>
               </label>
 
@@ -3708,10 +3743,9 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                   disabled={!deleteConfirmChecked}
                   onClick={() => {
                     if (!deleteConfirmChecked) return;
-                    onDeleteStory(storyToDelete.id);
+                    onRequestWindDown(storyToDelete.id);
                     setDeleteConfirmStoryId(null);
                     setDeleteConfirmChecked(false);
-                    notify(`Đã xóa "${storyToDelete.title}".`);
                   }}
                   className={`flex min-h-[42px] w-full items-center justify-center rounded-lg border text-[14px] font-medium transition-colors ${
                     deleteConfirmChecked
@@ -3719,7 +3753,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                       : 'border-[#cbb793] bg-[#ebd8b3]/45 text-[#8c7b64] cursor-not-allowed'
                   }`}
                 >
-                  Xóa tác phẩm
+                  Yêu cầu wind-down
                 </button>
               </div>
             </div>

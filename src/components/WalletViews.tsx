@@ -20,6 +20,7 @@ import {
   TranslationLanguage,
   ViolationReport,
 } from '../types';
+import { STAKING_BACKEND_CONNECTED } from '../demoGates';
 import {
   DarkInkCard,
   GoldenBrushButton,
@@ -46,7 +47,7 @@ interface WalletViewsProps {
   nativeLanguage: TranslationLanguage;
   userStakes: Record<string, number>;
   transactions: TransactionRecord[];
-  onConnectPi: (name: string) => void;
+  onConnectPi: () => void;
   onClaimFaucet: () => void;
   onUnstake: (storyId: string, amount: number) => void;
   onLockVault: (inkAmount: number) => boolean;
@@ -62,12 +63,12 @@ type SourceFilterKey =
   | 'unlock_invite'
   | 'tip_pi'
   | 'deposit_review_report'
-  | 'stake_90d';
+  | 'stake_terms';
 
 type StatusFilterKey =
   | 'all'
   | 'available'
-  | 'locked_90d'
+  | 'locked_by_policy'
   | 'pending_review'
   | 'refunded'
   | 'revoked'
@@ -79,13 +80,13 @@ const SOURCE_FILTERS: { key: SourceFilterKey; label: string }[] = [
   { key: 'unlock_invite', label: 'Mở khóa & Mã mời 1%' },
   { key: 'tip_pi', label: 'Tip & mô phỏng INK' },
   { key: 'deposit_review_report', label: 'Cọc, Đánh giá & Tố cáo' },
-  { key: 'stake_90d', label: 'Stake & hạn kỳ' },
+  { key: 'stake_terms', label: 'Stake & thời hạn theo policy' },
 ];
 
 const STATUS_FILTERS: { key: StatusFilterKey; label: string }[] = [
   { key: 'all', label: 'Tất cả trạng thái' },
   { key: 'available', label: 'Khả dụng' },
-  { key: 'locked_90d', label: 'Đang khóa 90 ngày' },
+  { key: 'locked_by_policy', label: 'Đang khóa theo policy' },
   { key: 'pending_review', label: 'Chờ đối soát bổ sung' },
   { key: 'refunded', label: 'Đã hoàn trả do vi phạm' },
   { key: 'revoked', label: 'Đã thu hồi' },
@@ -118,13 +119,13 @@ const resolveSourceCategory = (tx: TransactionRecord): Exclude<SourceFilterKey, 
     return 'tip_pi';
   }
   if (tx.type === 'publish' || tx.type === 'translation') return 'deposit_review_report';
-  return 'stake_90d';
+  return 'stake_terms';
 };
 
 const resolveLedgerStatus = (tx: TransactionRecord): Exclude<StatusFilterKey, 'all'> => {
   if (tx.ledgerStatus) return tx.ledgerStatus;
   if (tx.type === 'stake') return 'staking';
-  if (tx.status === 'Escrow') return 'locked_90d';
+  if (tx.status === 'Escrow') return 'locked_by_policy';
   if (tx.status === 'Đang chờ 30 ngày') return 'pending_review';
   if (tx.type === 'faucet' || tx.type === 'pi_deposit' || tx.type === 'unstake') return 'available';
   return 'completed';
@@ -180,7 +181,6 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
   const [copiedCode, setCopiedCode] = useState(false);
 
   const [showVaultSheet, setShowVaultSheet] = useState(false);
-  const [piInput, setPiInput] = useState('');
   const [vaultLockInput, setVaultLockInput] = useState('50');
   const [selectedTx, setSelectedTx] = useState<TransactionRecord | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -194,14 +194,14 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
   const myStories = stories.filter(
     (s) => s.id.startsWith('custom-') || (username && s.author === username)
   );
-  const escrow365Ink = myStories.filter((s) => !s.isDraft).length * 1000;
+  const escrow180Ink = myStories.filter((s) => !s.isDraft).length * 1000;
   const totalStakedInk = Object.values(userStakes).reduce((acc, v) => acc + v, 0);
-  const totalLockedInk = escrow365Ink + totalStakedInk + vaultLockedInk + waitlistUnlockInk;
+  const totalLockedInk = escrow180Ink + totalStakedInk + vaultLockedInk + waitlistUnlockInk;
   const totalAssetsInk = inkBalance + totalLockedInk;
 
   const lockedItems: { label: string; amount: number; tag: string }[] = [
-    ...(escrow365Ink > 0
-      ? [{ label: 'Ký quỹ tác phẩm 365 ngày', amount: escrow365Ink, tag: 'Sáng tác' }]
+    ...(escrow180Ink > 0
+      ? [{ label: 'Ký quỹ tác phẩm 180 ngày', amount: escrow180Ink, tag: 'Sáng tác' }]
       : []),
     ...(totalStakedInk > 0
       ? [{ label: 'Stake Hộ Đạo các bộ truyện', amount: totalStakedInk, tag: 'Đang stake' }]
@@ -241,14 +241,14 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
 
   const netAvailableDelta = filteredTransactions.reduce((sum, tx) => {
     const st = resolveLedgerStatus(tx);
-    if (st === 'locked_90d' || st === 'staking') return sum;
+    if (st === 'locked_by_policy' || st === 'staking') return sum;
     return sum + tx.amountInk;
   }, 0);
 
   const netLockedDelta = filteredTransactions.reduce((sum, tx) => {
     if (typeof tx.lockedDeltaInk === 'number') return sum + tx.lockedDeltaInk;
     const st = resolveLedgerStatus(tx);
-    if (st === 'locked_90d' || st === 'staking') return sum + Math.abs(tx.amountInk);
+    if (st === 'locked_by_policy' || st === 'staking') return sum + Math.abs(tx.amountInk);
     return sum;
   }, 0);
 
@@ -277,7 +277,7 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-medium tracking-[0.07em] text-[#cbb692] uppercase">
-              TỔNG TÀI SẢN · INK
+              TỔNG TÀI SẢN MÔ PHỎNG · INK
             </p>
             <div className="mt-2 flex items-center gap-2.5">
               <InkDiamondIcon className="h-5 w-5 shrink-0" />
@@ -310,7 +310,7 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
 
         <div>
           <p className="text-[11px] font-medium tracking-[0.07em] text-[#b4a895] uppercase">
-            SỐ DƯ KHẢ DỤNG
+            SỐ DƯ KHẢ DỤNG MÔ PHỎNG
           </p>
           <div className="mt-1.5 flex items-center gap-2">
             <InkDiamondIcon className="h-4.5 w-4.5 shrink-0" />
@@ -354,15 +354,15 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
               Trở thành tác giả
             </h3>
             <span className="ink-choice-field inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-[#1f6a43] bg-[#d9ece0]">
-              ĐANG MỞ
+              DEMO · CHƯA XÁC MINH
             </span>
           </div>
           <p className="text-[13px] text-[#1e1b18]">
             Quản lý bản dịch cho truyện của mình và điều phối dịch giả.
           </p>
           <p className="text-[12.5px] text-[#4e463c]">
-            Ký quỹ 365 ngày {escrow365Ink.toLocaleString('vi-VN')} INK · {myStories.length} tác
-            phẩm · {pendingReportsCount} hồ sơ cần xử lý
+            Ký quỹ 180 ngày {escrow180Ink.toLocaleString('vi-VN')} INK · {myStories.length} tác
+            phẩm ·             {pendingReportsCount} hồ sơ local
           </p>
           <div className="grid grid-cols-2 gap-2.5 pt-1">
             <GoldenBrushButton onClick={() => setRoleDetailKey('author')}>
@@ -381,22 +381,18 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
               Trở thành dịch giả
             </h3>
             <span
-              className={`ink-choice-field inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                translatorCert?.certified
-                  ? 'bg-[#d9ece0] text-[#1f6a43]'
-                  : 'bg-[#eae2d1] text-[#4e463c]'
-              }`}
+              className="ink-choice-field inline-flex items-center rounded-full bg-[#eae2d1] px-2.5 py-0.5 text-[11px] font-semibold text-[#4e463c]"
             >
-              {translatorCert?.certified ? 'ĐANG MỞ' : 'ĐANG ĐÓNG'}
+              {translatorCert?.certified ? 'DEMO CERT · CHƯA XÁC MINH' : 'CHƯA CÓ DEMO CERT'}
             </span>
           </div>
           <p className="text-[13px] text-[#1e1b18]">
             Xem bảng tin tuyển chung, ứng tuyển và theo dõi tiến độ, doanh thu.
           </p>
           <p className="text-[12.5px] text-[#4e463c]">
-            {translatorCert?.certified ? 'Đã đăng ký' : 'Chưa đăng ký'} ·{' '}
-            {translatorCert?.certified ? 1 : 0} cặp đạt · {activeTransCount} bản dịch chạy · cọc
-            200 INK
+            {translatorCert?.certified ? 'Có demo certificate' : 'Chưa có demo certificate'} ·{' '}
+            {translatorCert?.certified ? 1 : 0} cặp mẫu · {activeTransCount} bản dịch local ·
+            ứng tuyển: 200 INK (170 refundable + 30 evaluator pool)
           </p>
           <div className="grid grid-cols-2 gap-2.5 pt-1">
             <GoldenBrushButton onClick={() => setRoleDetailKey('translator')}>
@@ -415,21 +411,18 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
               Trở thành người kiểm duyệt
             </h3>
             <span
-              className={`ink-choice-field inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                modCert?.certified
-                  ? 'bg-[#d9ece0] text-[#1f6a43]'
-                  : 'bg-[#eae2d1] text-[#4e463c]'
-              }`}
+              className="ink-choice-field inline-flex items-center rounded-full bg-[#eae2d1] px-2.5 py-0.5 text-[11px] font-semibold text-[#4e463c]"
             >
-              {modCert?.certified ? 'ĐANG MỞ' : 'ĐANG ĐÓNG'}
+              {modCert?.certified ? 'DEMO CERT · CHƯA XÁC MINH' : 'CHƯA CÓ DEMO CERT'}
             </span>
           </div>
           <p className="text-[13px] text-[#1e1b18]">
-            Xử lý tố cáo, hội đồng mù theo suất 24 giờ và xét khiếu nại đúng ngôn ngữ chứng chỉ.
+            P2 yêu cầu tối thiểu 20 KDV active trước khi nhận cọc/mở collection; mức cọc 20 INK và cần 10 supporters hợp lệ trong 30 ngày.
+            Panel gồm 7 người, quorum 5; cần 5 phiếu cùng hướng.
           </p>
           <p className="text-[12.5px] text-[#4e463c]">
-            Ngôn ngữ bản địa: {nativeCode} · Chứng chỉ kiểm duyệt:{' '}
-            {modCert?.certified ? modCert.certCode : '—'} · thi trượt khóa 72 giờ
+            Ngôn ngữ bản địa: {nativeCode} · Chứng chỉ hiển thị chỉ là dữ liệu local, chưa cấp quyền
+            moderation thực.
           </p>
           <div className="grid grid-cols-2 gap-2.5 pt-1">
             <GoldenBrushButton onClick={() => setRoleDetailKey('moderator')}>
@@ -454,15 +447,15 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
                   : 'bg-[#eae2d1] text-[#4e463c]'
               }`}
             >
-              {reviewerCert?.certified ? 'ĐANG MỞ' : 'ĐANG ĐÓNG'}
+              {reviewerCert?.certified ? 'DEMO CERT · CHƯA XÁC MINH' : 'CHƯA CÓ DEMO CERT'}
             </span>
           </div>
           <p className="text-[13px] text-[#1e1b18]">
-            Chấm bản dịch đúng ngôn ngữ bản địa đã đạt và góp ý độ sát nghĩa.
+            Reviewer eligibility, rubric và quyết định phải được xác minh bởi backend; bản demo
+            không cấp quyền xét duyệt.
           </p>
           <p className="text-[12.5px] text-[#4e463c]">
-            Ngôn ngữ bản địa: {nativeCode} · Trust Score {reviewerCert?.certified ? '70/70' : '0/70'}{' '}
-            · cọc 2 INK mỗi lượt
+            Ngôn ngữ bản địa: {nativeCode} · Không hiển thị Trust Score hoặc khoản cọc giả.
           </p>
           <div className="grid grid-cols-2 gap-2.5 pt-1">
             <GoldenBrushButton onClick={() => setRoleDetailKey('reviewer')}>
@@ -485,7 +478,8 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
             </span>
           </div>
           <p className="text-[13px] text-[#1e1b18]">
-            Chia sẻ mã mời và nhận 1% hoa hồng từ lượt mở khóa chương trả phí của người được mời.
+            Referral là bucket 1% trong split 10.000 bps của direct paid unlock đủ điều kiện; không
+            trừ thêm từ platform fee.
           </p>
           <p className="text-[12.5px] text-[#4e463c]">
             Mã {referralCode} · 0 người được mời · 0 INK khả dụng · 0 INK đang rà soát
@@ -508,8 +502,8 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
             Lịch sử biến động INK
           </h2>
           <p className="mt-1 text-[13px] leading-relaxed text-[#4e463c]">
-            Mỗi bút toán ghi rõ nguồn INK, quy đổi 100 INK = 1 Pi và vùng số dư bị tác động. Không
-            có INK thưởng ảo.
+            Đây là hoạt động local để xem giao diện, không phải journal hoặc xác nhận thanh toán.
+            Tỷ lệ hiển thị chỉ dùng minh họa; chưa có Pi giao dịch.
           </p>
         </div>
 
@@ -580,8 +574,8 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
               const piEquiv = Math.abs(tx.amountInk) / 100;
               const impactStr =
                 tx.impactText ||
-                (stKey === 'locked_90d'
-                  ? `Ghi có Số dư bị khóa (khóa 90 ngày) · Khả dụng Không đổi · Bị khóa ${tx.amountInk >= 0 ? `+${tx.amountInk}` : tx.amountInk} INK`
+                (stKey === 'locked_by_policy'
+                  ? `Ghi có Số dư bị khóa theo policy · Khả dụng không đổi · Bị khóa ${tx.amountInk >= 0 ? `+${tx.amountInk}` : tx.amountInk} INK`
                   : `Ghi sổ Số dư khả dụng · Khả dụng ${tx.amountInk >= 0 ? `+${tx.amountInk}` : tx.amountInk} INK`);
 
               return (
@@ -605,7 +599,7 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
                       INK
                     </span>
                     <span className="text-[12.5px] text-[#5e5446]">
-                      ≈ {formatViNumber(piEquiv)} Pi
+                      ≈ {formatViNumber(piEquiv)} Pi (demo)
                     </span>
                   </div>
 
@@ -613,7 +607,7 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
 
                   <div className="flex items-center justify-between pt-1 text-[12px]">
                     <span className="font-mono-web3 text-[#5e5446]">
-                      {tx.timestamp} · {tx.txHash}
+                      {tx.timestamp} · Mã mô phỏng {tx.reference}
                     </span>
                     <button
                       type="button"
@@ -646,7 +640,7 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
               </p>
               {lockedItems.length === 0 ? (
                 <ParchmentScrollBox className="p-3.5 text-[13px] text-[#4e463c]">
-                  Hiện chưa có khoản INK nào bị khóa (ký quỹ 365 ngày, stake hộ đạo hoặc Vault 30
+                  Hiện chưa có khoản INK nào bị khóa (ký quỹ 180 ngày, stake hộ đạo hoặc Vault 30
                   ngày).
                 </ParchmentScrollBox>
               ) : (
@@ -688,10 +682,13 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
                             {story.title}
                           </p>
                           <p className="font-mono-web3 text-[12px] text-[#8e1711]">
-                            {amt} INK · stake đang hoạt động
+                            {amt} INK · stake mẫu, chưa có kỳ hạn backend
                           </p>
                         </div>
-                        <SumiBrushButton onClick={() => onUnstake(storyId, amt)}>
+                        <SumiBrushButton
+                          onClick={() => onUnstake(storyId, amt)}
+                          disabled={!STAKING_BACKEND_CONNECTED}
+                        >
                           Rút stake
                         </SumiBrushButton>
                       </ParchmentScrollBox>
@@ -707,23 +704,9 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
               </p>
 
               {!username && (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    onConnectPi(piInput.trim() || 'ReaderSandbox');
-                    showMsg('Đã chọn tài khoản sandbox local!');
-                  }}
-                  className="flex gap-2"
-                >
-                  <input
-                    type="text"
-                    value={piInput}
-                    onChange={(e) => setPiInput(e.target.value)}
-                    placeholder="Tên tài khoản sandbox..."
-                    className="flex-1 rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-1.5 text-[13px]"
-                  />
-                  <VermilionSealButton type="submit">Chọn tài khoản</VermilionSealButton>
-                </form>
+                <VermilionSealButton onClick={() => void onConnectPi()}>
+                  Đăng nhập bằng Pi
+                </VermilionSealButton>
               )}
 
               <div className="grid grid-cols-2 gap-2">
@@ -734,7 +717,7 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
                   }}
                 >
                   <Coins className="h-4 w-4" />
-                  <span>+100 INK Faucet</span>
+                  <span>Thêm 100 INK demo</span>
                 </VermilionSealButton>
                 <SumiBrushButton
                   onClick={() => {
@@ -770,33 +753,35 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
           <div className="space-y-3 text-[13.5px] leading-relaxed text-[#2c2620]">
             {roleDetailKey === 'author' && (
               <ParchmentScrollBox className="p-4">
-                Tác giả nhận 90% doanh thu mở khóa chương (khóa 90 ngày chống gian lận), 100% tip
-                từ độc giả dùng ngay, và ký quỹ bảo chứng 1.000 INK trong 365 ngày cho mỗi tác phẩm.
+                Tác giả/beneficiaries nhận tổng 70% Net Eligible Revenue theo snapshot đã đồng ý;
+                phần creator group được phân bổ theo hợp đồng. Tip là giao dịch riêng. Ký quỹ xuất bản
+                là 1.000 INK trong 180 ngày theo policy áp dụng.
               </ParchmentScrollBox>
             )}
             {roleDetailKey === 'translator' && (
               <ParchmentScrollBox className="p-4">
-                Dịch giả cần vượt qua kỳ thi Chứng chỉ Dịch giả miễn phí để kích hoạt trạng thái
-                ACTIVE. Khi nhận bản dịch cần cọc 200 INK bảo chứng và nhận chia sẻ doanh thu mở
-                khóa chương.
+                Hồ sơ ứng tuyển dùng khoản 200 INK gồm 170 INK refundable escrow và 30 INK evaluator
+                pool. Translator contract escrow là 500 INK/180 ngày, chỉ reserve khi offer được chấp
+                nhận và contract activation đủ điều kiện.
               </ParchmentScrollBox>
             )}
             {roleDetailKey === 'moderator' && (
               <ParchmentScrollBox className="p-4">
-                Người kiểm duyệt xử lý hồ sơ tố cáo theo hội đồng mù 24 giờ, đúng ngôn ngữ đã đạt
-                chứng chỉ. Thi trượt khóa thi lại trong 72 giờ.
+                P2 cần tối thiểu 20 KDV active đúng ngôn ngữ trước khi nhận cọc/mở collection; mức
+                cọc là 20 INK và cần 10 supporters hợp lệ trong 30 ngày. Panel gồm 7 KDV, quorum 5;
+                5 phiếu cùng hướng mới đủ kết luận.
               </ParchmentScrollBox>
             )}
             {roleDetailKey === 'reviewer' && (
               <ParchmentScrollBox className="p-4">
-                Người đánh giá chấm điểm sát nghĩa cho các bản dịch cùng ngôn ngữ bản địa. Mỗi lượt
-                đánh giá cọc 2 INK và cộng Trust Score tối đa 70/70.
+                Các lane đánh giá có chứng chỉ, rubric, eligibility, panel và appeal riêng. Reviewer
+                không tự ghi sổ cái và không được trả thưởng theo việc ứng viên đạt hay trượt.
               </ParchmentScrollBox>
             )}
             {roleDetailKey === 'ambassador' && (
               <ParchmentScrollBox className="p-4">
-                Đại sứ nhận 1% hoa hồng trích từ phí nền tảng trên mỗi lượt mở khóa chương trả phí
-                của người dùng nhập mã mời của bạn. Không áp dụng cho tip, cọc hay stake.
+                Referral là một bucket 1% nằm trong split 10.000 bps của direct paid unlock đủ điều
+                kiện; reward giữ 30 ngày theo từng unlock và earning window là 12 tháng lịch UTC.
               </ParchmentScrollBox>
             )}
           </div>
@@ -834,8 +819,8 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
                 </button>
               </div>
               <p className="text-[12.5px] text-[#4e463c]">
-                Hoa hồng 1% chỉ tính trên lượt mở khóa chương trả phí của người được mời, trích từ
-                phí nền tảng.
+                Earning window 12 tháng lịch UTC; mỗi khoản referral có hold 30 ngày. Đây là quy tắc
+                tham khảo, chưa ghi nhận hoặc thanh toán trong bản demo.
               </p>
             </ParchmentScrollBox>
           </div>
@@ -918,11 +903,11 @@ export const WalletViews: React.FC<WalletViewsProps> = ({
       {/* InkLedgerDetail Modal */}
       {selectedTx && (
         <ParchmentModalShell
-          title="Chi tiết Giao dịch On-chain"
-          subtitle={selectedTx.txHash}
+          title="Chi tiết hoạt động mô phỏng"
+          subtitle={`Mã mô phỏng ${selectedTx.reference}`}
           onClose={() => setSelectedTx(null)}
           maxWidthClass="max-w-md"
-          headerRight={<SealStampBadge text={selectedTx.status || 'Hoàn tất'} />}
+          headerRight={<SealStampBadge text="Mô phỏng local" />}
         >
           <ParchmentScrollBox className="space-y-3 p-4 text-[13.5px]">
             <div>

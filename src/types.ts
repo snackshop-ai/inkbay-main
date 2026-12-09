@@ -64,7 +64,6 @@ export interface Story {
   summary: string;
   stakedInk: number;
   reads: number;
-  apyPercent: number;
   status: 'Đang ra' | 'Hoàn thành';
   coverVariant:
     | 'crimson_peak'
@@ -74,12 +73,11 @@ export interface Story {
     | 'ink_phoenix'
     | 'azure_sea';
   sealText: string;
-  originHash?: string;
   originType?: 'original' | 'web2';
+  lifecycleStatus?: 'ACTIVE' | 'WIND_DOWN';
   isDraft?: boolean;
   customCoverUrl?: string;
   freeChaptersCount?: number;
-  royaltyPercent?: number;
   chapters: StoryChapter[];
 }
 
@@ -101,10 +99,10 @@ export interface TransactionRecord {
   amountInk: number;
   amountPi?: number;
   status?: 'Hoàn tất' | 'Escrow' | 'Đang chờ 30 ngày';
-  sourceCategory?: 'unlock_invite' | 'tip_pi' | 'deposit_review_report' | 'stake_90d';
+  sourceCategory?: 'unlock_invite' | 'tip_pi' | 'deposit_review_report' | 'stake_terms';
   ledgerStatus?:
     | 'available'
-    | 'locked_90d'
+    | 'locked_by_policy'
     | 'pending_review'
     | 'refunded'
     | 'revoked'
@@ -114,7 +112,7 @@ export interface TransactionRecord {
   impactText?: string;
   lockedDeltaInk?: number;
   timestamp: string;
-  txHash: string;
+  reference: string;
   note?: string;
 }
 
@@ -165,9 +163,12 @@ export interface ExamQuestion {
   explanation: string;
 }
 
+export type ModerationLane = 'P0' | 'P1' | 'P2';
+
 export interface ViolationReport {
   id: string;
   storyTitle: string;
+  lane?: ModerationLane;
   targetType: 'Truyện' | 'Bản dịch' | 'Bình luận';
   category:
     | 'Đạo văn / Sao chép'

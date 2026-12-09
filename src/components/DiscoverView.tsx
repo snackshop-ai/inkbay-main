@@ -93,14 +93,14 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
         <h1 className="font-serif-literary text-[22px] font-semibold tracking-tight text-[#1c1916] sm:text-[25px]">
           Xin chào,{' '}
           {username ? (
-            <span className="text-[#8e1711]">@{username} · Sandbox local</span>
+            <span className="text-[#8e1711]">@{username} · Pi SDK, backend chưa xác minh</span>
           ) : (
             <button
               type="button"
               onClick={onConnectPi}
               className="text-left transition-colors hover:text-[#8e1711] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a41d17] cursor-pointer"
             >
-              Chọn tài khoản Sandbox
+              Đăng nhập bằng Pi
             </button>
           )}
         </h1>
@@ -247,25 +247,45 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                     />
                   </div>
                   <div className="min-w-0 flex-1 md:hidden">
-                    <div className="flex items-center justify-between gap-1 text-[9px] font-medium text-[#7c5c22]">
+                    <div className="flex items-start justify-between gap-1 text-[10px] font-medium leading-tight text-[#7c5c22]">
                       <span className="font-mono-web3 font-semibold">#{idx + 1}</span>
-                      <span className="truncate">{story.status}</span>
+                      <span className="break-words text-right">
+                        {story.lifecycleStatus === 'WIND_DOWN' ? 'WIND_DOWN' : story.status}
+                      </span>
                     </div>
                     <h3
                       title={story.title}
-                      className="font-serif-literary mt-0.5 line-clamp-2 text-[12px] leading-tight font-semibold text-[#1e1b18]"
+                      className="font-serif-literary mt-1 break-words text-[11px] leading-snug font-semibold text-[#1e1b18]"
                     >
                       {story.title}
                     </h3>
-                    <p className="font-mono-web3 mt-1 truncate text-[10px] font-semibold text-[#8e1711]">
+                    <p className="mt-1 break-words text-[10px] leading-snug text-[#4e463c]">
+                      Tác giả: {story.author}
+                    </p>
+                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[#4e463c]">
+                      {story.genre}
+                    </p>
+                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[#4e463c]">
+                      Gốc: {originLanguage}
+                    </p>
+                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[#4e463c]">
+                      {translationCount} bản dịch
+                    </p>
+                    <p className="mt-1 break-words text-[10px] leading-snug text-[#4e463c]">
+                      {story.reads.toLocaleString('en-US')} lượt đọc mẫu
+                    </p>
+                    <p className="font-mono-web3 mt-0.5 break-words text-[10px] font-semibold leading-snug text-[#8e1711]">
                       {totalStake.toLocaleString('en-US')} INK
+                    </p>
+                    <p className="font-mono-web3 mt-0.5 break-words text-[10px] font-semibold leading-snug text-[#7c5c22]">
+                      Boost Score: {boostScore.toLocaleString('en-US')}
                     </p>
                   </div>
                   <div className="hidden min-w-0 flex-1 md:block">
                     <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#7c5c22]">
                       <span className="font-mono-web3 font-semibold">#{idx + 1}</span>
                       <span aria-hidden="true">·</span>
-                      <span>{story.status}</span>
+                      <span>{story.lifecycleStatus === 'WIND_DOWN' ? 'WIND_DOWN' : story.status}</span>
                     </div>
                     <h3 className="font-serif-literary truncate text-[16px] font-semibold text-[#1e1b18]">
                       {story.title}
@@ -278,7 +298,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                       Gốc: {originLanguage} · {translationCount} bản dịch
                     </p>
                     <div className="mt-1 grid grid-cols-2 gap-x-2 text-[11px]">
-                      <span>{story.reads.toLocaleString('en-US')} lượt đọc</span>
+                      <span>{story.reads.toLocaleString('en-US')} lượt đọc mẫu</span>
                       <span className="font-mono-web3 text-right font-semibold text-[#8e1711]">
                         {totalStake.toLocaleString('en-US')} INK
                       </span>
@@ -305,7 +325,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
         {mostReadStories.length === 0 ? (
           <ParchmentScrollBox borderMode="compact_reads" className="max-w-[440px]">
             <p className="text-[14px] text-[#231f1a]">
-              Chưa có lượt đọc hợp lệ khớp bộ lọc.
+              Chưa có dữ liệu lượt đọc được xác minh trong bản demo.
             </p>
           </ParchmentScrollBox>
         ) : (
@@ -327,14 +347,35 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                     />
                   </div>
                   <div className="min-w-0 flex-1 md:hidden">
+                    <p className="break-words text-[10px] leading-tight text-[#7c5c22]">
+                      {story.lifecycleStatus === 'WIND_DOWN' ? 'WIND_DOWN' : story.status}
+                    </p>
                     <h3
                       title={story.title}
-                      className="font-serif-literary line-clamp-2 text-[12px] leading-tight font-semibold text-[#1e1b18]"
+                      className="font-serif-literary mt-1 break-words text-[11px] leading-snug font-semibold text-[#1e1b18]"
                     >
                       {story.title}
                     </h3>
-                    <p className="mt-1 truncate text-[10px] text-[#4e463c]">
-                      {story.reads.toLocaleString('en-US')} lượt đọc
+                    <p className="mt-1 break-words text-[10px] leading-snug text-[#4e463c]">
+                      Tác giả: {story.author}
+                    </p>
+                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[#4e463c]">
+                      {story.genre}
+                    </p>
+                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[#4e463c]">
+                      Gốc: {getOriginLanguage(story)}
+                    </p>
+                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[#4e463c]">
+                      {getTranslationCount(story)} bản dịch
+                    </p>
+                    <p className="mt-1 break-words text-[10px] leading-snug text-[#4e463c]">
+                      {story.reads.toLocaleString('en-US')} lượt đọc mẫu
+                    </p>
+                    <p className="font-mono-web3 mt-0.5 break-words text-[10px] font-semibold leading-snug text-[#8e1711]">
+                      {totalStake.toLocaleString('en-US')} INK đã Stake
+                    </p>
+                    <p className="font-mono-web3 mt-0.5 break-words text-[10px] font-semibold leading-snug text-[#7c5c22]">
+                      Boost Score: {getBoostScore(story, userStakes[story.id] || 0).toLocaleString('en-US')}
                     </p>
                   </div>
                   <div className="hidden min-w-0 flex-1 md:block">
@@ -346,9 +387,11 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                     <p className="text-[11.5px] text-[#4e463c]">
                       Gốc: {getOriginLanguage(story)} · {getTranslationCount(story)} bản dịch
                     </p>
-                    <p className="text-[11.5px] text-[#4e463c]">{story.status}</p>
+                    <p className="text-[11.5px] text-[#4e463c]">
+                      {story.lifecycleStatus === 'WIND_DOWN' ? 'WIND_DOWN' : story.status}
+                    </p>
                     <div className="mt-1 grid grid-cols-2 gap-x-2 text-[11px]">
-                      <span>{story.reads.toLocaleString('en-US')} lượt đọc</span>
+                      <span>{story.reads.toLocaleString('en-US')} lượt đọc mẫu</span>
                       <span className="font-mono-web3 text-right font-semibold text-[#8e1711]">
                         {totalStake.toLocaleString('en-US')} INK
                       </span>
@@ -420,7 +463,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                         Ngôn ngữ gốc: {originLanguage}
                       </p>
                       <p className="mt-1 text-[12px] text-[#4e463c]">
-                        Tình trạng: {story.status}
+                        Tình trạng: {story.lifecycleStatus === 'WIND_DOWN' ? 'WIND_DOWN' : story.status}
                       </p>
                     </div>
                   </div>
@@ -428,21 +471,31 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   <div className="min-w-0 md:hidden">
                     <h3
                       title={story.title}
-                      className="font-serif-literary line-clamp-2 text-[12px] leading-tight font-semibold text-[#1e1b18]"
+                      className="font-serif-literary break-words text-[11px] leading-snug font-semibold text-[#1e1b18]"
                     >
                       {story.title}
                     </h3>
-                    <p className="mt-0.5 truncate text-[10px] text-[#4e463c]">
+                    <p className="mt-1 break-words text-[10px] leading-snug text-[#4e463c]">
                       Tác giả: {story.author}
                     </p>
-                    <p className="mt-0.5 truncate text-[10px] text-[#4e463c]">
-                      {story.format === 'truyen_tranh' ? 'Truyện tranh' : 'Truyện chữ'} · {story.status}
+                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[#4e463c]">
+                      {story.format === 'truyen_tranh' ? 'Truyện tranh' : 'Truyện chữ'} ·{' '}
+                      {story.lifecycleStatus === 'WIND_DOWN' ? 'WIND_DOWN' : story.status}
+                    </p>
+                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[#4e463c]">
+                      Thể loại: {story.genre}
+                    </p>
+                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[#4e463c]">
+                      Ngôn ngữ gốc: {originLanguage}
+                    </p>
+                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[#4e463c]">
+                      Số bản dịch: {translationCount}
                     </p>
                   </div>
 
                   <div className="hidden grid-cols-2 gap-2 border-t border-[#2a241e]/20 pt-2 text-[12px] text-[#4e463c] md:grid">
                     <p>Số bản dịch: <strong>{translationCount}</strong></p>
-                    <p>{story.reads.toLocaleString('en-US')} lượt đọc</p>
+                    <p>{story.reads.toLocaleString('en-US')} lượt đọc mẫu</p>
                     <p className="font-mono-web3 font-semibold text-[#8e1711]">
                       {totalStake.toLocaleString('en-US')} INK đã Stake
                     </p>
@@ -450,11 +503,14 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                       Boost Score: {boostScore.toLocaleString('en-US')}
                     </p>
                   </div>
-                  <div className="flex min-w-0 justify-between gap-1 border-t border-[#2a241e]/20 pt-1.5 text-[9px] text-[#4e463c] md:hidden">
-                    <span className="truncate">{story.reads.toLocaleString('en-US')} lượt đọc</span>
-                    <span className="font-mono-web3 shrink-0 font-semibold text-[#8e1711]">
-                      {totalStake.toLocaleString('en-US')} INK
-                    </span>
+                  <div className="grid min-w-0 gap-0.5 border-t border-[#2a241e]/20 pt-1.5 text-[10px] leading-snug text-[#4e463c] md:hidden">
+                    <p className="break-words">{story.reads.toLocaleString('en-US')} lượt đọc mẫu</p>
+                    <p className="font-mono-web3 break-words font-semibold text-[#8e1711]">
+                      {totalStake.toLocaleString('en-US')} INK đã Stake
+                    </p>
+                    <p className="font-mono-web3 break-words font-semibold text-[#7c5c22]">
+                      Boost Score: {boostScore.toLocaleString('en-US')}
+                    </p>
                   </div>
                 </ParchmentScrollBox>
               );

@@ -7,7 +7,6 @@ import {
   Coins,
   Download,
   Flag,
-  FileCheck2,
   Lock,
   MessageSquare,
   Minus,
@@ -23,6 +22,11 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { Story, StoryChapter, StoryComment, TranslationLanguage } from '../types';
+import {
+  BENEFICIARY_DISCOUNT_ENABLED,
+  MARKET_POLICY_APPROVED,
+  STAKING_BACKEND_CONNECTED,
+} from '../demoGates';
 import {
   InkBrushButton,
   ParchmentModalShell,
@@ -54,7 +58,6 @@ interface StoryReaderModalProps {
   onStakeStory: (storyId: string, amount: number) => boolean;
   onUnlockChapter: (storyId: string, chapter: StoryChapter) => boolean;
   onTipAuthor: (story: Story, amount: number) => boolean;
-  onRecordRead: (storyId: string) => void;
   onAddComment: (storyId: string, content: string) => void;
   onLikeComment: (commentId: string) => void;
   onGoToWallet: () => void;
@@ -145,7 +148,6 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
   onStakeStory,
   onUnlockChapter,
   onTipAuthor,
-  onRecordRead,
   onAddComment,
   onLikeComment,
   onGoToWallet,
@@ -156,6 +158,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
     story.languages[0] || 'Tiếng Việt'
   );
   const [stakeInput, setStakeInput] = useState('50');
+  const [stakeTermDays, setStakeTermDays] = useState(7);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [fontSize, setFontSize] = useState(defaultNovelFontSize);
   const [paperTheme, setPaperTheme] = useState<'parchment' | 'cream' | 'night'>(() => {
@@ -182,14 +185,21 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
   const handleOpenChapter = (chapter: StoryChapter) => {
     const isUnlocked = chapter.inkCost === 0 || unlockedChapterIds.includes(chapter.id);
     if (!isUnlocked) {
+      if (story.lifecycleStatus === 'WIND_DOWN' && chapter.inkCost > 0) {
+        showToast('WIND_DOWN: Không nhận bán mới; quyền đọc đã cấp vẫn được giữ.');
+        return;
+      }
+      if (chapter.inkCost > 0 && !MARKET_POLICY_APPROVED) {
+        showToast('GATE_DISABLED: Paid unlock chưa khả dụng trong bản xem thử.');
+        return;
+      }
       const ok = onUnlockChapter(story.id, chapter);
       if (!ok) {
         showToast('Không đủ INK để mở khóa chương. Hãy nhận INK miễn phí ở mục Ví.');
         return;
       }
-      showToast(`Đã mở khóa & đúc ấn chương ${chapter.number} (-${chapter.inkCost} INK).`);
+      showToast(`Đã mở chương ${chapter.number} trong bản mô phỏng (-${chapter.inkCost} INK local).`);
     }
-    onRecordRead(story.id);
     setComicPageIdx(0);
     setActiveChapter(chapter);
     setShowChapterPicker(false);
@@ -204,6 +214,10 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
 
   const handleStake = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!STAKING_BACKEND_CONNECTED) {
+      showToast('GATE_DISABLED: Stake chưa được kết nối với backend có thẩm quyền.');
+      return;
+    }
     const amount = Number(stakeInput);
     if (!Number.isFinite(amount) || amount <= 0) {
       showToast('Vui lòng nhập số INK hợp lệ.');
@@ -239,8 +253,6 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
 
   const authorStories = allStories.filter((s) => s.author === story.author);
   const totalStaked = story.stakedInk + userStake;
-  const storyOriginHash =
-    story.originHash || `ink_sha256_${story.id.replace(/[^a-z0-9]/gi, '').slice(0, 8)}...f91c`;
 
   /* =========================
      1. IMMERSIVE READER / COMIC VIEW
@@ -780,19 +792,22 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                   <span>{story.author}</span>
                 </button>
                 <span aria-hidden="true">·</span>
-                <span className="font-mono-web3 text-[12px]">{story.authorWallet}</span>
+                <span className="font-mono-web3 text-[12px]">Ví demo · {story.authorWallet}</span>
               </div>
 
               <div className="mt-3 flex flex-wrap gap-2">
-                <SealStampBadge text="Bản gốc" />
-                <SealStampBadge text={story.status} />
+                <SealStampBadge text="Origin khai báo" />
+                <SealStampBadge text="CONTENT_PREVIEW · LOCAL" />
+                <SealStampBadge
+                  text={story.lifecycleStatus === 'WIND_DOWN' ? 'WIND_DOWN' : story.status}
+                />
                 <SealStampBadge text={story.originType === 'web2' ? 'Nguồn Web2' : 'Tự sáng tác'} />
                 <SealStampBadge text={`${story.languages.length - 1} bản dịch`} />
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px]">
                 <span className="font-mono-web3 font-semibold text-[#1e1b18]">
-                  {story.reads.toLocaleString('en-US')} lượt đọc
+                  {story.reads.toLocaleString('en-US')} lượt đọc mẫu
                 </span>
                 <span className="font-mono-web3 font-semibold text-[#8e1711]">
                   {totalStaked.toLocaleString('en-US')} INK đã Stake
@@ -829,16 +844,26 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
           </ParchmentScrollBox>
 
           {story.chapters.find((chapter) => chapter.inkCost > 0) && (
-            <VermilionSealButton
-              onClick={() => {
-                const chapter = story.chapters.find((item) => item.inkCost > 0);
-                if (chapter) handleOpenChapter(chapter);
-              }}
-              className="w-full !min-h-[48px] !text-[15px]"
-            >
-              Mở khóa chương {story.chapters.find((chapter) => chapter.inkCost > 0)?.number} ·{' '}
-              {story.chapters.find((chapter) => chapter.inkCost > 0)?.inkCost} INK
-            </VermilionSealButton>
+            <>
+              <VermilionSealButton
+                onClick={() => {
+                  const chapter = story.chapters.find((item) => item.inkCost > 0);
+                  if (chapter) handleOpenChapter(chapter);
+                }}
+                disabled={!MARKET_POLICY_APPROVED || story.lifecycleStatus === 'WIND_DOWN'}
+                className="w-full !min-h-[48px] !text-[15px]"
+              >
+                Mở khóa chương {story.chapters.find((chapter) => chapter.inkCost > 0)?.number} ·{' '}
+                {story.chapters.find((chapter) => chapter.inkCost > 0)?.inkCost} INK
+              </VermilionSealButton>
+              {(!MARKET_POLICY_APPROVED || story.lifecycleStatus === 'WIND_DOWN') && (
+                <p className="text-center text-[12px] leading-relaxed text-[#7b3126]">
+                  {story.lifecycleStatus === 'WIND_DOWN'
+                    ? 'WIND_DOWN: Không nhận mở khóa mới; quyền đọc đã cấp vẫn được giữ.'
+                    : 'GATE_DISABLED: Mở khóa trả phí tạm dừng đến khi market policy được phê duyệt.'}
+                </p>
+              )}
+            </>
           )}
 
           <div className="grid grid-cols-3 gap-2">
@@ -854,7 +879,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
               className="w-full justify-center"
             >
               <Sparkles className="h-4 w-4" />
-              <span>Stake</span>
+              <span>Stake · demo</span>
             </SumiBrushButton>
             <SumiBrushButton
               onClick={() => setDetailTab('chat')}
@@ -943,7 +968,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                   <div>
                     <p className="font-serif-literary text-[16px] font-semibold text-[#1e1b18]">
-                      Stake INK hộ đạo tác phẩm
+                      Stake INK hộ đạo tác phẩm · demo
                     </p>
                     <p className="text-[12.5px] text-[#4e463c]">
                       Bạn đang stake:{' '}
@@ -962,11 +987,31 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                       aria-label="Số lượng INK muốn stake"
                       className="font-mono-web3 w-24 rounded border border-[#2a241e] bg-[#fbf7ee] px-2.5 py-2 text-[13.5px] text-[#1e1b18]"
                     />
-                    <VermilionSealButton type="submit">
+                    <VermilionSealButton type="submit" disabled={!STAKING_BACKEND_CONNECTED}>
                       <Sparkles className="h-3.5 w-3.5" />
                       <span>Stake INK</span>
                     </VermilionSealButton>
                   </form>
+                </div>
+
+                <div className="mt-4 border-t border-[#2a241e]/15 pt-3">
+                  <div className="flex justify-between text-[12.5px]">
+                    <label htmlFor="stake-term-days">Thời hạn khóa</label>
+                    <strong>{stakeTermDays} ngày</strong>
+                  </div>
+                  <input
+                    id="stake-term-days"
+                    type="range"
+                    min="7"
+                    max="180"
+                    value={stakeTermDays}
+                    onChange={(event) => setStakeTermDays(Number(event.target.value))}
+                    className="mt-1 w-full accent-[#a41d17]"
+                  />
+                  <p className="text-[11.5px] leading-relaxed text-[#5e5446]">
+                    R2 hỗ trợ kỳ hạn 7–180 ngày và multiplier 1×/1.5×/2×/3×; không có APY. Bản demo
+                    không tính multiplier hoặc ghi nhận stake.
+                  </p>
                 </div>
 
                 <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[#2a241e]/15 pt-3 text-[12.5px]">
@@ -977,18 +1022,23 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                     </p>
                   </div>
                   <div>
-                    <p className="text-[#5e5446]">Quyền khi stake</p>
+                    <p className="text-[#5e5446]">Giảm giá</p>
                     <p className="font-mono-web3 font-semibold text-[#7c5c22]">
-                      Giảm 15% giá chương
+                      {BENEFICIARY_DISCOUNT_ENABLED ? 'Đã bật · demo' : 'OFF · cần đủ consent'}
                     </p>
                   </div>
                   <div>
                     <p className="text-[#5e5446]">Khi đáo hạn</p>
                     <p className="font-mono-web3 font-semibold text-[#2d5a3b]">
-                      Hoàn gốc
+                      Theo policy
                     </p>
                   </div>
                 </div>
+                <p className="mt-2 text-[11.5px] leading-relaxed text-[#75110c]">
+                  Giảm giá 15% {BENEFICIARY_DISCOUNT_ENABLED ? 'đang bật trong demo' : 'mặc định OFF'} và
+                  chỉ bật sau khi toàn bộ beneficiaries đồng ý. Stake hiện bị khóa vì chưa có
+                  backend/contract.
+                </p>
               </ParchmentScrollBox>
             </div>
           )}
@@ -1059,32 +1109,40 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-5 w-5 text-[#2d5a3b]" />
                 <h3 className="font-serif-literary text-[16px] font-bold text-[#1e1b18]">
-                  Chứng thực Nguồn gốc On-chain (Story Origin)
+                  Nguồn gốc &amp; rights snapshot
                 </h3>
               </div>
-              <div className="grid grid-cols-1 gap-3 border-t border-[#2a241e]/15 pt-3 text-[13px] sm:grid-cols-2">
+              <p className="border-t border-[#2a241e]/15 pt-3 text-[12.5px] leading-relaxed text-[#5e5446]">
+                Thông tin dưới đây chỉ là khai báo trong bản demo; chưa có rights review, content hash
+                có thẩm quyền hoặc chứng thực on-chain.
+              </p>
+              <div className="grid grid-cols-1 gap-3 text-[13px] sm:grid-cols-2">
                 <div>
-                  <p className="text-[#5e5446]">Mã băm nguyên tác (SHA-256)</p>
-                  <p className="font-mono-web3 font-semibold text-[#1e1b18]">{storyOriginHash}</p>
+                  <p className="text-[#5e5446]">Trạng thái kiểm chứng</p>
+                  <p className="font-mono-web3 font-semibold text-[#8e1711]">LOCAL_UNVERIFIED</p>
                 </div>
                 <div>
-                  <p className="text-[#5e5446]">Ví tác giả xác thực</p>
+                  <p className="text-[#5e5446]">Ví tác giả khai báo · chưa xác minh</p>
                   <p className="font-mono-web3 font-semibold text-[#1e1b18]">{story.authorWallet}</p>
                 </div>
                 <div>
-                  <p className="text-[#5e5446]">Phân chia bản quyền (Royalty)</p>
-                  <p className="font-mono-web3 font-semibold text-[#8e1711]">
-                    {story.royaltyPercent ?? 10}% cho nhà sưu tầm &amp; staker
+                  <p className="text-[#5e5446]">Origin khai báo</p>
+                  <p className="font-semibold text-[#1e1b18]">
+                    {story.originType === 'web2' ? 'Nguồn Web2' : 'Tự sáng tác'}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[#5e5446]">Trạng thái bản quyền</p>
-                  <p className="inline-flex items-center gap-1 font-semibold text-[#2d5a3b]">
-                    <FileCheck2 className="h-4 w-4" />
-                    <span>Ấn chỉ mô phỏng local</span>
+                  <p className="text-[#5e5446]">Revenue split reference</p>
+                  <p className="font-mono-web3 font-semibold text-[#1e1b18]">
+                    70 / 20 / 4 / 1.5 / 0.5 / 3 / 1%
                   </p>
                 </div>
               </div>
+              <p className="border-t border-[#2a241e]/15 pt-3 text-[12px] leading-relaxed text-[#5e5446]">
+                Valid Read chưa được tính trong bản demo. R2 yêu cầu Novel đạt ít nhất 80% unique
+                readable units; Comic cần ít nhất 80% unique panels và đạt T_min. Mở chương không
+                tự tạo một lượt đọc hợp lệ.
+              </p>
             </ParchmentScrollBox>
           )}
         </div>
@@ -1094,7 +1152,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
       {showAuthorSheet && (
         <ParchmentModalShell
           title={`Hồ sơ Tác giả: ${story.author}`}
-          subtitle={story.authorWallet}
+          subtitle={`Ví demo · ${story.authorWallet}`}
           onClose={() => setShowAuthorSheet(false)}
           maxWidthClass="max-w-lg"
           headerRight={<SealStampBadge text="Tác giả" size="md" />}

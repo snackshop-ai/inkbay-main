@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  AlertTriangle,
   Award,
   CheckCircle2,
   FlaskConical,
@@ -8,11 +7,11 @@ import {
   Scale,
   Search,
   Send,
-  Sparkles,
 } from 'lucide-react';
 import {
   CertRecord,
   CertTrack,
+  ModerationLane,
   TranslationJob,
   ViolationReport,
 } from '../types';
@@ -787,27 +786,25 @@ const getReportCenterCategory = (category: ViolationReport['category']): ReportC
 
 export const ReportCenterView: React.FC<{
   reports: ViolationReport[];
-  isModCertified: boolean;
   onCreateReport: (
     storyTitle: string,
     targetType: ViolationReport['targetType'],
     category: ViolationReport['category'],
-    reason: string
+    reason: string,
+    lane: ModerationLane
   ) => void;
-  onVoteReport: (reportId: string, approvePenalty: boolean) => void;
   onBack: () => void;
-}> = ({ reports, isModCertified, onCreateReport, onVoteReport, onBack }) => {
+}> = ({ reports, onCreateReport, onBack }) => {
   const [showNewModal, setShowNewModal] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [activeCategory, setActiveCategory] = useState<'all' | ReportCenterCategory>('all');
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [processReportId, setProcessReportId] = useState<string | null>(null);
-  const [votedReportIds, setVotedReportIds] = useState<string[]>([]);
   const [storyTitle, setStoryTitle] = useState('');
   const [targetType, setTargetType] = useState<ViolationReport['targetType']>('Truyện');
   const [category, setCategory] = useState<ReportCenterCategory>('Lý do khác');
+  const [lane, setLane] = useState<ModerationLane>('P2');
   const [reason, setReason] = useState('');
-  const pendingCount = reports.filter((report) => report.status === 'Chờ thẩm định').length;
   const filteredReports = reports.filter(
     (report) =>
       activeCategory === 'all' || getReportCenterCategory(report.category) === activeCategory
@@ -843,13 +840,26 @@ export const ReportCenterView: React.FC<{
         ))}
       </nav>
 
+      <ParchmentScrollBox className="space-y-2 p-3.5 text-[12px] leading-relaxed text-[#3a332b]">
+        <p><strong>P0:</strong> miễn phí, không có paid-priority lane. <strong>P1:</strong> lane rights/copyright riêng.</p>
+        <p>
+          <strong>P2:</strong> cần tối thiểu 20 KDV active trước khi nhận cọc/mở collection; mức cọc
+          là 20 INK và cần 10 supporters hợp lệ trong 30 ngày. Panel 7 người (4 T1, 2 T2, 1 T3), quorum 5; chỉ 5 phiếu
+          cùng hướng mới đủ kết luận, còn 3–2 là deadlock.
+        </p>
+        <p>
+          Appeal trong 7 ngày; khoản 100 INK được hoàn sau khi appeal kết thúc. Quy tắc này chỉ để
+          tham khảo ở demo; không có cọc, panel hoặc settlement thật.
+        </p>
+      </ParchmentScrollBox>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h2 className="font-serif-literary text-[19px] font-medium text-[#1c1916]">
             Hồ sơ theo lưu trình
           </h2>
           <span className="rounded bg-[#f0cbb4] px-2 py-1 text-[12px] font-semibold text-[#9b2420]">
-            {pendingCount} vụ
+            {reports.length} hồ sơ local
           </span>
         </div>
         <VermilionSealButton
@@ -862,44 +872,27 @@ export const ReportCenterView: React.FC<{
 
       <div className="space-y-4">
         {filteredReports.map((rep) => {
-          const reporterCount = rep.reporterCount ?? 1;
-          const voteCount = rep.votesForPenalty + rep.votesAgainst;
-          const consensus = voteCount
-            ? Math.round((Math.max(rep.votesForPenalty, rep.votesAgainst) / voteCount) * 100)
-            : 0;
-          const collectionComplete = reporterCount >= 5;
-          const voteComplete = voteCount >= 10 && consensus >= 90;
-          const authorStage = voteComplete && rep.status === 'Chờ thẩm định';
+          const laneLabel = rep.lane || 'Chưa xác định';
           const steps = [
             {
-              title: 'Gom 30 ngày',
-              detail: `Ngưỡng 5 người báo cáo · ${reporterCount}/5`,
-              complete: collectionComplete,
-              current: !collectionComplete,
+              title: 'P0 · miễn phí',
+              detail: 'Không có paid-priority lane.',
             },
             {
-              title: 'Phiếu C1 · 48h',
-              detail: `${voteCount}/10 phiếu · vi phạm ${voteCount ? Math.round((rep.votesForPenalty / voteCount) * 100) : 0}% / không vi phạm ${voteCount ? Math.round((rep.votesAgainst / voteCount) * 100) : 0}%`,
-              complete: voteComplete,
-              current: collectionComplete && !voteComplete,
+              title: 'P1 · quyền tác giả',
+              detail: 'Lane riêng cho rights/copyright.',
             },
             {
-              title: 'Tác giả',
-              detail: 'Nếu có kết luận: 72h để khiếu nại · cọc 100 INK',
-              complete: rep.status !== 'Chờ thẩm định',
-              current: authorStage,
+              title: 'P2 · policy/content',
+              detail: '20 KDV active trước khi nhận cọc; 10 supporters hợp lệ trong 30 ngày.',
             },
             {
-              title: 'Xét lại',
-              detail: 'C1 dự phòng hoặc C2 & C3 · tối đa 1 lần gia hạn',
-              complete: false,
-              current: false,
+              title: 'Panel',
+              detail: '7 KDV (4 T1, 2 T2, 1 T3), quorum 5; cần 5 phiếu cùng hướng.',
             },
             {
-              title: 'Chốt',
-              detail: 'Phân bổ theo thiết kế: 20% người báo cáo · 80% kiểm duyệt viên',
-              complete: false,
-              current: false,
+              title: 'Appeal',
+              detail: '7 ngày; appeal deposit 100 INK được hoàn sau khi appeal kết thúc.',
             },
           ];
 
@@ -920,16 +913,12 @@ export const ReportCenterView: React.FC<{
                     {rep.targetType} · Người gửi tố cáo
                   </p>
                 </div>
-                <SealStampBadge text={rep.status} />
+                <SealStampBadge text="Mô phỏng local" />
               </header>
 
               <div className="space-y-3 px-3 py-3">
                 <div className="rounded bg-[#fbf2df] px-2.5 py-1.5 text-[12px] font-semibold text-[#8a5817]">
-                  {rep.status === 'Chờ thẩm định'
-                    ? collectionComplete
-                      ? 'Đủ ngưỡng gom · đang xét C1'
-                      : 'Đang gom báo cáo'
-                    : `Hồ sơ ${rep.status.toLocaleLowerCase()} · bản mô phỏng`}
+                  Hồ sơ minh họa trong trình duyệt · chưa gửi đến moderation service
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">
@@ -937,36 +926,29 @@ export const ReportCenterView: React.FC<{
                     {getReportCenterCategory(rep.category)}
                   </span>
                   <span className="rounded bg-[#fbf2df]/75 px-2 py-1 text-[11px] text-[#5e5446]">
+                    Lane: {laneLabel}
+                  </span>
+                  <span className="rounded bg-[#fbf2df]/75 px-2 py-1 text-[11px] text-[#5e5446]">
                     {rep.targetType === 'Truyện' ? 'Cả bộ truyện' : 'Mục liên quan'}
-                  </span>
-                  <span className="rounded bg-[#fbf2df] px-2 py-1 text-[11px] text-[#8a5817]">
-                    Cọc báo cáo 20 INK
-                  </span>
-                  <span className="rounded bg-[#e1efe4] px-2 py-1 text-[11px] font-medium text-[#236845]">
-                    {votedReportIds.includes(rep.id)
-                      ? 'Đã bỏ phiếu · không sửa'
-                      : voteCount
-                        ? 'Đã có phiếu'
-                        : 'Chưa có phiếu'}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   {[
                     {
-                      title: 'NGƯỜI TỐ CÁO',
-                      value: `${reporterCount}/5`,
-                      note: 'Ngưỡng mở phiên',
+                      title: 'P2 CAPACITY',
+                      value: '≥20 KDV',
+                      note: 'Active trước khi nhận cọc',
                     },
                     {
-                      title: 'PHIẾU C1',
-                      value: `${voteCount}/10`,
-                      note: '48h · gia hạn tối đa 1 lần',
+                      title: 'SUPPORTERS',
+                      value: '10 / 30 ngày',
+                      note: 'Chỉ tính supporters hợp lệ',
                     },
                     {
-                      title: 'ĐỒNG THUẬN',
-                      value: `${consensus}%`,
-                      note: 'Ngưỡng ≥ 90% một phía',
+                      title: 'PANEL',
+                      value: '7 · quorum 5',
+                      note: '5 phiếu cùng hướng',
                     },
                   ].map((stat) => (
                     <div
@@ -987,29 +969,13 @@ export const ReportCenterView: React.FC<{
                 <ol className="space-y-1.5 border-l-2 border-[#85683e]/35 pl-3">
                   {steps.map((step) => (
                     <li key={step.title} className="relative flex items-start justify-between gap-2">
-                      <span
-                        className={`absolute -left-[18px] mt-1.5 h-2.5 w-2.5 rounded-full border border-[#795f38] ${
-                          step.complete
-                            ? 'bg-[#2e8060]'
-                            : step.current
-                              ? 'bg-[#9a7736]'
-                              : 'bg-[#eee3cb]'
-                        }`}
-                      />
+                      <span className="absolute -left-[18px] mt-1.5 h-2.5 w-2.5 rounded-full border border-[#795f38] bg-[#eee3cb]" />
                       <div className="min-w-0">
                         <p className="text-[12px] font-semibold text-[#1e1b18]">{step.title}</p>
                         <p className="text-[11.5px] text-[#756b5e]">{step.detail}</p>
                       </div>
-                      <span
-                        className={`shrink-0 rounded px-2 py-1 text-[10px] font-semibold ${
-                          step.complete
-                            ? 'bg-[#e1efe4] text-[#236845]'
-                            : step.current
-                              ? 'bg-[#eed9a9] text-[#654c1e]'
-                              : 'bg-[#eee3cb]/75 text-[#756b5e]'
-                        }`}
-                      >
-                        {step.complete ? 'Xong' : step.current ? 'Đang ở đây' : 'Tiếp theo'}
+                      <span className="shrink-0 rounded bg-[#eee3cb]/75 px-2 py-1 text-[10px] font-semibold text-[#756b5e]">
+                        Quy tắc R2
                       </span>
                     </li>
                   ))}
@@ -1021,7 +987,7 @@ export const ReportCenterView: React.FC<{
                   </p>
                   <p className="mt-1 line-clamp-2 text-[12px] text-[#6b6256]">{rep.reason}</p>
                   <p className="mt-1 text-[11px] text-[#756b5e]">
-                    {rep.createdAt} · Mức xử lý dự kiến {rep.penaltyInk} INK
+                    {rep.createdAt} · Chưa có quyết định hoặc sanction
                   </p>
                 </div>
 
@@ -1030,7 +996,7 @@ export const ReportCenterView: React.FC<{
                     onClick={() => setProcessReportId(rep.id)}
                     className="!min-h-[36px] flex-1 !py-1.5 !text-[12px]"
                   >
-                    Xem lưu trình xử lý
+                    Xem quy tắc R2
                   </VermilionSealButton>
                   <SumiBrushButton
                     onClick={() => setSelectedReportId(rep.id)}
@@ -1053,25 +1019,26 @@ export const ReportCenterView: React.FC<{
       {showHelp && (
         <ParchmentModalShell
           title="Cách hoạt động"
-          subtitle="Quy trình tố cáo theo thiết kế InkBay"
+          subtitle="Quy tắc R2 · trình bày tham khảo trong bản demo"
           onClose={() => setShowHelp(false)}
           maxWidthClass="max-w-lg"
         >
           <div className="space-y-3">
             <ParchmentScrollBox className="space-y-2 p-4 text-[12.5px] leading-relaxed text-[#3a332b]">
-              <p>Gom báo cáo trong 30 ngày, cần tối thiểu 5 người báo cáo; cọc báo cáo theo thiết kế là 20 INK.</p>
               <p>
-                Phiên C1 kéo dài 48 giờ, cần ít nhất 10 phiếu và đồng thuận 90% một phía; có thể gia
-                hạn tối đa một lần.
+                P0 miễn phí, không có paid-priority lane. P1 dành riêng cho rights/copyright. P2 cần
+                tối thiểu 20 KDV active trước khi nhận cọc/mở collection; mức cọc là 20 INK và cần
+                10 supporters hợp lệ trong 30 ngày.
               </p>
               <p>
-                Tác giả có 72 giờ để khiếu nại với cọc 100 INK. Quỹ phạt được chia theo thiết kế
-                20% cho người báo cáo và 80% cho kiểm duyệt viên.
+                Panel có 7 người (4 T1, 2 T2, 1 T3), quorum 5 và cần 5 phiếu cùng hướng. Tỷ số 3–2 là
+                deadlock, không phải kết luận. Appeal kéo dài 7 ngày; appeal deposit 100 INK được
+                hoàn sau khi appeal kết thúc.
               </p>
             </ParchmentScrollBox>
             <p className="text-[11.5px] leading-relaxed text-[#75110c]">
-              Đây là màn mô phỏng local: hiện không thu cọc, xác minh phiếu hay thực hiện settlement
-              trên backend.
+              Các hồ sơ, năng lực panel và kết quả trong màn hình đều là dữ liệu local; không thu
+              cọc, xác minh eligibility, bỏ phiếu hoặc settlement.
             </p>
           </div>
         </ParchmentModalShell>
@@ -1087,13 +1054,14 @@ export const ReportCenterView: React.FC<{
         >
           <div className="space-y-3">
             <ParchmentScrollBox className="space-y-2 p-4 text-[12.5px] leading-relaxed text-[#3a332b]">
-              <p><strong>1. Gom báo cáo:</strong> 30 ngày, ngưỡng 5 người báo cáo.</p>
-              <p><strong>2. Hội đồng C1:</strong> 48 giờ, tối thiểu 10 phiếu, đồng thuận 90%; tối đa 1 lần gia hạn.</p>
-              <p><strong>3. Tác giả:</strong> 72 giờ để khiếu nại; cọc khiếu nại theo thiết kế là 100 INK.</p>
-              <p><strong>4. Xét lại và chốt:</strong> quỹ phạt chia 20% người báo cáo / 80% kiểm duyệt viên.</p>
+              <p><strong>Lane:</strong> {processReport.lane || 'Chưa xác định trong dữ liệu mẫu'}.</p>
+              <p><strong>P2 capacity:</strong> 20 KDV active trước cọc; 10 supporters hợp lệ trong 30 ngày.</p>
+              <p><strong>Panel:</strong> 7 KDV, quorum 5; 5 phiếu cùng hướng mới đủ kết luận. 3–2 là deadlock.</p>
+              <p><strong>Appeal:</strong> 7 ngày; khoản 100 INK được hoàn sau khi appeal kết thúc.</p>
             </ParchmentScrollBox>
             <p className="text-[11.5px] text-[#75110c]">
-              Tiến trình này chỉ minh họa cơ chế, chưa được kết nối backend có thẩm quyền.
+              Đây là policy reference, không phải tiến độ thực của hồ sơ. Bản xem thử không có panel
+              hoặc quyết định có thẩm quyền.
             </p>
           </div>
         </ParchmentModalShell>
@@ -1105,49 +1073,18 @@ export const ReportCenterView: React.FC<{
           subtitle={selectedReport.storyTitle}
           onClose={() => setSelectedReportId(null)}
           maxWidthClass="max-w-lg"
-          headerRight={<SealStampBadge text={selectedReport.status} />}
+          headerRight={<SealStampBadge text="Mô phỏng local" />}
         >
           <div className="space-y-3">
             <ParchmentScrollBox className="space-y-2 p-4 text-[13px] text-[#3a332b]">
               <p>Người gửi: <strong>@{selectedReport.reporter}</strong></p>
+              <p>Lane: {selectedReport.lane || 'Chưa xác định trong dữ liệu mẫu'}</p>
               <p>Đối tượng: {selectedReport.targetType} · {getReportCenterCategory(selectedReport.category)}</p>
               <p className="leading-relaxed">{selectedReport.reason}</p>
               <p className="border-t border-[#2a241e]/15 pt-2 text-[12px]">
-                Phiếu vi phạm {selectedReport.votesForPenalty} · Phiếu không vi phạm {selectedReport.votesAgainst} ·
-                Mức xử lý dự kiến {selectedReport.penaltyInk} INK
+                Không có phiếu, finding, sanction hoặc trạng thái xử lý từ backend trong bản demo.
               </p>
             </ParchmentScrollBox>
-            {selectedReport.status === 'Chờ thẩm định' && (
-              <div className="space-y-2">
-                {!isModCertified ? (
-                  <p className="flex items-start gap-2 rounded border border-[#a41d17]/25 bg-[#a41d17]/5 p-3 text-[12px] text-[#75110c]">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                    Cần chứng chỉ Kiểm duyệt viên để bỏ phiếu.
-                  </p>
-                ) : votedReportIds.includes(selectedReport.id) ? (
-                  <p className="text-[12px] text-[#236845]">Đã bỏ phiếu trong phiên này; không thể sửa phiếu.</p>
-                ) : (
-                  <div className="flex flex-wrap justify-end gap-2">
-                    <SumiBrushButton
-                      onClick={() => {
-                        onVoteReport(selectedReport.id, false);
-                        setVotedReportIds((current) => [...current, selectedReport.id]);
-                      }}
-                    >
-                      Không vi phạm
-                    </SumiBrushButton>
-                    <VermilionSealButton
-                      onClick={() => {
-                        onVoteReport(selectedReport.id, true);
-                        setVotedReportIds((current) => [...current, selectedReport.id]);
-                      }}
-                    >
-                      Xác nhận vi phạm
-                    </VermilionSealButton>
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         </ParchmentModalShell>
       )}
@@ -1155,7 +1092,7 @@ export const ReportCenterView: React.FC<{
       {showNewModal && (
         <ParchmentModalShell
           title="Gửi tố cáo"
-          subtitle="Tạo hồ sơ trong bản mô phỏng local"
+          subtitle="Lưu hồ sơ local · chưa gửi hoặc thu cọc"
           onClose={() => setShowNewModal(false)}
           maxWidthClass="max-w-md"
         >
@@ -1163,9 +1100,10 @@ export const ReportCenterView: React.FC<{
             onSubmit={(e) => {
               e.preventDefault();
               if (!storyTitle.trim() || !reason.trim()) return;
-              onCreateReport(storyTitle.trim(), targetType, category, reason.trim());
+              onCreateReport(storyTitle.trim(), targetType, category, reason.trim(), lane);
               setStoryTitle('');
               setReason('');
+              setLane('P2');
               setShowNewModal(false);
             }}
             className="space-y-3.5"
@@ -1181,6 +1119,23 @@ export const ReportCenterView: React.FC<{
                 placeholder="Ví dụ: Cửu Thiên Mặc Đạo - Chương 2"
                 className="w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2 text-[13.5px]"
               />
+            </div>
+            <div>
+              <label className="mb-1 block text-[12.5px] font-semibold text-[#1e1b18]">
+                Lane xử lý
+              </label>
+              <select
+                value={lane}
+                onChange={(e) => setLane(e.target.value as ModerationLane)}
+                className="ink-choice-field w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-2.5 py-2 text-[13px]"
+              >
+                <option value="P0">P0 · miễn phí</option>
+                <option value="P1">P1 · quyền tác giả</option>
+                <option value="P2">P2 · policy/content</option>
+              </select>
+              <p className="mt-1 text-[11.5px] text-[#5e5446]">
+                P2 chỉ nhận cọc sau khi đủ 20 KDV active; demo không thu cọc.
+              </p>
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <div>
@@ -1255,28 +1210,54 @@ const buildSandboxAccounts = (): { name: string; role: SandboxRole }[] => {
 
 const SANDBOX_ACCOUNTS = buildSandboxAccounts();
 
+const REVENUE_SPLIT_BUCKETS = [
+  { key: 'creator', label: 'Nhóm tác giả / beneficiaries', bps: 7000, share: '70%' },
+  { key: 'reader', label: 'Quỹ bảo vệ độc giả', bps: 2000, share: '20%' },
+  { key: 'operations', label: 'Vận hành nền tảng', bps: 400, share: '4%' },
+  { key: 'infrastructure', label: 'Hạ tầng', bps: 150, share: '1.5%' },
+  { key: 'contingency', label: 'Dự phòng', bps: 50, share: '0.5%' },
+  { key: 'moderator', label: 'Quỹ kiểm duyệt', bps: 300, share: '3%' },
+  { key: 'referral', label: 'Quỹ giới thiệu', bps: 100, share: '1%' },
+] as const;
+
+const allocateNetRevenueAtoms = (totalInk: number) => {
+  const totalAtoms = totalInk * 100;
+  const allocations = REVENUE_SPLIT_BUCKETS.map((bucket, index) => {
+    const numerator = totalAtoms * bucket.bps;
+    return {
+      ...bucket,
+      index,
+      atoms: Math.floor(numerator / 10_000),
+      remainder: numerator % 10_000,
+    };
+  });
+  const unallocatedAtoms = totalAtoms - allocations.reduce((sum, item) => sum + item.atoms, 0);
+
+  allocations
+    .slice()
+    .sort((a, b) => b.remainder - a.remainder || a.index - b.index)
+    .slice(0, unallocatedAtoms)
+    .forEach((item) => {
+      const allocation = allocations[item.index];
+      allocation.atoms += 1;
+    });
+
+  return allocations;
+};
+
+const formatInkAtoms = (atoms: number) =>
+  `${Math.floor(atoms / 100).toLocaleString('vi-VN')},${String(atoms % 100).padStart(2, '0')}`;
+
 export const SimulationLabView: React.FC<{
   onBack: () => void;
-  currentUsername: string | null;
-  onSelectAccount: (name: string) => void;
   onOpenReports: () => void;
   onOpenAssessment: () => void;
-}> = ({ onBack, currentUsername, onSelectAccount, onOpenReports, onOpenAssessment }) => {
+}> = ({ onBack, onOpenReports, onOpenAssessment }) => {
   const [roleFilter, setRoleFilter] = useState<'Tất cả' | SandboxRole>('Tất cả');
   const [accountSearch, setAccountSearch] = useState('');
-  const [selectedUsername, setSelectedUsername] = useState(currentUsername);
-  const [stakeAmount, setStakeAmount] = useState(500);
-  const [days, setDays] = useState(90);
-  const [monthlyReaders, setMonthlyReaders] = useState(1200);
-  const [chapterPrice, setChapterPrice] = useState(15);
-
-  const baseApy = 14 + Math.min(10, Math.round(monthlyReaders / 400));
-  const stakerReward = (stakeAmount * (baseApy / 100) * days) / 365;
-  const grossChapterRevenue = monthlyReaders * 0.18 * chapterPrice;
-  const authorShare = grossChapterRevenue * 0.7;
-  const translatorShare = grossChapterRevenue * 0.15;
-  const stakerPoolShare = grossChapterRevenue * 0.1;
-  const burnReserve = grossChapterRevenue * 0.05;
+  const [selectedUsername, setSelectedUsername] = useState<string | null>(null);
+  const [netEligibleRevenueInk, setNetEligibleRevenueInk] = useState(10_000);
+  const revenueAllocations = allocateNetRevenueAtoms(netEligibleRevenueInk);
   const filteredAccounts = SANDBOX_ACCOUNTS.filter((account) => {
     if (roleFilter !== 'Tất cả' && account.role !== roleFilter) return false;
     if (accountSearch.trim()) {
@@ -1289,8 +1270,8 @@ export const SimulationLabView: React.FC<{
   return (
     <div className="relative z-10 mx-auto w-full max-w-4xl space-y-5 px-4 pt-3 pb-28 sm:px-8">
       <ScreenHeader
-        title="Phòng Mô Phỏng Kinh Tế (Simulation Lab)"
-        subtitle="Mô hình thử nghiệm độc lập; không phát sinh INK, stake hay thanh toán thật."
+        title="Phòng mô phỏng cơ chế R2"
+        subtitle="Dữ liệu local để xem giao diện; không phát sinh INK, stake, quyền hạn hoặc thanh toán thật."
         onBack={onBack}
         backLabel="Quay lại Hồ sơ"
       />
@@ -1299,10 +1280,10 @@ export const SimulationLabView: React.FC<{
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-serif-literary text-[17px] font-bold text-[#1e1b18]">
-              Chọn tài khoản Sandbox
+              Chọn danh tính mô phỏng
             </h2>
             <p className="text-[12.5px] text-[#5e5446]">
-              61 danh tính mô phỏng · tài khoản đang dùng:{' '}
+              61 danh tính local để xem cơ chế; không phải đăng nhập Pi · đang chọn:{' '}
               <strong>{selectedUsername || 'Chưa chọn'}</strong>
             </p>
           </div>
@@ -1347,10 +1328,7 @@ export const SimulationLabView: React.FC<{
                   <button
                     key={account.name}
                     type="button"
-                    onClick={() => {
-                      setSelectedUsername(account.name);
-                      onSelectAccount(account.name);
-                    }}
+                    onClick={() => setSelectedUsername(account.name)}
                     className={`flex items-center justify-between rounded border px-3 py-2 text-left transition-colors cursor-pointer ${
                       isSelected
                         ? 'border-[#8e1711] bg-[#a41d17]/10'
@@ -1378,7 +1356,7 @@ export const SimulationLabView: React.FC<{
                 Công cụ theo vai trò: {selectedAccount.role}
               </p>
               <p className="text-[11.5px] text-[#5e5446]">
-                Lối tắt mô phỏng; quyền hạn thực tế vẫn cần chứng chỉ hợp lệ.
+                Chỉ đổi danh tính demo trên giao diện; không cấp chứng chỉ hoặc quyền vận hành.
               </p>
             </div>
             {selectedAccount.role === 'Kiểm duyệt' ? (
@@ -1400,72 +1378,32 @@ export const SimulationLabView: React.FC<{
           <div className="flex items-center gap-2">
             <FlaskConical className="h-5 w-5 text-[#8e1711]" />
             <h2 className="font-serif-literary text-[17px] font-bold text-[#1e1b18]">
-              Tham số đầu vào
+              Net Eligible Revenue đầu vào
             </h2>
           </div>
-
-          <div>
-            <div className="flex justify-between text-[13px]">
-              <span>Lượng INK Stake</span>
-              <strong className="font-mono-web3 text-[#8e1711]">{stakeAmount} INK</strong>
-            </div>
-            <input
-              type="range"
-              min="50"
-              max="5000"
-              step="50"
-              value={stakeAmount}
-              onChange={(e) => setStakeAmount(Number(e.target.value))}
-              className="mt-1 w-full accent-[#a41d17]"
-            />
+          <div className="flex justify-between text-[13px]">
+            <span>Sau thuế và phí bên thứ ba</span>
+            <strong className="font-mono-web3 text-[#8e1711]">
+              {netEligibleRevenueInk.toLocaleString('vi-VN')} INK
+            </strong>
           </div>
-
-          <div>
-            <div className="flex justify-between text-[13px]">
-              <span>Thời gian khóa Stake</span>
-              <strong className="font-mono-web3">{days} ngày</strong>
-            </div>
-            <input
-              type="range"
-              min="30"
-              max="365"
-              step="15"
-              value={days}
-              onChange={(e) => setDays(Number(e.target.value))}
-              className="mt-1 w-full accent-[#a41d17]"
-            />
-          </div>
-
-          <div>
-            <div className="flex justify-between text-[13px]">
-              <span>Độc giả trả phí / tháng</span>
-              <strong className="font-mono-web3">{monthlyReaders.toLocaleString('en-US')}</strong>
-            </div>
-            <input
-              type="range"
-              min="100"
-              max="5000"
-              step="100"
-              value={monthlyReaders}
-              onChange={(e) => setMonthlyReaders(Number(e.target.value))}
-              className="mt-1 w-full accent-[#a41d17]"
-            />
-          </div>
-
-          <div>
-            <div className="flex justify-between text-[13px]">
-              <span>Giá mở khóa trung bình</span>
-              <strong className="font-mono-web3">{chapterPrice} INK</strong>
-            </div>
-            <input
-              type="range"
-              min="5"
-              max="50"
-              step="5"
-              value={chapterPrice}
-              onChange={(e) => setChapterPrice(Number(e.target.value))}
-              className="mt-1 w-full accent-[#a41d17]"
-            />
+          <input
+            type="range"
+            min="0"
+            max="1000000"
+            step="100"
+            value={netEligibleRevenueInk}
+            onChange={(event) => setNetEligibleRevenueInk(Number(event.target.value))}
+            aria-label="Net Eligible Revenue giả lập"
+            className="w-full accent-[#a41d17]"
+          />
+          <p className="text-[12px] leading-relaxed text-[#5e5446]">
+            Đây không phải doanh thu gộp hay dự báo thu nhập. Input chỉ dùng kiểm tra cách chia
+            bucket direct paid unlock; không tạo số dư hoặc payout.
+          </p>
+          <div className="rounded border border-[#9a7736]/30 bg-[#eee3cb]/55 p-3 text-[12px] leading-relaxed text-[#3a332b]">
+            <strong>Stake policy:</strong> 7–180 ngày với multiplier 1×, 1.5×, 2× hoặc 3× theo
+            kỳ hạn đủ điều kiện. Không có APY hoặc lợi nhuận cố định.
           </div>
         </ParchmentScrollBox>
 
@@ -1473,53 +1411,24 @@ export const SimulationLabView: React.FC<{
           <div className="flex items-center gap-2">
             <Scale className="h-5 w-5 text-[#9a7736]" />
             <h2 className="font-serif-literary text-[17px] font-bold text-[#1e1b18]">
-              Kết quả dự phóng (30 ngày &amp; Kỳ Stake)
+              Mở khóa trả phí trực tiếp · phân bổ R2
             </h2>
           </div>
-
-          <div className="grid grid-cols-2 gap-3 border-b border-[#2a241e]/15 pb-3">
-            <div>
-              <p className="text-[12px] text-[#5e5446]">Hệ số mô phỏng</p>
-              <p className="font-mono-web3 text-[22px] font-bold text-[#9a7736]">{baseApy}%</p>
-            </div>
-            <div>
-              <p className="text-[12px] text-[#5e5446]">Kết quả mô hình (không trả)</p>
-              <p className="font-mono-web3 text-[22px] font-bold text-[#2d5a3b]">
-                +{stakerReward.toFixed(1)} INK
-              </p>
-            </div>
+          <div className="space-y-2">
+            {revenueAllocations.map((bucket) => (
+              <div key={bucket.key} className="flex items-start justify-between gap-3 text-[12.5px]">
+                <span className="text-[#3a332b]">
+                  {bucket.label} <strong>({bucket.share})</strong>
+                </span>
+                <strong className="shrink-0 font-mono-web3 text-[#1e1b18]">
+                  {formatInkAtoms(bucket.atoms)} INK
+                </strong>
+              </div>
+            ))}
           </div>
-
-          <div className="space-y-2 text-[13.5px]">
-            <div className="flex justify-between">
-              <span>Phần Tác giả (70%)</span>
-              <strong className="font-mono-web3 text-[#1e1b18]">
-                {authorShare.toFixed(0)} INK/tháng
-              </strong>
-            </div>
-            <div className="flex justify-between">
-              <span>Phần Dịch giả (15%)</span>
-              <strong className="font-mono-web3 text-[#1e1b18]">
-                {translatorShare.toFixed(0)} INK/tháng
-              </strong>
-            </div>
-            <div className="flex justify-between">
-              <span>Bể thưởng Staker (10%)</span>
-              <strong className="font-mono-web3 text-[#8e1711]">
-                {stakerPoolShare.toFixed(0)} INK/tháng
-              </strong>
-            </div>
-            <div className="flex justify-between">
-              <span>Giảm phát / Đốt token (5%)</span>
-              <strong className="font-mono-web3 text-[#5e5446]">
-                {burnReserve.toFixed(0)} INK/tháng
-              </strong>
-            </div>
-          </div>
-
-          <p className="inline-flex items-center gap-1.5 pt-2 text-[12px] text-[#4e463c]">
-            <Sparkles className="h-3.5 w-3.5 text-[#8e1711]" />
-            <span>Mô phỏng theo công thức EnSimulationLab của InkBay.</span>
+          <p className="border-t border-[#2a241e]/15 pt-2 text-[11.5px] leading-relaxed text-[#5e5446]">
+            Tổng phân bổ bằng 100%. Referral 1% là một bucket trong split, không bị trừ lần hai từ
+            platform fee. Kết quả này chỉ là số học local.
           </p>
         </ParchmentScrollBox>
       </div>
