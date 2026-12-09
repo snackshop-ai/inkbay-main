@@ -650,7 +650,7 @@ export const InkMountainBackdrop: React.FC = () => {
       aria-hidden="true"
     >
       <img
-        src="/assets/aistudio/image_29213b05.png"
+        src={`${import.meta.env.BASE_URL}assets/aistudio/image_29213b05.png`}
         alt=""
         className="h-full w-full object-cover object-[right_52%] opacity-95"
       />
