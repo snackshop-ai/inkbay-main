@@ -961,7 +961,7 @@ export const BottomScrollNav: React.FC<BottomScrollNavProps> = ({
   return (
     <nav
       aria-label="Điều hướng chính"
-      className="fixed inset-x-0 bottom-0 z-40 px-1.5 pb-2 pt-1 sm:px-6 sm:pb-3"
+      className="inkbay-bottom-nav fixed inset-x-0 bottom-0 z-40 px-1.5 pt-1 sm:px-6"
     >
       <div className="mx-auto grid w-full max-w-4xl grid-cols-5 items-end gap-1 sm:gap-2.5">
         {navItems.map((item, idx) => {

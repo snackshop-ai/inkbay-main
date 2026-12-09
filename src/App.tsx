@@ -45,6 +45,7 @@ import { BookshelfView } from './components/BookshelfView';
 import { StudioViews } from './components/StudioViews';
 import { WalletViews } from './components/WalletViews';
 import { ProfileSubScreen, ProfileView } from './components/ProfileView';
+import EnvironmentBanner from './components/EnvironmentBanner';
 
 const makeTxHash = () =>
   `0x${Math.random().toString(16).slice(2, 6)}...${Math.random().toString(16).slice(2, 6)}`;
@@ -675,7 +676,8 @@ export default function App() {
   };
 
   return (
-    <div className="parchment-canvas relative flex min-h-screen w-full flex-col">
+    <div className="inkbay-app-shell parchment-canvas relative flex min-h-screen w-full flex-col">
+      <EnvironmentBanner />
       {/* SVG brush & paper grain filters */}
       <InkSvgFilters />
       {/* Ink-wash mountain, pine & stream landscape backdrop (Ảnh 1) */}
@@ -699,7 +701,7 @@ export default function App() {
       )}
 
       {/* Main Content Area */}
-      <main className="relative z-10 flex-1 pb-28 sm:pb-32">
+      <main className="inkbay-main-content relative z-10 flex-1">
         {activeTab === 'kham_pha' && (
           <DiscoverView
             username={username}
