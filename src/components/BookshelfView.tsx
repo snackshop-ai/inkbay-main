@@ -296,14 +296,14 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
             </div>
           </SoftCreamCard>
         ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-3 gap-2 md:grid-cols-2 md:gap-3 lg:grid-cols-3">
             {filteredList.map((story) => (
               <ParchmentScrollBox
                 key={story.id}
                 onClick={() => onSelectStory(story)}
-                className="flex items-center gap-3.5 p-3"
+                className="flex min-w-0 flex-col gap-2 p-2 md:flex-row md:items-center md:gap-3.5 md:p-3"
               >
-                <div className="w-14 shrink-0">
+                <div className="w-full shrink-0 md:w-14">
                   <StoryCoverArt
                     variant={story.coverVariant}
                     sealText={story.sealText}
@@ -313,13 +313,16 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
                   />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-serif-literary truncate text-[16px] font-semibold text-[#1e1b18]">
+                  <h3
+                    title={story.title}
+                    className="font-serif-literary line-clamp-2 text-[12px] leading-tight font-semibold text-[#1e1b18] md:truncate md:text-[16px]"
+                  >
                     {story.title}
                   </h3>
-                  <p className="truncate text-[12.5px] text-[#4e463c]">
+                  <p className="mt-0.5 truncate text-[10px] text-[#4e463c] md:text-[12.5px]">
                     {story.author} · {story.chapters.length} chương
                   </p>
-                  <p className="font-mono-web3 mt-1 text-[12px] font-semibold text-[#8e1711]">
+                  <p className="font-mono-web3 mt-1 truncate text-[10px] font-semibold text-[#8e1711] md:text-[12px]">
                     {(story.stakedInk + (userStakes[story.id] || 0)).toLocaleString('en-US')} INK
                   </p>
                 </div>

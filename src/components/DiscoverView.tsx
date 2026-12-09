@@ -226,7 +226,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             </p>
           </ParchmentScrollBox>
         ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="grid grid-cols-3 gap-2 md:gap-3">
             {topStakedStories.map((story, idx) => {
               const totalStake = story.stakedInk + (userStakes[story.id] || 0);
               const originLanguage = getOriginLanguage(story);
@@ -236,9 +236,9 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 <ParchmentScrollBox
                   key={story.id}
                   onClick={() => onSelectStory(story)}
-                  className="flex gap-3 p-3"
+                  className="flex min-w-0 flex-col gap-1.5 p-2 md:flex-row md:gap-3 md:p-3"
                 >
-                  <div className="w-16 shrink-0">
+                  <div className="w-full shrink-0 md:w-16">
                     <StoryCoverArt
                       variant={story.coverVariant}
                       sealText={story.sealText}
@@ -246,7 +246,22 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                       format={story.format}
                     />
                   </div>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 md:hidden">
+                    <div className="flex items-center justify-between gap-1 text-[9px] font-medium text-[#7c5c22]">
+                      <span className="font-mono-web3 font-semibold">#{idx + 1}</span>
+                      <span className="truncate">{story.status}</span>
+                    </div>
+                    <h3
+                      title={story.title}
+                      className="font-serif-literary mt-0.5 line-clamp-2 text-[12px] leading-tight font-semibold text-[#1e1b18]"
+                    >
+                      {story.title}
+                    </h3>
+                    <p className="font-mono-web3 mt-1 truncate text-[10px] font-semibold text-[#8e1711]">
+                      {totalStake.toLocaleString('en-US')} INK
+                    </p>
+                  </div>
+                  <div className="hidden min-w-0 flex-1 md:block">
                     <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#7c5c22]">
                       <span className="font-mono-web3 font-semibold">#{idx + 1}</span>
                       <span aria-hidden="true">·</span>
@@ -294,16 +309,16 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             </p>
           </ParchmentScrollBox>
         ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="grid grid-cols-3 gap-2 md:gap-3">
             {mostReadStories.map((story) => {
               const totalStake = story.stakedInk + (userStakes[story.id] || 0);
               return (
                 <ParchmentScrollBox
                   key={story.id}
                   onClick={() => onSelectStory(story)}
-                  className="flex gap-3 p-3"
+                  className="flex min-w-0 flex-col gap-1.5 p-2 md:flex-row md:gap-3 md:p-3"
                 >
-                  <div className="w-16 shrink-0">
+                  <div className="w-full shrink-0 md:w-16">
                     <StoryCoverArt
                       variant={story.coverVariant}
                       sealText={story.sealText}
@@ -311,7 +326,18 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                       format={story.format}
                     />
                   </div>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 md:hidden">
+                    <h3
+                      title={story.title}
+                      className="font-serif-literary line-clamp-2 text-[12px] leading-tight font-semibold text-[#1e1b18]"
+                    >
+                      {story.title}
+                    </h3>
+                    <p className="mt-1 truncate text-[10px] text-[#4e463c]">
+                      {story.reads.toLocaleString('en-US')} lượt đọc
+                    </p>
+                  </div>
+                  <div className="hidden min-w-0 flex-1 md:block">
                     <h3 className="font-serif-literary truncate text-[15.5px] font-semibold text-[#1e1b18]">
                       {story.title}
                     </h3>
@@ -356,7 +382,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             </p>
           </ParchmentScrollBox>
         ) : (
-          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-3 gap-2 md:grid-cols-2 md:gap-3 lg:grid-cols-3">
             {filteredStories.map((story) => {
               const totalStake = story.stakedInk + (userStakes[story.id] || 0);
               const originLanguage = getOriginLanguage(story);
@@ -366,10 +392,10 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 <ParchmentScrollBox
                   key={story.id}
                   onClick={() => onSelectStory(story)}
-                  className="flex flex-col gap-3 p-3.5"
+                  className="flex min-w-0 flex-col gap-2 p-2 md:gap-3 md:p-3.5"
                 >
-                  <div className="flex gap-3.5">
-                    <div className="w-24 shrink-0">
+                  <div className="min-w-0 md:flex md:gap-3.5">
+                    <div className="w-full shrink-0 md:w-24">
                       <StoryCoverArt
                         variant={story.coverVariant}
                         sealText={story.sealText}
@@ -377,7 +403,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                         format={story.format}
                       />
                     </div>
-                    <div className="min-w-0 flex-1">
+                    <div className="hidden min-w-0 flex-1 md:block">
                       <p className="text-[11.5px] text-[#6d6253] truncate">
                         {story.format === 'truyen_tranh' ? 'Truyện tranh' : 'Truyện chữ'}
                       </p>
@@ -399,7 +425,22 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 border-t border-[#2a241e]/20 pt-2 text-[12px] text-[#4e463c]">
+                  <div className="min-w-0 md:hidden">
+                    <h3
+                      title={story.title}
+                      className="font-serif-literary line-clamp-2 text-[12px] leading-tight font-semibold text-[#1e1b18]"
+                    >
+                      {story.title}
+                    </h3>
+                    <p className="mt-0.5 truncate text-[10px] text-[#4e463c]">
+                      Tác giả: {story.author}
+                    </p>
+                    <p className="mt-0.5 truncate text-[10px] text-[#4e463c]">
+                      {story.format === 'truyen_tranh' ? 'Truyện tranh' : 'Truyện chữ'} · {story.status}
+                    </p>
+                  </div>
+
+                  <div className="hidden grid-cols-2 gap-2 border-t border-[#2a241e]/20 pt-2 text-[12px] text-[#4e463c] md:grid">
                     <p>Số bản dịch: <strong>{translationCount}</strong></p>
                     <p>{story.reads.toLocaleString('en-US')} lượt đọc</p>
                     <p className="font-mono-web3 font-semibold text-[#8e1711]">
@@ -408,6 +449,12 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                     <p className="font-mono-web3 text-right font-semibold text-[#7c5c22]">
                       Boost Score: {boostScore.toLocaleString('en-US')}
                     </p>
+                  </div>
+                  <div className="flex min-w-0 justify-between gap-1 border-t border-[#2a241e]/20 pt-1.5 text-[9px] text-[#4e463c] md:hidden">
+                    <span className="truncate">{story.reads.toLocaleString('en-US')} lượt đọc</span>
+                    <span className="font-mono-web3 shrink-0 font-semibold text-[#8e1711]">
+                      {totalStake.toLocaleString('en-US')} INK
+                    </span>
                   </div>
                 </ParchmentScrollBox>
               );
