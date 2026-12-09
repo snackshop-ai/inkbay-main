@@ -99,6 +99,16 @@ Proposed general rule:
 
 The exact question bank, tolerance bands, accommodation format, and retake schedule must be calibrated and approved before use. They must not be improvised by an individual recruiter.
 
+#### Critical-defect and calibration standard
+
+Each role and task rubric must publish a versioned critical-defect catalogue before assessment begins. The catalogue must give observable examples, evidence requirements, the affected decision, and the correction or appeal route. A critical defect overrides the numeric score only when the published definition is met; reviewers may not invent a new critical category after seeing a candidate's result. At minimum, the catalogues must cover:
+
+- **Translation:** material omission or reversal of meaning, fabricated source content, material terminology reversal, or unauthorized use of protected work.
+- **Assessment:** fabricated or untraceable evidence, a concealed material conflict, manipulation of a score, or a scoring error that changes a consequential threshold.
+- **Moderation:** acting outside policy scope, exposing a protected identity or ballot, treating missing capacity or report volume as proof, or taking an unauthorized financial or safety action.
+
+Calibration references are versioned, rights-cleared, and established by independent subject experts. Disputed reference answers are adjudicated before they are used to grade candidates. Each rubric must publish its numeric tolerance band, pass rule, and critical-defect rule; a single universal tolerance is not assumed across roles. The proposed assessor entry thresholds (85/100 and within tolerance on at least four of five cases), moderator policy exam threshold (90/100), and task QA threshold (80/100) remain provisional until a documented pilot validates the benchmark and the policy owner approves the exact version. If a valid benchmark or approved tolerance is absent, the affected assessment and credential stay disabled.
+
 ### 2.5. Stage 5: Provisional credential and supervised assignments
 
 Candidates who pass required assessments receive a scope-limited provisional credential. It authorizes only the supervised tasks listed on that credential.
@@ -140,6 +150,16 @@ An active credential does not guarantee tasks. Each assignment is separately che
 
 Suspension is a protective state, not itself a finding of misconduct.
 
+### 2.8. Expiry, suspension, and in-flight work
+
+Credential eligibility is checked again when a task is invited, accepted, and submitted. The final submission check and the recorded submission must be one ordered operation against the current credential state and scope; a cached earlier check is not sufficient.
+
+- If a valid submission is recorded before an expiry or suspension becomes effective, preserve it as submitted. It may be held for independent review if the later action concerns integrity or safety; it is not automatically accepted, erased, or treated as a violation.
+- If expiry or suspension becomes effective first, block a new final decision submission. Preserve the draft and evidence needed for a safe handoff; assign an eligible independent replacement or obtain a documented, task-specific completion exception.
+- Expiry blocks new assignments but does not erase earned compensation, completed work, appeal rights, or contract obligations. There is no general grace period and no self-extension.
+- An emergency suspension immediately restricts the affected scope and access. A reviewer independent of the incident must promptly decide whether in-flight work is handed over, safely completed under exception, or held pending review. Compensation already earned is not forfeited by suspension.
+- Every transition records its effective time, scope, reason category, authorizing owner, and related task. When submission and restriction race, the authoritative recorded order determines which rule applies; a later restriction may still place an earlier submission under review.
+
 ## 3. Shared assignment, conflict, and compensation controls
 
 ### 3.1. Assignment checks
@@ -154,6 +174,12 @@ For every consequential assignment, eligibility and conflicts are rechecked:
 If eligibility, conflict information, language scope, or policy status is unknown, the candidate does not receive or submit the assignment until resolved. If a conflict arises after work starts, the person stops, declares it, preserves work already completed, and recuses. Reassignment must not depend on a reviewer having seen a preferred or unfavorable result.
 
 Hard conflicts include being a party, author, co-author, translator, co-translator, applicant, beneficiary, direct financial stakeholder, reporter, respondent, material witness, or an otherwise directly interested person in the same scope or case. Recent collaboration is evaluated under the existing policy; a 90-day window does not erase an active contract, receivable, claim, or continuing direct interest.
+
+Material relationships also include current or recent work on the same project/team, supervisory relationships, shared financial interests, close personal relationships that could reasonably affect impartiality, and coordinated activity outside INKBAY. The candidate must declare these before each assignment and update a standing disclosure when circumstances change. An undisclosed relationship is not presumed from an automated signal alone.
+
+For completed collaboration, the existing 90-day lookback applies unless an active contract, receivable, claim, or continuing direct interest lasts longer. The market policy must publish examples of relationships requiring disclosure and who decides recusal. Where facts are uncertain, pause assignment and obtain an independent review rather than silently clearing or disqualifying the candidate.
+
+Where lawful and proportionate, a restricted identity service may compare privacy-preserving account references to detect duplicate or linked accounts. Ordinary reviewers see only a conflict flag and the minimum reason needed to recuse; they do not see raw identity documents or the account graph. A possible link pauses assignment for human review and a chance to respond. Device, network, or behavioral signals alone must never establish misconduct or trigger a final sanction. Related accounts cannot count as independent people for quorum, dual approval, calibration, or appeals.
 
 ### 3.2. Separation of duties
 
@@ -184,6 +210,14 @@ Existing v9.2.5 compensation rules remain:
 - Contract milestone assessment and any new translator training assignments require an approved rate card and explicit funding source.
 
 Where v9.2.5 does not define the exact rate, the task type remains disabled until a market-approved rate card and sufficient funds are available. No amount is invented by this design.
+
+### 3.4. Funding reservation and payment states
+
+Before a task or application is accepted, the responsible owner must validate and reserve the maximum approved payable amount for the complete permitted workflow, including any required independent review or replacement. The reservation must identify one approved source, currency, rate-card version, task scope, and expiry/cancellation rule. Insufficient funds or a missing/expired rate card blocks acceptance; the system must not create debt, silently change rates, borrow from another applicant, or use one allocation twice.
+
+For applicant-sample assessment, the applicant's 30 INK remains limited to the three original assessor tasks (up to 10 INK for each completed task). A separate platform-funded assessment-integrity reserve must be funded before accepting the application to cover the maximum approved cost of one independent disagreement review and one eligible replacement assessor if both are required. That reserve is not taken from another applicant, the applicant's 170 INK refundable portion, or the training fund. If the reserve is unavailable, new applications requiring this process are not accepted; already-open applications are paused with notice and no adverse finding.
+
+The user-visible financial lifecycle is: **BLOCKED_NO_RATE_CARD / BLOCKED_NO_FUNDS → FUNDED_RESERVED → ACCEPTED → SUBMITTED_PENDING_QA → APPEAL_HOLD if applicable → PAYABLE → PAID**, or **CANCELLED_REFUND_UNSPENT** with unspent funds returned to their original source. A disputed amount remains held only to the extent needed for the dispute. Completed, valid work is paid under its displayed terms; unperformed work is not paid as completed. Every release, refund, correction, and payment has a linked reason and cannot be redirected to another applicant or purpose.
 
 ## 4. Translator qualification track
 
@@ -465,6 +499,12 @@ Credential revocation is scoped to the affected role, language, market, or task 
 - If notice was not delivered or did not explain the deadline, the appeal clock does not fairly begin until a corrected notice is sent.
 - Financial corrections use linked compensating entries; no appeal silently edits an old record.
 
+### 7.5. Appeal access and repeated filings
+
+Credential, examination, QA, renewal, suspension, and revocation appeals are free to file. The 100 INK procedural deposit in the v9.2.5 moderation process applies only to the moderation appeal scope defined there; it is not a certification fee and must not be charged to a role candidate by implication.
+
+An unsuccessful appeal is not abuse and does not forfeit a deposit or earned compensation. A materially identical repeat filing may be closed as duplicate only after the person is told why and given a route to submit new evidence, correct a procedural defect, or appeal a new decision. Proven fraud, collusion, threats, or deliberate process disruption requires a separate, independent conduct decision with notice, evidence, response, and appeal. Any moderation deposit is handled under the v9.2.5 rule: returned after processing regardless of outcome, except for a separately established fraud decision after its own appeal period.
+
 ## 8. Renewal, capacity, and operational opening
 
 ### 8.1. Renewal
@@ -490,6 +530,16 @@ The credential pool is considered open only where a documented roster and backup
 
 “Reasonable waitlist” is not a substitute for the fixed 20/7 moderation thresholds. A market-specific translator service level must be chosen before the pilot.
 
+#### Capacity-wait lifecycle
+
+Capacity shortage pauses the merits clock; it never creates a failure, violation, lower quorum, extra fee, or adverse inference. The user sees the stage, that capacity is the reason for the pause, what remains blocked, and the next update date, without seeing confidential identities or votes.
+
+For a case or application blocked only by capacity, send an update at least every 7 calendar days. At day 30, require an explicit choice to continue waiting for one further 30-day cycle or withdraw. Each later 30-day cycle requires a fresh choice. If the user does not respond, move the record to **PAUSED_AWAITING_USER**: make no new assignment or charge, preserve the right to resume or withdraw, and keep unspent funds refundable to their original source. On withdrawal or a capacity-based stop, refund the unspent deposit/allocation; pay only valid work already completed. Do not treat silence as consent, a merits outcome, or forfeiture.
+
+The day-30 choice notice is placed in the user's account inbox and sent through an approved notification channel. If delivery cannot be confirmed, keep the case paused and do not start a response deadline or forfeit funds. A user who resumes after a pause receives the same remaining rights and financial position; any new work requires fresh capacity and funding checks.
+
+The existing seven-day target for applicant disagreement review remains a target, not a basis for failure or an extra fee. The P2 30-day supporter-collection clock is distinct from the capacity-wait clock and may start only after the existing 20-active-moderator gate is met. If a required panel cannot be formed, the case enters the capacity-wait lifecycle; withdrawal or a capacity-based stop returns the applicable procedural deposit under v9.2.5.
+
 ### 8.3. Pilot gates
 
 The pilot runs only for selected language pairs and markets where:
@@ -502,6 +552,8 @@ The pilot runs only for selected language pairs and markets where:
 6. Candidate testing, accessibility accommodations, notices, appeals, audit, and suspension pathways have been rehearsed.
 7. Conflict screening works at all four assignment checkpoints.
 8. No task is assigned outside a current credential or approved scope.
+9. Base task payments and the maximum required review/replacement contingency are reserved from approved, non-cross-spendable sources.
+10. Credential-state races, capacity pauses, withdrawal/refund, linked-account review, notice privacy, and simulation/production separation have passed end-to-end drills.
 
 First 10 assignments per role/scope are subject to 100% independent quality review. After those 10, the normal minimum is 10% random audit, with increased coverage after incidents or deterioration.
 
@@ -539,6 +591,18 @@ For every credential and assignment, retain only the necessary evidence:
 The candidate can see their credential scope, expiry, training gaps, feedback, appeal status, and payment status. They cannot see confidential information about other candidates, private moderation evidence, hidden votes, or another person's identity without an approved purpose.
 
 Public profiles may show only active role credentials, language scope, tier where appropriate, and expiry/verification status. They must not imply that certification guarantees perfect work, legal endorsement, employment, or endorsement of a particular content item.
+
+### 9.1. Notices and resistance to inference
+
+Private notices must provide enough information for the recipient to understand and challenge a decision: the decision scope, reason category, applicable policy/rubric version, relevant evidence summary, effective date, response or appeal deadline, and support route. Redact reporter, witness, candidate, and panel identities unless disclosure is legally required and separately approved. Never disclose confidential ballots, vote direction, individual scores of other people, exact panel composition, or operational details that would identify a reviewer by timing.
+
+Public or group progress updates use broad workflow states and avoid small-cell counts, precise timestamps, or combinations of language, panel size, and timing that could reveal identities. Before pilot, test notice examples and status views for re-identification and inference risk. A privacy reviewer must approve any exception and record why the less revealing option is insufficient.
+
+### 9.2. Training, simulation, and production separation
+
+Training and simulation records are explicitly marked as non-production. They use synthetic or properly de-identified material and cannot create live findings, payment effects, user restrictions, production quality labels, or moderator experience for MOD_R1/R2/R3 or T1/T2/T3 progression. A mock exam may count only toward the candidate's stated training/credential requirement; it is never counted as a real case or production assignment.
+
+Training records may be retained in the restricted credential file for the stated qualification and appeal purpose. They must remain separate from production case records, operational ledgers, performance metrics, and public profiles. No production evidence may be copied into training by default. Any approved transfer of sanitized material is one-way, documented, access-limited, and reviewed for privacy and rights. Paid supervised work that affects a real decision is production work, not simulation.
 
 ## 10. Decision ownership
 
@@ -586,6 +650,8 @@ These are behavioral tests for a future implementation and operational pilot. Th
 - A worker with a conflict is blocked at invitation, acceptance, and submission checkpoints.
 - Pay is unchanged by score direction, applicant selection, label, or contract outcome.
 - A single task allocation cannot be used for two applicants or two compensation sources.
+- Any required dispute/replacement task is funded from the pre-approved integrity reserve, never another applicant's allocation.
+- A linked-account signal alone cannot disqualify or sanction a candidate; independent review and response opportunity are required.
 
 ### Moderator
 
@@ -596,6 +662,7 @@ These are behavioral tests for a future implementation and operational pilot. Th
 - A panel member cannot hear an appeal for a case they handled or whose confidential vote they saw.
 - Missing panel, quorum, or on-call coverage does not create a merits finding or financial penalty.
 - Child-safety evidence access is denied without the separate specialist credential and active coverage gate.
+- A capacity pause sends a seven-day update; at day 30 the user chooses another cycle or withdrawal, and silence never creates an adverse finding or forfeiture.
 
 ### Compensation, privacy, and operations
 
@@ -604,31 +671,34 @@ These are behavioral tests for a future implementation and operational pilot. Th
 - Credential and assignment histories cannot be erased by account deletion while valid payment, appeal, or legal obligations remain.
 - Raw identity, private evidence, or confidential votes do not appear in ordinary credential audit views.
 - A single serious incident can pause the affected scope without shutting unrelated product modules.
+- A submission racing expiry/suspension is resolved by its recorded effective order; a prior valid submission is preserved for review, while a prior restriction blocks final submission.
+- Training/simulation data cannot affect production decisions, payments, public labels, or moderator experience counts.
+- Notices disclose appeal-relevant reasons without exposing identities, ballots, or re-identifying panel details.
 
 ## 12. Decisions required before pilot enablement
 
-The design is complete enough to define the candidate journey, but the following values are operational configuration and must be approved before launch:
+The workflow and safeguards are specified here. The following market, commercial, and evidence parameters still require named owners and approval before the affected scope can launch:
 
 1. Initial language pairs and market jurisdictions.
 2. Lawful age and paid-work eligibility per market.
 3. Exact identity verification and data retention rules for each role.
-4. Translator proficiency equivalencies and the calibration tolerance band.
-5. Assessor benchmark owners, benchmark review cycle, and acceptable score tolerance.
+4. Translator proficiency equivalencies and role/task-specific calibration tolerance bands, based on approved benchmark evidence.
+5. Assessor benchmark owners, benchmark review cycle, reference adjudication process, and acceptable score tolerance.
 6. Moderator exam bank, critical safety items, and market-specific policy curriculum.
 7. Rate cards and funded sources for translator qualification assignments and contract milestone review.
-8. Rate card implementation details for applicant assessors, edition assessors, and moderators, while preserving the existing 10 INK applicant-slot and 3% moderator pool rules.
+8. Rate cards for applicant assessors, edition assessors, and moderators, plus the separately funded maximum dispute/replacement reserve, while preserving the existing 10 INK applicant-slot and 3% moderator pool rules.
 9. Retake spacing and maximum attempts.
-10. Accessibility accommodations and candidate notice templates.
-11. Pilot observation windows and market-specific service-level expectations.
-12. Privacy, legal, employment, and child-safety approval.
+10. Accessibility accommodations and privacy-reviewed candidate/appeal notices.
+11. Pilot observation windows and market-specific service-level expectations. The capacity checkpoint defaults in this design are updates every 7 days and an explicit choice every 30 days.
+12. Lawful identity-linkage method, retention periods, and privacy, legal, employment, and child-safety approval.
 
-If any required item is missing, the affected role, language pair, market, or task type remains disabled. No implicit default is introduced.
+If any required item is missing, the affected role, language pair, market, or task type remains disabled. No implicit rate, legal rule, benchmark tolerance, or funding source is introduced.
 
 ## 13. Self-review
 
 - **Coverage:** Includes the full application-to-exit lifecycle for translator, three assessor task types, and moderator; preserves v9.2.5 panels, thresholds, application deposit, applicant pool, compensation pools, conflict rules, and child-safety controls.
 - **No implementation leakage:** Describes user and operator behavior without prescribing application code, database schema, APIs, or source-level functions.
-- **Threshold distinction:** Existing thresholds are identified as inherited. New 85/90-point entry gates, three supervised tasks, annual renewal, and pilot expansion metrics are explicitly marked as proposals requiring calibration and approval.
+- **Threshold distinction:** Existing thresholds are identified as inherited. New 85/90-point entry gates, three supervised tasks, annual renewal, and pilot expansion metrics are explicitly marked as proposals requiring calibration and approval. Critical-defect rules are versioned and role-specific; they cannot be improvised after grading.
 - **No false readiness claim:** The document repeatedly states that a design and proposed acceptance tests do not prove implementation, funding, legal approval, or operational readiness.
 - **Scope:** The three roles share governance and are separate certification tracks; no unrelated product subsystem is included.
-- **Remaining dependencies:** The values listed in Section 12 are intentional approval gates, not missing placeholders. No role may go live until its own required values are decided.
+- **Remaining dependencies:** Section 12 contains intentional market/commercial approval gates, not undefined workflow behavior. No role may go live until its required rate card, reserve, benchmark, legal basis, privacy controls, and staffing are approved.
