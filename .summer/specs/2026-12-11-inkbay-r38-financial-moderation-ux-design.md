@@ -1,6 +1,6 @@
 # INKBAY R3.8 Financial & Moderation UX Design
 
-**Status:** Design reviewed section by section with the user; awaiting review of this written specification  
+**Status:** Approved by the user for implementation planning; implementation not started  
 **Date:** 2026-12-11  
 **Baseline:** `inkbay-main/src` and the R3.8 Two-Wallet Implementation Closure specification
 
