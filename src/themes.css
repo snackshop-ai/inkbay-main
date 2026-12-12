@@ -2032,9 +2032,31 @@
 }
 
 @media (max-width: 639px) {
+  .story-cover-title {
+    font-size: 8px !important;
+    line-height: 1.12 !important;
+  }
+
   .top-stake-grid,
   .most-read-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  .top-stake-grid h3,
+  .most-read-grid h3,
+  .grid-cols-3 h3 {
+    font-size: 9px !important;
+    line-height: 1.12 !important;
+  }
+
+  .top-stake-grid p,
+  .top-stake-grid span,
+  .most-read-grid p,
+  .most-read-grid span,
+  .grid-cols-3 p,
+  .grid-cols-3 span {
+    font-size: 7.5px !important;
+    line-height: 1.12 !important;
   }
 
   .top-stake-grid > .ink-rough-box,

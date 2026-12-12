@@ -665,6 +665,15 @@ export const StoryCoverArt: React.FC<{
         {sealText}
       </div>
 
+      <div className="absolute inset-x-2 bottom-[19%] flex justify-center px-1 text-center">
+        <span
+          className="story-cover-title line-clamp-2 max-w-full text-[8.5px] leading-[1.12] font-bold tracking-[0.02em] text-[var(--inkwash-1c1916,var(--theme-text-primary))] md:text-[10.5px]"
+          title={title}
+        >
+          {title}
+        </span>
+      </div>
+
       <div className="absolute right-1.5 bottom-1.5 rounded-[2px] bg-[var(--inkwash-1e1b18,var(--theme-bg-surface-strong))]/80 px-1.5 py-0.5 text-[9px] font-medium text-[var(--inkwash-f7f0e2,var(--theme-text-on-strong))]">
         {format === 'truyen_tranh' ? 'Tranh' : 'Chữ'}
       </div>
