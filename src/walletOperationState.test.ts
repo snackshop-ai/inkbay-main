@@ -5,7 +5,9 @@ import {
   fromPiCallbackError,
   fromPiRecovery,
   fromTestnetDepositStatus,
+  presentWalletOperation,
 } from './walletOperationState';
+import { messages } from './i18n';
 
 test('a pending recovery remains unknown and cannot create a retry action', () => {
   assert.equal(fromPiRecovery('pending'), 'unknown');
@@ -40,4 +42,40 @@ test('terminal deposit states use the matching presentation', () => {
   assert.equal(fromTestnetDepositStatus('pending', true), 'unknown');
   assert.equal(fromTestnetDepositStatus('cancelled', false), 'cancelled');
   assert.equal(fromTestnetDepositStatus('completed', false), 'confirmed');
+});
+
+test('UNKNOWN presentation only offers status refresh and support', () => {
+  assert.deepEqual(presentWalletOperation('unknown'), {
+    messageKey: 'wallet.operation.unknown',
+    tone: 'warning',
+    actions: ['refresh_status', 'contact_support'],
+  });
+});
+
+test('processing presentation does not offer a second payment action', () => {
+  assert.deepEqual(presentWalletOperation('processing'), {
+    messageKey: 'wallet.operation.processing',
+    tone: 'info',
+    actions: [],
+  });
+});
+
+test('all wallet operation copy keys exist in the base locale', () => {
+  const keys = [
+    'wallet.operation.processing',
+    'wallet.operation.unknown',
+    'wallet.operation.confirmed',
+    'wallet.operation.failed',
+    'wallet.operation.cancelled',
+    'wallet.operation.reference',
+    'wallet.operation.lastUpdated',
+    'wallet.operation.nextUpdate',
+    'wallet.operation.refresh',
+    'wallet.operation.contactSupport',
+    'wallet.operation.viewReceipt',
+  ] as const;
+
+  for (const key of keys) {
+    assert.ok(messages.en[key], `missing English message: ${key}`);
+  }
 });

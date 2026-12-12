@@ -8,7 +8,8 @@ export const INITIAL_STORIES: Story[] = [
     authorWallet: 'pi_test1q9v...8x4k',
     format: 'truyen_chu',
     genre: 'Tiên Hiệp / Huyền Huyễn',
-    languages: ['Tiếng Việt', 'English', '中文'],
+    originalLanguage: 'vi',
+    targetLanguages: ['en', 'zh'],
     summary:
       'Trên đại lục Huyền Mặc, mỗi nét bút của Tu Sĩ Đạo Văn đều có thể phong ấn linh khí thành Ngọc Giản bất tử trên chuỗi khối Thiên Đạo.',
     stakedInk: 18450,
@@ -32,7 +33,7 @@ export const INITIAL_STORIES: Story[] = [
           'Vừa dứt nét cuối cùng, một ấn triện đỏ thẫm tự nhiên nổi lên giữa tờ giấy, phát ra tiếng ngân thanh thúy vang vọng khắp tầng mây.',
         ],
         translations: {
-          English: {
+          en: {
             title: 'Chapter 1: Genesis of the Torn Scroll',
             paragraphs: [
               'On an autumn night atop Azure Cloud Peak, mist coiled around ancient pines like an ink-wash painting still wet on rice paper.',
@@ -41,7 +42,7 @@ export const INITIAL_STORIES: Story[] = [
               'As his final stroke settled, a crimson seal blossomed across the parchment, echoing softly through the clouds.',
             ],
           },
-          中文: {
+          zh: {
             title: '第一章：残卷起源',
             paragraphs: [
               '十月夜色笼罩青云峰顶，云雾缠绕古松，宛如一幅未干的水墨画。',
@@ -75,7 +76,8 @@ export const INITIAL_STORIES: Story[] = [
     authorWallet: 'pi_test1q3m...2p9w',
     format: 'truyen_chu',
     genre: 'Ngôn Tình / Lãng Mạn',
-    languages: ['Tiếng Việt', 'English', '한국어'],
+    originalLanguage: 'vi',
+    targetLanguages: ['en', 'ko'],
     summary:
       'Mỗi bức thư tình gửi qua bến sông sương khói đều được khắc dấu thời gian bất biến, chờ người năm ấy quay về mở phong ấn.',
     stakedInk: 12300,
@@ -98,7 +100,7 @@ export const INITIAL_STORIES: Story[] = [
           '“Chàng từng nói lời hứa khắc trên giấy sớm muộn cũng phai, vậy thiếp đem lời hứa này gửi vào sổ cái trăm năm của InkBay.”',
         ],
         translations: {
-          English: {
+          en: {
             title: 'Chapter 1: Moonlit Bamboo Grove',
             paragraphs: [
               'Autumn wind swept through the bamboo grove behind the veranda, turning every rustling leaf into a quiet ballad.',
@@ -130,7 +132,8 @@ export const INITIAL_STORIES: Story[] = [
     authorWallet: 'pi_test1q7n...5z1a',
     format: 'truyen_tranh',
     genre: 'Hành Động / Phiêu Lưu',
-    languages: ['Tiếng Việt', '日本語', 'English'],
+    originalLanguage: 'vi',
+    targetLanguages: ['ja', 'en'],
     summary:
       'Truyện tranh thủy mặc kể về kiếm khách mất trí nhớ đi tìm bảy mảnh tranh cổ thất lạc giữa những thành trì trôi nổi.',
     stakedInk: 15820,
@@ -195,7 +198,8 @@ export const INITIAL_STORIES: Story[] = [
     authorWallet: 'pi_test1q5c...4l8d',
     format: 'truyen_chu',
     genre: 'Tiên Hiệp / Huyền Huyễn',
-    languages: ['Tiếng Việt', '中文', '日本語'],
+    originalLanguage: 'vi',
+    targetLanguages: ['zh', 'ja'],
     summary:
       'Ngôi cổ tự ẩn sau rừng sen đá nắm giữ thư viện ngàn năm nơi các dịch giả cộng đồng nhận thưởng INK theo từng chương dịch.',
     stakedInk: 9400,
@@ -226,7 +230,8 @@ export const INITIAL_STORIES: Story[] = [
     authorWallet: 'pi_test1q8r...9t2m',
     format: 'truyen_tranh',
     genre: 'Hành Động / Phiêu Lưu',
-    languages: ['Tiếng Việt', 'English', 'Español'],
+    originalLanguage: 'vi',
+    targetLanguages: ['en', 'es'],
     summary:
       'Những chiến binh mặc giáp giấy bùa bảo vệ hải cảng thương thuyền trước cơn bão yêu thú ngoài khơi Đông Hải.',
     stakedInk: 7650,
@@ -265,7 +270,8 @@ export const INITIAL_STORIES: Story[] = [
     authorWallet: 'pi_test1q2k...7v6e',
     format: 'truyen_chu',
     genre: 'Ngôn Tình / Lãng Mạn',
-    languages: ['Tiếng Việt', 'English'],
+    originalLanguage: 'vi',
+    targetLanguages: ['en'],
     summary:
       'Chuyện tình giữa nữ họa sư bản đồ hàng hải và vị thuyền trưởng đi tìm vùng biển chưa từng được vẽ trên hải đồ.',
     stakedInk: 6150,

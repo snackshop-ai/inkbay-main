@@ -1,20 +1,29 @@
 import {
   CertRecord,
+  ContentLanguageCode,
   ExamQuestion,
   StoryComment,
   TranslationJob,
-  TranslationLanguage,
   ViolationReport,
 } from '../types';
 
-export const WORLD_LANGUAGES: { code: string; name: TranslationLanguage | string; native: string }[] = [
-  { code: 'vi', name: 'Tiếng Việt', native: 'Tiếng Việt' },
-  { code: 'en', name: 'English', native: 'English' },
-  { code: 'zh', name: '中文', native: '简体中文' },
-  { code: 'ja', name: '日本語', native: '日本語' },
-  { code: 'ko', name: '한국어', native: '한국어' },
-  { code: 'es', name: 'Español', native: 'Español' },
-  { code: 'fr', name: 'Français', native: 'Français' },
+export const WORLD_LANGUAGES: {
+  code: ContentLanguageCode;
+  english: string;
+  native: string;
+}[] = [
+  { code: 'en', english: 'English', native: 'English' },
+  { code: 'vi', english: 'Vietnamese', native: 'Tiếng Việt' },
+  { code: 'zh', english: 'Chinese (Simplified)', native: '简体中文' },
+  { code: 'ja', english: 'Japanese', native: '日本語' },
+  { code: 'ko', english: 'Korean', native: '한국어' },
+  { code: 'es', english: 'Spanish', native: 'Español' },
+  { code: 'fr', english: 'French', native: 'Français' },
+  { code: 'de', english: 'German', native: 'Deutsch' },
+  { code: 'pt', english: 'Portuguese', native: 'Português' },
+  { code: 'ru', english: 'Russian', native: 'Русский' },
+  { code: 'id', english: 'Indonesian', native: 'Bahasa Indonesia' },
+  { code: 'th', english: 'Thai', native: 'ภาษาไทย' },
 ];
 
 export const INITIAL_COMMENTS: StoryComment[] = [
@@ -55,8 +64,8 @@ export const INITIAL_TRANSLATION_JOBS: TranslationJob[] = [
     storyTitle: 'Cửu Thiên Mặc Đạo',
     chapterNumber: 2,
     chapterTitle: 'Chương 2: Ấn Ký Trên Bia Đá',
-    sourceLang: 'Tiếng Việt',
-    targetLang: 'English',
+    sourceLang: 'vi',
+    targetLang: 'en',
     bountyInk: 85,
     wordCount: 1420,
     status: 'Mở nhận',
@@ -69,8 +78,8 @@ export const INITIAL_TRANSLATION_JOBS: TranslationJob[] = [
     storyTitle: 'Trúc Lâm Nguyệt Ảnh',
     chapterNumber: 2,
     chapterTitle: 'Chương 2: Phong Thư Không Đổi',
-    sourceLang: 'Tiếng Việt',
-    targetLang: '한국어',
+    sourceLang: 'vi',
+    targetLang: 'ko',
     bountyInk: 70,
     wordCount: 980,
     status: 'Đang dịch',
@@ -87,8 +96,8 @@ export const INITIAL_TRANSLATION_JOBS: TranslationJob[] = [
     storyTitle: 'Kiếm Họa Ký Lục',
     chapterNumber: 1,
     chapterTitle: 'Hồi 1: Nhất Kiếm Phá Sương',
-    sourceLang: 'Tiếng Việt',
-    targetLang: '日本語',
+    sourceLang: 'vi',
+    targetLang: 'ja',
     bountyInk: 95,
     wordCount: 840,
     status: 'Chờ duyệt',
@@ -105,8 +114,8 @@ export const INITIAL_TRANSLATION_JOBS: TranslationJob[] = [
     storyTitle: 'Vạn Lý Đồng Chu',
     chapterNumber: 1,
     chapterTitle: 'Chương 1: Hải Đồ Chưa Khép Nét',
-    sourceLang: 'Tiếng Việt',
-    targetLang: 'Français',
+    sourceLang: 'vi',
+    targetLang: 'fr',
     bountyInk: 65,
     wordCount: 1100,
     status: 'Mở nhận',
@@ -120,13 +129,15 @@ export const INITIAL_CERTIFICATIONS: CertRecord[] = [
     track: 'language_exam',
     title: 'Khảo thí Năng lực Ngôn ngữ',
     certified: false,
-    language: 'Tiếng Việt ↔ English',
+    languagePair: {
+      sourceLanguage: 'vi',
+      targetLanguage: 'en',
+    },
   },
   {
     track: 'translator',
     title: 'Chứng chỉ Dịch giả InkBay',
     certified: false,
-    language: 'Chưa cấp ấn',
   },
   {
     track: 'reviewer',

@@ -10,14 +10,23 @@ export type StoryGenre =
   | 'Lịch Sử / Kiếm Hiệp'
   | 'Hài Hước / Đời Vui';
 
-export type TranslationLanguage =
-  | 'English'
-  | 'Tiếng Việt'
-  | '中文'
-  | '한국어'
-  | '日本語'
-  | 'Español'
-  | 'Français';
+export const APP_LANGUAGES = [
+  'en',
+  'vi',
+  'zh',
+  'ja',
+  'ko',
+  'es',
+  'fr',
+  'de',
+  'pt',
+  'ru',
+  'id',
+  'th',
+] as const;
+
+export type AppLanguage = (typeof APP_LANGUAGES)[number];
+export type ContentLanguageCode = AppLanguage;
 
 export type TabKey = 'kham_pha' | 'tu_sach' | 'sang_tac' | 'vi' | 'ho_so';
 
@@ -38,7 +47,7 @@ export interface StoryChapter {
   isDraft?: boolean;
   isAiTranslated?: boolean;
   paragraphs?: string[];
-  translations?: Partial<Record<TranslationLanguage, { title: string; paragraphs: string[] }>>;
+  translations?: Partial<Record<ContentLanguageCode, { title: string; paragraphs: string[] }>>;
   panels?: ComicPanel[];
 }
 
@@ -60,7 +69,8 @@ export interface Story {
   authorBio?: string;
   format: StoryFormat;
   genre: StoryGenre;
-  languages: TranslationLanguage[];
+  originalLanguage: ContentLanguageCode;
+  targetLanguages: ContentLanguageCode[];
   summary: string;
   stakedInk: number;
   reads: number;
@@ -130,8 +140,8 @@ export interface TranslationJob {
   storyTitle: string;
   chapterNumber: number;
   chapterTitle: string;
-  sourceLang: TranslationLanguage;
-  targetLang: TranslationLanguage;
+  sourceLang: ContentLanguageCode;
+  targetLang: ContentLanguageCode;
   bountyInk: number;
   wordCount: number;
   status: 'Mở nhận' | 'Đang dịch' | 'Chờ duyệt' | 'Đã nghiệm thu';
@@ -143,6 +153,37 @@ export interface TranslationJob {
 
 export type CertTrack = 'language_exam' | 'translator' | 'reviewer' | 'moderator';
 
+export type LanguageCredentialRole = 'NATIVE' | 'TRANSLATOR' | 'REVIEWER' | 'MODERATOR';
+export type LanguageCredentialStatus =
+  | 'ACTIVE'
+  | 'SUSPENDED'
+  | 'REVOKED'
+  | 'EXPIRED'
+  | 'INACTIVE';
+
+export type LanguageCredentialScope =
+  | { role: 'NATIVE'; languageCode: ContentLanguageCode }
+  | {
+      role: 'TRANSLATOR';
+      sourceLanguage: ContentLanguageCode;
+      targetLanguage: ContentLanguageCode;
+    }
+  | {
+      role: 'REVIEWER' | 'MODERATOR';
+      languageCodes: ContentLanguageCode[];
+      taskTypes: string[];
+      market: string;
+    };
+
+export interface LanguageCredential {
+  id: string;
+  scope: LanguageCredentialScope;
+  status: LanguageCredentialStatus;
+  rubricVersion?: string;
+  validFrom?: string;
+  validUntil?: string;
+}
+
 export interface CertRecord {
   track: CertTrack;
   title: string;
@@ -150,7 +191,11 @@ export interface CertRecord {
   score?: number;
   issuedAt?: string;
   certCode?: string;
-  language?: string;
+  languageScope?: LanguageCredentialScope;
+  languagePair?: {
+    sourceLanguage: ContentLanguageCode;
+    targetLanguage: ContentLanguageCode;
+  };
   rankName?: string;
 }
 
@@ -191,8 +236,8 @@ export interface ViolationReport {
 }
 
 export interface AppSettings {
-  uiLanguage: string;
-  preferredReadingLanguages: TranslationLanguage[];
+  appLanguage: AppLanguage;
+  preferredReadingLanguages: ContentLanguageCode[];
   showAiTranslationWarning: boolean;
   comicMode: 'vertical' | 'paged';
   autoUnlockFreeChapters: boolean;

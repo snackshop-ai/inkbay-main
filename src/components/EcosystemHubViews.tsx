@@ -3,19 +3,19 @@ import {
   Award,
   CheckCircle2,
   FlaskConical,
-  Globe2,
   Scale,
   Search,
-  Send,
 } from 'lucide-react';
 import {
   CertRecord,
   CertTrack,
+  ContentLanguageCode,
   ModerationLane,
   TranslationJob,
   ViolationReport,
 } from '../types';
 import { EXAM_QUESTIONS, WORLD_LANGUAGES } from '../data/ecosystemData';
+import { useI18n } from '../i18n';
 import {
   InkBrushButton,
   InkSegmentedTabs,
@@ -26,22 +26,18 @@ import {
   SumiBrushButton,
   VermilionSealButton,
 } from './ParchmentUI';
+import { R38FeatureGate } from './R38FeatureGate';
 
 /* =========================================================
    1. MTranslatorView (Cổng Dịch giả, Marketplace, Case UI, Stats)
    ========================================================= */
 export const TranslatorPortalView: React.FC<{
   jobs: TranslationJob[];
-  onClaimJob: (jobId: string) => void;
-  onSubmitJob: (jobId: string, translatedText: string, aiAssisted: boolean) => void;
   onBack: () => void;
-}> = ({ jobs, onClaimJob, onSubmitJob, onBack }) => {
+}> = ({ jobs, onBack }) => {
+  const { t } = useI18n();
   const [tab, setTab] = useState<'marketplace' | 'workspace' | 'stats'>('marketplace');
   const [langFilter, setLangFilter] = useState<string>('all');
-  const [activeJob, setActiveJob] = useState<TranslationJob | null>(null);
-  const [draftText, setDraftText] = useState('');
-  const [aiAssisted, setAiAssisted] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
 
   const openJobs = jobs.filter(
     (j) =>
@@ -49,30 +45,22 @@ export const TranslatorPortalView: React.FC<{
       (langFilter === 'all' || j.targetLang === langFilter)
   );
   const myJobs = jobs.filter((j) => j.status === 'Đang dịch' || j.status === 'Chờ duyệt' || j.status === 'Đã nghiệm thu');
-  const completedCount = jobs.filter((j) => j.status === 'Đã nghiệm thu').length;
-  const earnedInk = jobs
-    .filter((j) => j.status === 'Đã nghiệm thu')
-    .reduce((acc, j) => acc + j.bountyInk, 0);
-
-  const showMsg = (msg: string) => {
-    setFeedback(msg);
-    window.setTimeout(() => setFeedback(null), 3200);
-  };
 
   return (
     <div className="relative z-10 mx-auto w-full max-w-4xl space-y-5 px-4 pt-3 pb-28 sm:px-8">
       <ScreenHeader
         title="Cổng Dịch Giả InkBay (Translator Portal)"
-        subtitle="Nhận gói dịch đa ngôn ngữ, làm việc trên bảng đối chiếu và nhận thưởng INK qua Escrow."
+        subtitle="Bản xem trước marketplace và workspace; chưa có hợp đồng dịch hay escrow do máy chủ xác nhận."
         onBack={onBack}
         backLabel="Quay lại Hồ sơ"
       />
 
-      {feedback && (
-        <ParchmentScrollBox className="p-3 text-[13.5px] font-medium text-[#2d5a3b]">
-          {feedback}
-        </ParchmentScrollBox>
-      )}
+      <R38FeatureGate title={t('wallet.translatorCenter')} />
+
+      <ParchmentScrollBox className="p-3 text-[12px] leading-relaxed text-[var(--theme-danger)]">
+        Danh sách, trạng thái và mức thưởng bên dưới là dữ liệu mẫu local. Không thể nhận offer, nộp bản dịch,
+        nghiệm thu hoặc ghi nhận thu nhập cho đến khi các thao tác được máy chủ xác thực.
+      </ParchmentScrollBox>
 
       <InkSegmentedTabs
         tabs={[
@@ -108,7 +96,7 @@ export const TranslatorPortalView: React.FC<{
           </div>
 
           {openJobs.length === 0 ? (
-            <ParchmentScrollBox className="p-4 text-[14px] text-[#4e463c]">
+            <ParchmentScrollBox className="p-4 text-[14px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
               Không có gói dịch mở nhận nào khớp ngôn ngữ đã chọn.
             </ParchmentScrollBox>
           ) : (
@@ -116,30 +104,26 @@ export const TranslatorPortalView: React.FC<{
               <ParchmentScrollBox key={job.id} className="space-y-2.5 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="font-serif-literary text-[16px] font-bold text-[#1e1b18]">
+                    <p className="font-serif-literary text-[16px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                       {job.storyTitle} · {job.chapterTitle}
                     </p>
-                    <p className="text-[12.5px] text-[#4e463c]">
+                    <p className="text-[12.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                       {job.sourceLang} → <strong>{job.targetLang}</strong> · {job.wordCount} từ
                     </p>
                   </div>
-                  <span className="font-mono-web3 text-[14px] font-bold text-[#8e1711]">
+                  <span className="font-mono-web3 text-[14px] font-bold text-[var(--inkwash-8e1711,var(--theme-danger))]">
                     +{job.bountyInk} INK
                   </span>
                 </div>
-                <p className="rounded border border-[#2a241e]/15 bg-[#fbf7ee]/70 p-2.5 font-serif-literary text-[13px] italic text-[#3a332b]">
+                <p className="rounded border border-[var(--inkwash-2a241e,var(--theme-border))]/15 bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))]/70 p-2.5 font-serif-literary text-[13px] italic text-[var(--inkwash-3a332b,var(--theme-text-primary))]">
                   &ldquo;{job.sourceExcerpt}&rdquo;
                 </p>
-                <div className="flex justify-end">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] text-[var(--theme-danger)]">Offer mẫu · chưa có hạn, scope hay escrow xác nhận</span>
                   <VermilionSealButton
-                    onClick={() => {
-                      onClaimJob(job.id);
-                      setTab('workspace');
-                      showMsg(`Đã nhận gói dịch "${job.chapterTitle}" (${job.targetLang}).`);
-                    }}
+                    disabled
                   >
-                    <Globe2 className="h-4 w-4" />
-                    <span>Nhận dịch ngay</span>
+                    <span>Chưa thể nhận offer</span>
                   </VermilionSealButton>
                 </div>
               </ParchmentScrollBox>
@@ -154,31 +138,25 @@ export const TranslatorPortalView: React.FC<{
             <ParchmentScrollBox key={job.id} className="space-y-2.5 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="font-serif-literary text-[16px] font-bold text-[#1e1b18]">
+                  <p className="font-serif-literary text-[16px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                     {job.storyTitle} · {job.chapterTitle}
                   </p>
-                  <p className="text-[12.5px] text-[#4e463c]">
+                  <p className="text-[12.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                     {job.sourceLang} → {job.targetLang} · Thưởng {job.bountyInk} INK
                   </p>
                 </div>
-                <SealStampBadge text={job.status} />
+                <SealStampBadge text={`Mẫu · ${job.status}`} />
               </div>
-
-              {job.status === 'Đang dịch' && (
-                <div className="flex justify-end">
-                  <VermilionSealButton
-                    onClick={() => {
-                      setActiveJob(job);
-                      setDraftText(job.draftTranslation || '');
-                      setAiAssisted(Boolean(job.aiAssisted));
-                    }}
-                  >
-                    Mở bàn dịch đối chiếu
-                  </VermilionSealButton>
-                </div>
-              )}
+              <p className="text-[11px] text-[var(--theme-danger)]">
+                Dữ liệu workspace minh họa; không có offer, deadline hoặc nghiệm thu thực.
+              </p>
             </ParchmentScrollBox>
           ))}
+          {myJobs.length === 0 && (
+            <ParchmentScrollBox className="p-4 text-[13px] text-[var(--theme-warning)]">
+              Chưa có workspace do máy chủ xác nhận.
+            </ParchmentScrollBox>
+          )}
         </div>
       )}
 
@@ -186,91 +164,29 @@ export const TranslatorPortalView: React.FC<{
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <ParchmentScrollBox className="p-4">
-              <p className="text-[12px] text-[#5e5446]">Tổng thưởng đã nhận</p>
-              <p className="font-mono-web3 mt-1 text-[22px] font-bold text-[#2d5a3b]">
-                {earnedInk} INK
+              <p className="text-[12px] text-[var(--inkwash-5e5446,var(--theme-warning))]">Offer mẫu local</p>
+              <p className="font-mono-web3 mt-1 text-[22px] font-bold text-[var(--inkwash-2d5a3b,var(--theme-success))]">
+                {jobs.length}
               </p>
             </ParchmentScrollBox>
             <ParchmentScrollBox className="p-4">
-              <p className="text-[12px] text-[#5e5446]">Chương đã nghiệm thu</p>
-              <p className="font-mono-web3 mt-1 text-[22px] font-bold text-[#1e1b18]">
-                {completedCount}
+              <p className="text-[12px] text-[var(--inkwash-5e5446,var(--theme-warning))]">Thu nhập đã xác minh</p>
+              <p className="font-mono-web3 mt-1 text-[22px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+                —
               </p>
             </ParchmentScrollBox>
             <ParchmentScrollBox className="p-4">
-              <p className="text-[12px] text-[#5e5446]">Đang thực hiện</p>
-              <p className="font-mono-web3 mt-1 text-[22px] font-bold text-[#8e1711]">
-                {jobs.filter((j) => j.status === 'Đang dịch').length}
+              <p className="text-[12px] text-[var(--inkwash-5e5446,var(--theme-warning))]">Escrow</p>
+              <p className="font-mono-web3 mt-1 text-[22px] font-bold text-[var(--inkwash-8e1711,var(--theme-danger))]">
+                Chưa có
               </p>
             </ParchmentScrollBox>
           </div>
-          <ParchmentScrollBox className="p-4 text-[13.5px] text-[#3a332b]">
-            Hệ thống TranslatorStatsEngine tự động cộng thưởng INK vào Ví ngay khi Tác giả hoặc
-            Reviewer phê duyệt bản dịch.
+          <ParchmentScrollBox className="p-4 text-[13.5px] text-[var(--inkwash-3a332b,var(--theme-text-primary))]">
+            Chỉ dữ liệu thanh toán và nghiệm thu do máy chủ xác nhận mới có thể xuất hiện ở đây. Không có khoản
+            INK nào được cộng từ dữ liệu local.
           </ParchmentScrollBox>
         </div>
-      )}
-
-      {/* TranslationCaseUI Modal */}
-      {activeJob && (
-        <ParchmentModalShell
-          title={`Bàn dịch đối chiếu · ${activeJob.targetLang}`}
-          subtitle={`${activeJob.storyTitle} · ${activeJob.chapterTitle}`}
-          onClose={() => setActiveJob(null)}
-          maxWidthClass="max-w-2xl"
-        >
-          <div className="space-y-4">
-            <div className="rounded border border-[#2a241e]/25 bg-[#f7efe0] p-3.5">
-              <p className="mb-1 text-[11px] font-semibold tracking-wide text-[#5e5446]">
-                NGUYÊN TÁC ({activeJob.sourceLang})
-              </p>
-              <p className="font-serif-literary text-[14.5px] leading-relaxed text-[#1e1b18]">
-                {activeJob.sourceExcerpt}
-              </p>
-            </div>
-
-            <div>
-              <label className="mb-1 block text-[13px] font-semibold text-[#1e1b18]">
-                Bản dịch của bạn ({activeJob.targetLang})
-              </label>
-              <textarea
-                rows={5}
-                value={draftText}
-                onChange={(e) => setDraftText(e.target.value)}
-                placeholder="Nhập bản dịch hoàn chỉnh tại đây..."
-                className="font-serif-literary w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2.5 text-[14.5px] leading-relaxed text-[#1e1b18]"
-              />
-            </div>
-
-            <label className="flex items-start gap-2.5 rounded border border-[#2a241e]/20 bg-[#f6ebd5] p-3 text-[12.5px] text-[#3a332b] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={aiAssisted}
-                onChange={(e) => setAiAssisted(e.target.checked)}
-                className="mt-0.5 accent-[#a41d17]"
-              />
-              <span>
-                Khai báo minh bạch: Bản dịch có sử dụng công cụ AI hỗ trợ dịch nháp và đã được tôi
-                biên tập lại thủ công.
-              </span>
-            </label>
-
-            <div className="flex justify-end gap-2">
-              <SumiBrushButton onClick={() => setActiveJob(null)}>Lưu nháp &amp; Đóng</SumiBrushButton>
-              <VermilionSealButton
-                onClick={() => {
-                  if (!draftText.trim()) return;
-                  onSubmitJob(activeJob.id, draftText.trim(), aiAssisted);
-                  setActiveJob(null);
-                  showMsg('Đã nộp bản dịch lên hàng chờ nghiệm thu Escrow!');
-                }}
-              >
-                <Send className="h-4 w-4" />
-                <span>Nộp duyệt nghiệm thu</span>
-              </VermilionSealButton>
-            </div>
-          </div>
-        </ParchmentModalShell>
       )}
     </div>
   );
@@ -282,11 +198,13 @@ export const TranslatorPortalView: React.FC<{
    ========================================================= */
 export const AssessmentAndCertsView: React.FC<{
   certs: CertRecord[];
-  onCompleteExam: (track: CertTrack, score: number, passed: boolean, language?: string) => void;
   onBack: () => void;
-}> = ({ certs, onCompleteExam, onBack }) => {
+}> = ({ certs, onBack }) => {
   const [activeTrack, setActiveTrack] = useState<CertTrack | null>(null);
-  const [selectedLangPair, setSelectedLangPair] = useState('Tiếng Việt ↔ English');
+  const [selectedLangPair, setSelectedLangPair] = useState<{
+    sourceLanguage: 'vi';
+    targetLanguage: ContentLanguageCode;
+  }>({ sourceLanguage: 'vi', targetLanguage: 'en' });
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [examResult, setExamResult] = useState<{ score: number; passed: boolean } | null>(null);
   const [inspectCert, setInspectCert] = useState<CertRecord | null>(null);
@@ -307,24 +225,6 @@ export const AssessmentAndCertsView: React.FC<{
     ? EXAM_QUESTIONS.filter((q) => q.track === activeTrack)
     : [];
 
-  const handleGrade = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeTrack) return;
-    let correct = 0;
-    trackQuestions.forEach((q) => {
-      if (answers[q.id] === q.correctIndex) correct += 1;
-    });
-    const score = Math.round((correct / Math.max(1, trackQuestions.length)) * 100);
-    const passed = score >= 60;
-    setExamResult({ score, passed });
-    onCompleteExam(
-      activeTrack,
-      score,
-      passed,
-      activeTrack === 'language_exam' ? selectedLangPair : undefined
-    );
-  };
-
   /* Sub-Screen: Interactive Exam (MLanguageExamView / MTranslatorCertView / MReviewerCertView / MModeratorCertView) */
   if (activeTrack) {
     const certMeta = certs.find((c) => c.track === activeTrack);
@@ -332,7 +232,7 @@ export const AssessmentAndCertsView: React.FC<{
       <div className="relative z-10 mx-auto w-full max-w-4xl space-y-5 px-4 pt-3 pb-28 sm:px-8">
         <ScreenHeader
           title={certMeta?.title || 'Kỳ Khảo Thí Chứng Chỉ'}
-          subtitle="Đạt tối thiểu 60/100 điểm để được đóng ấn chứng nhận trên hồ sơ InkBay."
+          subtitle="Nội dung kỳ thi minh họa; thao tác và cấp quyền đang khóa đến khi backend xác thực."
           onBack={() => {
             setActiveTrack(null);
             setExamResult(null);
@@ -341,19 +241,26 @@ export const AssessmentAndCertsView: React.FC<{
           backLabel="Quay lại Trung tâm Khảo thí"
         />
 
+        <R38FeatureGate title="Kỳ thi và cấp chứng chỉ" />
+
         {activeTrack === 'language_exam' && (
           <ParchmentScrollBox className="p-4">
-            <label className="mb-2 block text-[13px] font-semibold text-[#1e1b18]">
+            <label className="mb-2 block text-[13px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
               Chọn cặp ngôn ngữ khảo thí (WorldLanguages)
             </label>
             <select
-              value={selectedLangPair}
-              onChange={(e) => setSelectedLangPair(e.target.value)}
-              className="ink-choice-field w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2 text-[13.5px] text-[#1e1b18]"
+              value={selectedLangPair.targetLanguage}
+              onChange={(e) =>
+                setSelectedLangPair({
+                  sourceLanguage: 'vi',
+                  targetLanguage: e.target.value as ContentLanguageCode,
+                })
+              }
+              className="ink-choice-field w-full rounded border border-[var(--theme-border)] bg-[var(--theme-bg-surface-raised)] px-3 py-2 text-[13.5px] text-[var(--theme-text-primary)]"
             >
               {WORLD_LANGUAGES.filter((l) => l.code !== 'vi').map((l) => (
-                <option key={l.code} value={`Tiếng Việt ↔ ${l.name}`}>
-                  Tiếng Việt ↔ {l.name} ({l.native})
+                <option key={l.code} value={l.code}>
+                  VI → {l.native} ({l.code.toUpperCase()})
                 </option>
               ))}
             </select>
@@ -363,12 +270,12 @@ export const AssessmentAndCertsView: React.FC<{
         {examResult && (
           <ParchmentScrollBox className="space-y-2 p-4">
             <div className="flex items-center justify-between">
-              <p className="font-serif-literary text-[18px] font-bold text-[#1e1b18]">
+              <p className="font-serif-literary text-[18px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Kết quả: {examResult.score}/100 điểm
               </p>
               <SealStampBadge text={examResult.passed ? 'ĐẠT ẤN CHỨNG CHỈ' : 'CHƯA ĐẠT'} size="md" />
             </div>
-            <p className="text-[13.5px] text-[#3a332b]">
+            <p className="text-[13.5px] text-[var(--inkwash-3a332b,var(--theme-text-primary))]">
               {examResult.passed
                 ? 'Đã ghi nhận kết quả chứng chỉ trong hồ sơ sandbox local.'
                 : 'Bạn cần đạt ít nhất 60 điểm. Hãy xem lại giải thích bên dưới và thử lại.'}
@@ -376,10 +283,10 @@ export const AssessmentAndCertsView: React.FC<{
           </ParchmentScrollBox>
         )}
 
-        <form onSubmit={handleGrade} className="space-y-4">
+        <div className="space-y-4">
           {trackQuestions.map((q, idx) => (
             <ParchmentScrollBox key={q.id} className="space-y-2.5 p-4">
-              <p className="font-serif-literary text-[15.5px] font-semibold text-[#1e1b18]">
+              <p className="font-serif-literary text-[15.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Câu {idx + 1}. {q.prompt}
               </p>
               <div className="space-y-2">
@@ -388,8 +295,8 @@ export const AssessmentAndCertsView: React.FC<{
                     key={optIdx}
                     className={`flex items-center gap-2.5 rounded border px-3 py-2 text-[13.5px] transition-colors cursor-pointer ${
                       answers[q.id] === optIdx
-                        ? 'border-[#8e1711] bg-[#a41d17]/10 font-medium text-[#1e1b18]'
-                        : 'border-[#2a241e]/20 bg-[#fbf7ee]/70 text-[#2c2620]'
+                        ? 'border-[var(--inkwash-8e1711,var(--theme-border-accent))] bg-[var(--inkwash-a41d17,var(--theme-bg-accent))]/10 font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]'
+                        : 'border-[var(--inkwash-2a241e,var(--theme-border))]/20 bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))]/70 text-[var(--inkwash-2c2620,var(--theme-text-primary))]'
                     }`}
                   >
                     <input
@@ -397,14 +304,15 @@ export const AssessmentAndCertsView: React.FC<{
                       name={q.id}
                       checked={answers[q.id] === optIdx}
                       onChange={() => setAnswers((prev) => ({ ...prev, [q.id]: optIdx }))}
-                      className="accent-[#a41d17]"
+                      disabled
+                      className="accent-[var(--theme-focus)]"
                     />
                     <span>{opt}</span>
                   </label>
                 ))}
               </div>
               {examResult && (
-                <p className="border-t border-[#2a241e]/15 pt-2 text-[12.5px] text-[#2d5a3b]">
+                <p className="border-t border-[var(--inkwash-2a241e,var(--theme-border))]/15 pt-2 text-[12.5px] text-[var(--inkwash-2d5a3b,var(--theme-success))]">
                   Giải thích: {q.explanation}
                 </p>
               )}
@@ -420,12 +328,12 @@ export const AssessmentAndCertsView: React.FC<{
             >
               Làm lại
             </SumiBrushButton>
-            <VermilionSealButton type="submit">
+            <VermilionSealButton type="button" disabled>
               <CheckCircle2 className="h-4 w-4" />
-              <span>Nộp bài &amp; Chấm điểm</span>
+              <span>Kỳ thi chưa khả dụng</span>
             </VermilionSealButton>
           </div>
-        </form>
+        </div>
       </div>
     );
   }
@@ -440,17 +348,19 @@ export const AssessmentAndCertsView: React.FC<{
         backLabel="Quay lại Hồ sơ"
       />
 
+      <R38FeatureGate title="Chứng chỉ và phân quyền" />
+
       <ParchmentScrollBox className="space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="font-serif-literary text-[16px] font-bold text-[#1e1b18]">
-              Chứng chỉ hiệu lực
+            <p className="font-serif-literary text-[16px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+              Trạng thái chứng chỉ mẫu
             </p>
-            <p className="text-[12px] text-[#5e5446]">
+            <p className="text-[12px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
               {certs.filter((cert) => cert.certified).length} / {certs.length} đã cấp trong sandbox
             </p>
           </div>
-          <SealStampBadge text={hasLanguageCertificate ? 'Ngôn ngữ đã xác nhận' : 'Bắt đầu từ ngôn ngữ'} />
+          <SealStampBadge text="Mẫu local · chưa xác minh" />
         </div>
         <div className="flex gap-2">
           {([
@@ -464,8 +374,8 @@ export const AssessmentAndCertsView: React.FC<{
               onClick={() => setCertFilter(filter)}
               className={`rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-colors ${
                 certFilter === filter
-                  ? 'border-[#8e1711] bg-[#a41d17] text-[#fff8ed]'
-                  : 'border-[#8e8475]/50 bg-[#f7efde] text-[#42392f] hover:border-[#8e1711]'
+                  ? 'border-[var(--inkwash-8e1711,var(--theme-border-accent))] bg-[var(--inkwash-a41d17,var(--theme-bg-accent))] text-[var(--inkwash-fff8ed,var(--theme-text-on-strong))]'
+                  : 'border-[var(--inkwash-8e8475,var(--theme-border))]/50 bg-[var(--inkwash-f7efde,var(--theme-bg-surface-raised))] text-[var(--inkwash-42392f,var(--theme-text-primary))] hover:border-[var(--inkwash-8e1711,var(--theme-border-accent))]'
               }`}
             >
               {label}
@@ -476,7 +386,7 @@ export const AssessmentAndCertsView: React.FC<{
 
       <div className="space-y-3">
         {visibleCerts.length === 0 && (
-          <ParchmentScrollBox className="p-4 text-[13px] text-[#5e5446]">
+          <ParchmentScrollBox className="p-4 text-[13px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
             Chưa có chứng chỉ nào trong bộ lọc này.
           </ParchmentScrollBox>
         )}
@@ -492,41 +402,40 @@ export const AssessmentAndCertsView: React.FC<{
                 <span
                   className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border ${
                     cert.certified
-                      ? 'border-[#9a7736] bg-[#eee3cb] text-[#72571e]'
+                      ? 'border-[var(--inkwash-9a7736,var(--theme-border-accent))] bg-[var(--inkwash-eee3cb,var(--theme-bg-surface-raised))] text-[var(--inkwash-72571e,var(--theme-warning))]'
                       : unlocked
-                        ? 'border-[#8e1711]/40 bg-[#a41d17]/5 text-[#8e1711]'
-                        : 'border-[#8e8475]/40 bg-[#e6dfd1] text-[#756d60]'
+                        ? 'border-[var(--inkwash-8e1711,var(--theme-border-accent))]/40 bg-[var(--inkwash-a41d17,var(--theme-bg-accent))]/5 text-[var(--inkwash-8e1711,var(--theme-danger))]'
+                        : 'border-[var(--inkwash-8e8475,var(--theme-border))]/40 bg-[var(--inkwash-e6dfd1,var(--theme-bg-surface-raised))] text-[var(--inkwash-756d60,var(--theme-text-muted))]'
                   }`}
                 >
                   <Award className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-serif-literary text-[15.5px] font-bold text-[#1e1b18]">
+                    <h2 className="font-serif-literary text-[15.5px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                       {cert.title}
                     </h2>
-                    <SealStampBadge text={status} />
+                    <SealStampBadge text={`Mẫu · ${status}`} />
                   </div>
-                  <p className="mt-1 text-[12px] text-[#5e5446]">
+                  <p className="mt-1 text-[12px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                     {cert.certified
                       ? `Điểm ${cert.score ?? 0}/100 · ${cert.certCode ?? 'Chứng chỉ sandbox'}`
                       : cert.track === 'language_exam'
                         ? 'Chứng chỉ nền tảng · hoàn thành để mở các kỳ thi vai trò'
                         : 'Hoàn thành chứng chỉ ngôn ngữ trước khi đăng ký'}
                   </p>
-                  {cert.language && (
-                    <p className="mt-1 text-[11.5px] text-[#7c5c22]">Phạm vi: {cert.language}</p>
+                  {cert.languagePair && (
+                    <p className="mt-1 text-[11.5px] text-[var(--inkwash-7c5c22,var(--theme-warning))]">
+                      Phạm vi: {cert.languagePair.sourceLanguage.toUpperCase()} →{' '}
+                      {cert.languagePair.targetLanguage.toUpperCase()}
+                    </p>
                   )}
                 </div>
               </div>
               <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
                 <SumiBrushButton onClick={() => setInspectCert(cert)}>Chi tiết</SumiBrushButton>
-                <VermilionSealButton
-                  disabled={!unlocked}
-                  onClick={() => setInspectCert(cert)}
-                  className={!unlocked ? 'opacity-50' : ''}
-                >
-                  {cert.certified ? 'Thi nâng điểm' : unlocked ? 'Thi ngay' : 'Đang khóa'}
+                <VermilionSealButton onClick={() => setInspectCert(cert)}>
+                  Xem điều kiện
                 </VermilionSealButton>
               </div>
             </ParchmentScrollBox>
@@ -543,14 +452,14 @@ export const AssessmentAndCertsView: React.FC<{
           maxWidthClass="max-w-md"
           headerRight={
             <SealStampBadge
-              text={inspectCert.certified ? 'Đã cấp' : inspectCert.track === 'language_exam' || hasLanguageCertificate ? 'Có thể thi' : 'Đang khóa'}
+              text={inspectCert.certified ? 'Mẫu local' : 'Chưa xác minh'}
               size="md"
             />
           }
         >
           <div className="space-y-3">
             <ParchmentScrollBox className="space-y-3 p-4">
-              <p className="text-[13px] leading-relaxed text-[#3a332b]">
+              <p className="text-[13px] leading-relaxed text-[var(--inkwash-3a332b,var(--theme-text-primary))]">
                 {inspectCert.track === 'language_exam'
                   ? 'Đánh giá năng lực ngôn ngữ và là chứng chỉ nền tảng để mở các kỳ thi vai trò.'
                   : inspectCert.track === 'moderator'
@@ -560,42 +469,31 @@ export const AssessmentAndCertsView: React.FC<{
                       : 'Đánh giá quy trình dịch, biên tập và nghiệm thu nội dung.'}
               </p>
               {inspectCert.certified ? (
-                <div className="space-y-1 border-t border-[#2a241e]/15 pt-3 text-[12.5px] text-[#4e463c]">
+                <div className="space-y-1 border-t border-[var(--inkwash-2a241e,var(--theme-border))]/15 pt-3 text-[12.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                   <p>Điểm khảo thí: <strong>{inspectCert.score}/100</strong></p>
                   <p>Ngày cấp: {inspectCert.issuedAt || 'Chưa ghi nhận'}</p>
                   <p className="font-mono-web3 text-[11px]">Mã sandbox: {inspectCert.certCode || 'Chưa cấp'}</p>
                 </div>
               ) : !hasLanguageCertificate && inspectCert.track !== 'language_exam' ? (
-                <p className="rounded border border-[#9a7736]/40 bg-[#eee3cb]/60 p-3 text-[12.5px] text-[#5e4d2d]">
+                <p className="rounded border border-[var(--inkwash-9a7736,var(--theme-border-accent))]/40 bg-[var(--inkwash-eee3cb,var(--theme-bg-surface-raised))]/60 p-3 text-[12.5px] text-[var(--inkwash-5e4d2d,var(--theme-warning))]">
                   Hoàn thành chứng chỉ ngôn ngữ trước để mở kỳ thi này.
                 </p>
               ) : (
-                <p className="text-[12px] text-[#5e5446]">
-                  Bài thi sandbox · đạt tối thiểu 60/100 điểm.
+                <p className="text-[12px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
+                  Bản mô tả kỳ thi; chưa thể thi hoặc được cấp chứng chỉ trong bản xem trước.
                 </p>
               )}
             </ParchmentScrollBox>
             {inspectCert.certified && (
-              <p className="text-center text-[11.5px] text-[#5e5446]">
+              <p className="text-center text-[11.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                 Kết quả chỉ được lưu trong sandbox local, không phải chứng chỉ chính thức.
               </p>
             )}
             <div className="flex justify-end gap-2">
               <SumiBrushButton onClick={() => setInspectCert(null)}>Đóng</SumiBrushButton>
-              {(inspectCert.certified ||
-                inspectCert.track === 'language_exam' ||
-                hasLanguageCertificate) && (
-                  <VermilionSealButton
-                    onClick={() => {
-                      setAnswers({});
-                      setExamResult(null);
-                      setActiveTrack(inspectCert.track);
-                      setInspectCert(null);
-                    }}
-                  >
-                    {inspectCert.certified ? 'Thi nâng điểm' : 'Bắt đầu thi'}
-                  </VermilionSealButton>
-                )}
+              <VermilionSealButton disabled>
+                Kỳ thi chưa khả dụng
+              </VermilionSealButton>
             </div>
           </div>
         </ParchmentModalShell>
@@ -611,6 +509,7 @@ export const AssessmentCenterView: React.FC<{
   certs: CertRecord[];
   onBack: () => void;
 }> = ({ certs, onBack }) => {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<'overview' | 'cases' | 'rank' | 'stats'>('overview');
   const [showHelp, setShowHelp] = useState(false);
   const [refreshMessage, setRefreshMessage] = useState('');
@@ -635,7 +534,9 @@ export const AssessmentCenterView: React.FC<{
         }
       />
 
-      <div className="flex rounded-xl border-2 border-[#2a241e] bg-[#c39a5f] p-1 shadow-[0_3px_0_rgba(39,30,20,0.2)]">
+      <R38FeatureGate title={t('wallet.reviewerCenter')} />
+
+      <div className="flex rounded-xl border-2 border-[var(--theme-border)] bg-[var(--theme-bg-warning)] p-1 shadow-[0_3px_0_rgba(39,30,20,0.2)]">
         {tabs.map((tab) => (
           <button
             key={tab.key}
@@ -644,8 +545,8 @@ export const AssessmentCenterView: React.FC<{
             onClick={() => setActiveTab(tab.key)}
             className={`min-h-[36px] flex-1 rounded-lg px-2 text-[12px] font-semibold transition-colors sm:text-[13px] ${
               activeTab === tab.key
-                ? 'bg-[#a41d17] text-[#fff8ed] shadow-sm'
-                : 'text-[#2a241e] hover:bg-[#f4e7d4]/45'
+                ? 'bg-[var(--inkwash-a41d17,var(--theme-bg-accent))] text-[var(--inkwash-fff8ed,var(--theme-text-on-strong))] shadow-sm'
+                : 'text-[var(--inkwash-2a241e,var(--theme-text-primary))] hover:bg-[var(--inkwash-f4e7d4,var(--theme-bg-surface-raised))]/45'
             }`}
           >
             {tab.label}
@@ -657,41 +558,41 @@ export const AssessmentCenterView: React.FC<{
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="font-serif-literary text-[19px] font-medium text-[#1c1916]">
+              <h2 className="font-serif-literary text-[19px] font-medium text-[var(--inkwash-1c1916,var(--theme-text-primary))]">
                 Bản dịch ứng tuyển
               </h2>
-              <span className="mt-1 inline-flex rounded bg-[#f0cbb4] px-2 py-1 text-[12px] font-semibold text-[#9b2420]">
+              <span className="mt-1 inline-flex rounded bg-[var(--inkwash-f0cbb4,var(--theme-bg-surface-raised))] px-2 py-1 text-[12px] font-semibold text-[var(--inkwash-9b2420,var(--theme-danger))]">
                 0 bản
               </span>
             </div>
             <button
               type="button"
               onClick={() => setRefreshMessage('Danh sách local đã được làm mới.')}
-              className="rounded px-3 py-2 text-[13px] font-medium text-[#3d352c] hover:bg-[#e6d9c2]/70"
+              className="rounded px-3 py-2 text-[13px] font-medium text-[var(--inkwash-3d352c,var(--theme-text-primary))] hover:bg-[var(--inkwash-e6d9c2,var(--theme-bg-surface-raised))]/70"
             >
               Làm mới
             </button>
           </div>
           <ParchmentScrollBox className="p-3.5">
-            <p className="font-serif-literary text-[13px] font-medium text-[#1e1b18]">
+            <p className="font-serif-literary text-[13px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
               Chưa có bản dịch nào được gửi lên
             </p>
-            <p className="mt-1 text-[13px] text-[#756b5e]">
+            <p className="mt-1 text-[13px] text-[var(--inkwash-756b5e,var(--theme-text-muted))]">
               Bản dịch thử của dịch giả ứng tuyển sẽ xuất hiện ở đây ngay khi được gửi.
             </p>
           </ParchmentScrollBox>
-          {refreshMessage && <p className="text-right text-[11px] text-[#5e5446]">{refreshMessage}</p>}
+          {refreshMessage && <p className="text-right text-[11px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">{refreshMessage}</p>}
         </section>
       )}
 
       {activeTab === 'cases' && (
         <section className="space-y-3">
-          <h2 className="font-serif-literary text-[19px] font-medium text-[#1c1916]">Ca của tôi</h2>
+          <h2 className="font-serif-literary text-[19px] font-medium text-[var(--inkwash-1c1916,var(--theme-text-primary))]">Ca của tôi</h2>
           <ParchmentScrollBox className="p-3.5">
-            <p className="font-serif-literary text-[13px] font-medium text-[#1e1b18]">
+            <p className="font-serif-literary text-[13px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
               Chưa có ca đánh giá được giao
             </p>
-            <p className="mt-1 text-[13px] text-[#756b5e]">
+            <p className="mt-1 text-[13px] text-[var(--inkwash-756b5e,var(--theme-text-muted))]">
               Ca được phân công sẽ xuất hiện tại đây trong bản kết nối đầy đủ.
             </p>
           </ParchmentScrollBox>
@@ -700,13 +601,13 @@ export const AssessmentCenterView: React.FC<{
 
       {activeTab === 'rank' && (
         <section className="space-y-3">
-          <h2 className="font-serif-literary text-[19px] font-medium text-[#1c1916]">Cấp bậc Reviewer</h2>
+          <h2 className="font-serif-literary text-[19px] font-medium text-[var(--inkwash-1c1916,var(--theme-text-primary))]">Cấp bậc Reviewer</h2>
           <ParchmentScrollBox className="flex flex-wrap items-center justify-between gap-3 p-4">
             <div>
-              <p className="font-serif-literary text-[15px] font-semibold text-[#1e1b18]">
+              <p className="font-serif-literary text-[15px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 {reviewerCert?.certified ? reviewerCert.rankName || 'Reviewer đã chứng nhận' : 'Chưa có chứng chỉ Reviewer'}
               </p>
-              <p className="mt-1 text-[12px] text-[#756b5e]">
+              <p className="mt-1 text-[12px] text-[var(--inkwash-756b5e,var(--theme-text-muted))]">
                 {reviewerCert?.certified
                   ? `Điểm chứng chỉ: ${reviewerCert.score ?? 0}/100`
                   : 'Hoàn thành chứng chỉ Reviewer để mở các ca đánh giá.'}
@@ -719,7 +620,7 @@ export const AssessmentCenterView: React.FC<{
 
       {activeTab === 'stats' && (
         <section className="space-y-3">
-          <h2 className="font-serif-literary text-[19px] font-medium text-[#1c1916]">Thống kê</h2>
+          <h2 className="font-serif-literary text-[19px] font-medium text-[var(--inkwash-1c1916,var(--theme-text-primary))]">Thống kê</h2>
           <div className="grid grid-cols-2 gap-3">
             {[
               ['Ca đã nhận', '0'],
@@ -728,8 +629,8 @@ export const AssessmentCenterView: React.FC<{
               ['Thời gian phản hồi', '—'],
             ].map(([label, value]) => (
               <ParchmentScrollBox key={label} className="p-3.5">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-[#756b5e]">{label}</p>
-                <p className="mt-1 font-mono-web3 text-[21px] font-semibold text-[#1e1b18]">{value}</p>
+                <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--inkwash-756b5e,var(--theme-text-muted))]">{label}</p>
+                <p className="mt-1 font-mono-web3 text-[21px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">{value}</p>
               </ParchmentScrollBox>
             ))}
           </div>
@@ -743,7 +644,7 @@ export const AssessmentCenterView: React.FC<{
           onClose={() => setShowHelp(false)}
           maxWidthClass="max-w-md"
         >
-          <ParchmentScrollBox className="space-y-2 p-4 text-[13px] leading-relaxed text-[#3a332b]">
+          <ParchmentScrollBox className="space-y-2 p-4 text-[13px] leading-relaxed text-[var(--inkwash-3a332b,var(--theme-text-primary))]">
             <p>Bản dịch ứng tuyển và ca được giao sẽ hiển thị trong các tab tương ứng.</p>
             <p>
               Bản dựng hiện tại chỉ có giao diện minh họa; chưa kết nối hệ thống phân ca, chấm điểm
@@ -795,6 +696,7 @@ export const ReportCenterView: React.FC<{
   ) => void;
   onBack: () => void;
 }> = ({ reports, onCreateReport, onBack }) => {
+  const { t } = useI18n();
   const [showNewModal, setShowNewModal] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [activeCategory, setActiveCategory] = useState<'all' | ReportCenterCategory>('all');
@@ -825,6 +727,8 @@ export const ReportCenterView: React.FC<{
         }
       />
 
+      <R38FeatureGate title={t('wallet.moderationCenter')} />
+
       <nav aria-label="Lọc hồ sơ tố cáo" className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
         <InkBrushButton active={activeCategory === 'all'} onClick={() => setActiveCategory('all')}>
           Tất cả
@@ -840,25 +744,130 @@ export const ReportCenterView: React.FC<{
         ))}
       </nav>
 
-      <ParchmentScrollBox className="space-y-2 p-3.5 text-[12px] leading-relaxed text-[#3a332b]">
+      <ParchmentScrollBox className="space-y-2 p-3.5 text-[12px] leading-relaxed text-[var(--inkwash-3a332b,var(--theme-text-primary))]">
         <p><strong>P0:</strong> miễn phí, không có paid-priority lane. <strong>P1:</strong> lane rights/copyright riêng.</p>
         <p>
           <strong>P2:</strong> cần tối thiểu 20 KDV active trước khi nhận cọc/mở collection; mức cọc
-          là 20 INK và cần 10 supporters hợp lệ trong 30 ngày. Panel 7 người (4 T1, 2 T2, 1 T3), quorum 5; chỉ 5 phiếu
+          là 20 INK và cần 10 supporters hợp lệ trong 720 giờ UTC liên tục tính từ thời điểm máy chủ ghi nhận bắt đầu. Đóng tạm do thiếu năng lực không đặt lại hạn. Panel 7 người (4 T1, 2 T2, 1 T3), quorum 5; chỉ 5 phiếu
           cùng hướng mới đủ kết luận, còn 3–2 là deadlock.
         </p>
         <p>
-          Appeal trong 7 ngày; khoản 100 INK được hoàn sau khi appeal kết thúc. Quy tắc này chỉ để
-          tham khảo ở demo; không có cọc, panel hoặc settlement thật.
+          Thời hạn appeal, khoản cọc riêng 100 INK và điều kiện hoàn tiền phải theo disposition
+          cụ thể do máy chủ trả về. Bản xem trước này không có bộ đếm thời hạn hay settlement thật.
         </p>
       </ParchmentScrollBox>
 
+      <section aria-labelledby="p2-workflow-preview-title" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="p2-workflow-preview-title"
+            className="font-serif-literary text-[18px] font-medium text-[var(--theme-warning)]"
+          >
+            Luồng P2 · trạng thái và bảo vệ
+          </h2>
+          <span className="rounded bg-[var(--theme-bg-surface-raised)] px-2 py-1 text-[10px] font-semibold text-[var(--theme-warning)]">
+            Tham chiếu thiết kế · không phải hồ sơ đang chạy
+          </span>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <ParchmentScrollBox className="space-y-2.5 p-3.5">
+            <h3 className="text-[13px] font-bold text-[var(--theme-warning)]">1. Gửi tố cáo và theo dõi hồ sơ</h3>
+            <p className="text-[12px] leading-relaxed text-[var(--theme-warning)]">
+              Trước khi gửi, người tố cáo xem lại đối tượng, lý do và bằng chứng sẽ được chia sẻ.
+              Biên nhận chỉ xác nhận đã tiếp nhận, không khẳng định có vi phạm.
+            </p>
+            <p className="text-[11.5px] leading-relaxed text-[var(--theme-warning)]">
+              Trạng thái có thể có: nháp · đã gửi · cần bổ sung · rà soát danh tính · trùng/không hợp lệ · chờ rà soát năng lực.
+              Đây là danh sách trạng thái, không phản ánh tiến độ hồ sơ nào.
+            </p>
+            <p className="rounded bg-[var(--theme-bg-surface-raised)] p-2 text-[11px] leading-relaxed text-[var(--theme-danger)]">
+              Không công khai nhãn “vi phạm” trước khi quyết định cuối cùng và kháng nghị đã kết thúc.
+              Danh tính và bằng chứng chỉ hiển thị theo quyền được cấp.
+            </p>
+            <p className="text-[11px] leading-relaxed text-[var(--theme-warning)]">
+              Gửi P1/P2 không tự tạo yêu cầu gỡ bỏ pháp lý và không ghi trực tiếp vào ledger.
+            </p>
+          </ParchmentScrollBox>
+
+          <ParchmentScrollBox className="space-y-2.5 p-3.5">
+            <h3 className="text-[13px] font-bold text-[var(--theme-warning)]">2. Điều kiện nhận cọc và gom ủng hộ</h3>
+            <p className="text-[12px] leading-relaxed text-[var(--theme-warning)]">
+              Chỉ mở khi rà soát danh tính hoàn tất và đủ năng lực panel. Trước đó, trạng thái chờ năng lực
+              hoặc rà soát danh tính không thu cọc, không khởi động đồng hồ.
+            </p>
+            <ul className="space-y-1 text-[11.5px] text-[var(--theme-warning)]">
+              <li>• Cọc P2: 20 INK; thời điểm bắt đầu và hạn do máy chủ ghi nhận.</li>
+              <li>• Cần 10 người ủng hộ hợp lệ trong 720 giờ UTC liên tục.</li>
+              <li>• Ủng hộ là yêu cầu được xem xét, không phải bỏ phiếu kết tội.</li>
+              <li>• Không hiển thị danh tính người ủng hộ nếu policy không cho phép.</li>
+            </ul>
+            <p className="rounded bg-[var(--theme-bg-surface-raised)] p-2 text-[11px] leading-relaxed text-[var(--theme-danger)]">
+              Chưa có dữ liệu máy chủ thì không hiển thị số đã đạt, thời gian còn lại hoặc nút góp ủng hộ.
+            </p>
+          </ParchmentScrollBox>
+
+          <ParchmentScrollBox className="space-y-2.5 p-3.5">
+            <h3 className="text-[13px] font-bold text-[var(--theme-warning)]">3. Hội đồng và kết quả</h3>
+            <p className="text-[12px] leading-relaxed text-[var(--theme-warning)]">
+              Hội đồng gồm 7 người (4 T1, 2 T2, 1 T3); quorum 5. Chỉ 5 phiếu hợp lệ cùng hướng mới tạo
+              kết quả theo merits. Phiếu trắng, từ chối vì xung đột, không phản hồi hoặc bị vô hiệu không
+              được tính thành phiếu kết luận.
+            </p>
+            <p className="text-[11.5px] leading-relaxed text-[var(--theme-warning)]">
+              Các kết quả riêng biệt: có vi phạm / không vi phạm (có thể kháng nghị), deadlock, thiếu quorum,
+              không đủ bằng chứng. Thiếu năng lực không phải là kết luận merits.
+            </p>
+          </ParchmentScrollBox>
+
+          <ParchmentScrollBox className="space-y-2.5 p-3.5">
+            <h3 className="text-[13px] font-bold text-[var(--theme-warning)]">4. Kháng nghị và hoàn cọc</h3>
+            <p className="text-[12px] leading-relaxed text-[var(--theme-warning)]">
+              Máy chủ phải trả về quyền/thời hạn kháng nghị, thời gian grace, hold đang mở và disposition
+              hoàn tiền. Cọc P2 20 INK và cọc kháng nghị 100 INK là hai nghĩa vụ riêng.
+            </p>
+            <p className="text-[11.5px] leading-relaxed text-[var(--theme-warning)]">
+              Trạng thái tiền: đang giữ · đủ điều kiện hoàn · đang xử lý · đã hoàn. Rút tố cáo sau khi panel
+              bắt đầu chỉ thay đổi standing; không tự động hoàn cọc.
+            </p>
+            <p className="rounded bg-[var(--theme-bg-surface-raised)] p-2 text-[11px] leading-relaxed text-[var(--theme-danger)]">
+              Không tự tạo đồng hồ appeal cho kết thúc không có quyền appeal; thiếu-support phải nhận
+              disposition hoàn tiền rõ ràng từ máy chủ.
+            </p>
+          </ParchmentScrollBox>
+
+          <ParchmentScrollBox className="space-y-2.5 p-3.5 sm:col-span-2">
+            <h3 className="text-[13px] font-bold text-[var(--theme-warning)]">5. Đóng do thiếu năng lực và mở lại</h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded border border-[var(--theme-border-accent)]/15 bg-[var(--theme-bg-surface-raised)]/70 p-2.5">
+                <p className="text-[12px] font-semibold text-[var(--theme-warning)]">Đóng tạm</p>
+                <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--theme-warning)]">
+                  Cọc và lineage được giữ; tạo attempt kế tiếp nhưng giữ nguyên thời điểm bắt đầu, hạn 720 giờ
+                  và policy version. Không thu cọc lần hai, không cấp quyền hoàn lần hai, không khởi động lại đồng hồ.
+                </p>
+                <p className="mt-1 text-[11px] font-semibold text-[var(--theme-danger)]">
+                  Trước khi tiếp tục: dựng lại snapshot và xác minh lại điều kiện của từng người ủng hộ; loại người
+                  không còn hợp lệ và phải đạt lại ngưỡng trước khi lập panel.
+                </p>
+              </div>
+              <div className="rounded border border-[var(--theme-border-accent)]/15 bg-[var(--theme-bg-surface-raised)]/70 p-2.5">
+                <p className="text-[12px] font-semibold text-[var(--theme-warning)]">Đóng cuối cùng / không đủ ủng hộ</p>
+                <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--theme-warning)]">
+                  Chỉ hoàn đúng một lần theo disposition máy chủ. Sau khi hoàn tất và hết cooldown 168 giờ,
+                  lần mở mới dùng attempt, lineage, khoản cọc và snapshot ủng hộ mới.
+                </p>
+              </div>
+            </div>
+          </ParchmentScrollBox>
+        </div>
+      </section>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h2 className="font-serif-literary text-[19px] font-medium text-[#1c1916]">
+          <h2 className="font-serif-literary text-[19px] font-medium text-[var(--inkwash-1c1916,var(--theme-text-primary))]">
             Hồ sơ theo lưu trình
           </h2>
-          <span className="rounded bg-[#f0cbb4] px-2 py-1 text-[12px] font-semibold text-[#9b2420]">
+          <span className="rounded bg-[var(--inkwash-f0cbb4,var(--theme-bg-surface-raised))] px-2 py-1 text-[12px] font-semibold text-[var(--inkwash-9b2420,var(--theme-danger))]">
             {reports.length} hồ sơ local
           </span>
         </div>
@@ -866,7 +875,7 @@ export const ReportCenterView: React.FC<{
           onClick={() => setShowNewModal(true)}
           className="!min-h-[36px] !px-3 !py-1.5 !text-[12px]"
         >
-          Gửi tố cáo
+          Tạo hồ sơ mẫu
         </VermilionSealButton>
       </div>
 
@@ -884,7 +893,7 @@ export const ReportCenterView: React.FC<{
             },
             {
               title: 'P2 · policy/content',
-              detail: '20 KDV active trước khi nhận cọc; 10 supporters hợp lệ trong 30 ngày.',
+              detail: '20 KDV active trước khi nhận cọc; 10 supporters trong 720 giờ UTC từ thời điểm bắt đầu do máy chủ ghi nhận. Đóng tạm không đặt lại hạn.',
             },
             {
               title: 'Panel',
@@ -892,24 +901,24 @@ export const ReportCenterView: React.FC<{
             },
             {
               title: 'Appeal',
-              detail: '7 ngày; appeal deposit 100 INK được hoàn sau khi appeal kết thúc.',
+              detail: 'Thời hạn và điều kiện hoàn theo disposition do máy chủ trả về; khoản 100 INK tách biệt với cọc P2.',
             },
           ];
 
           return (
             <article
               key={rep.id}
-              className="overflow-hidden rounded-[18px] border-[3px] border-[#2a241e] bg-gradient-to-br from-[#dfc18e] via-[#d5b078] to-[#bd8d50] shadow-[0_5px_15px_rgba(54,39,19,0.2)]"
+              className="overflow-hidden rounded-[18px] border-[3px] border-[var(--inkwash-2a241e,var(--theme-border))] bg-gradient-to-br from-[var(--inkwash-dfc18e,var(--theme-gradient-start))] via-[var(--inkwash-d5b078,var(--theme-gradient-middle))] to-[var(--inkwash-bd8d50,var(--theme-gradient-end))] shadow-[0_5px_15px_rgba(54,39,19,0.2)]"
             >
-              <header className="flex items-center gap-2.5 border-b border-[#2a241e]/15 bg-[#fff7e8]/20 px-3 py-2.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-[#2a241e]/50 bg-[#eee3cb] font-serif-literary text-[14px] font-bold text-[#8e1711]">
+              <header className="flex items-center gap-2.5 border-b border-[var(--inkwash-2a241e,var(--theme-border))]/15 bg-[var(--inkwash-fff7e8,var(--theme-bg-surface-raised))]/20 px-3 py-2.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-[var(--inkwash-2a241e,var(--theme-border))]/50 bg-[var(--inkwash-eee3cb,var(--theme-bg-surface-raised))] font-serif-literary text-[14px] font-bold text-[var(--inkwash-8e1711,var(--theme-danger))]">
                   {rep.reporter.slice(0, 2).toUpperCase()}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-serif-literary text-[14px] font-bold text-[#1e1b18]">
+                  <p className="truncate font-serif-literary text-[14px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                     @{rep.reporter}
                   </p>
-                  <p className="truncate text-[12px] text-[#6b6256]">
+                  <p className="truncate text-[12px] text-[var(--inkwash-6b6256,var(--theme-text-muted))]">
                     {rep.targetType} · Người gửi tố cáo
                   </p>
                 </div>
@@ -917,18 +926,18 @@ export const ReportCenterView: React.FC<{
               </header>
 
               <div className="space-y-3 px-3 py-3">
-                <div className="rounded bg-[#fbf2df] px-2.5 py-1.5 text-[12px] font-semibold text-[#8a5817]">
+                <div className="rounded bg-[var(--inkwash-fbf2df,var(--theme-bg-surface-raised))] px-2.5 py-1.5 text-[12px] font-semibold text-[var(--inkwash-8a5817,var(--theme-warning))]">
                   Hồ sơ minh họa trong trình duyệt · chưa gửi đến moderation service
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">
-                  <span className="rounded bg-[#fbf2df] px-2 py-1 text-[11px] font-medium text-[#3d352c]">
+                  <span className="rounded bg-[var(--inkwash-fbf2df,var(--theme-bg-surface-raised))] px-2 py-1 text-[11px] font-medium text-[var(--inkwash-3d352c,var(--theme-text-primary))]">
                     {getReportCenterCategory(rep.category)}
                   </span>
-                  <span className="rounded bg-[#fbf2df]/75 px-2 py-1 text-[11px] text-[#5e5446]">
+                  <span className="rounded bg-[var(--inkwash-fbf2df,var(--theme-bg-surface-raised))]/75 px-2 py-1 text-[11px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                     Lane: {laneLabel}
                   </span>
-                  <span className="rounded bg-[#fbf2df]/75 px-2 py-1 text-[11px] text-[#5e5446]">
+                  <span className="rounded bg-[var(--inkwash-fbf2df,var(--theme-bg-surface-raised))]/75 px-2 py-1 text-[11px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                     {rep.targetType === 'Truyện' ? 'Cả bộ truyện' : 'Mục liên quan'}
                   </span>
                 </div>
@@ -942,8 +951,8 @@ export const ReportCenterView: React.FC<{
                     },
                     {
                       title: 'SUPPORTERS',
-                      value: '10 / 30 ngày',
-                      note: 'Chỉ tính supporters hợp lệ',
+                      value: '10 cần đạt',
+                      note: 'Trong 720 giờ UTC của máy chủ',
                     },
                     {
                       title: 'PANEL',
@@ -953,40 +962,40 @@ export const ReportCenterView: React.FC<{
                   ].map((stat) => (
                     <div
                       key={stat.title}
-                      className="rounded-[15px] border-2 border-[#2a241e] bg-[#c79a5e]/45 px-2.5 py-2"
+                      className="rounded-[15px] border-2 border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-c79a5e,var(--theme-bg-warning))]/45 px-2.5 py-2"
                     >
-                      <p className="text-[9.5px] font-semibold tracking-[0.06em] text-[#675844]">
+                      <p className="text-[9.5px] font-semibold tracking-[0.06em] text-[var(--inkwash-675844,var(--theme-text-primary))]">
                         {stat.title}
                       </p>
-                      <p className="font-mono-web3 mt-0.5 text-[16px] font-semibold text-[#1e1b18]">
+                      <p className="font-mono-web3 mt-0.5 text-[16px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                         {stat.value}
                       </p>
-                      <p className="text-[10px] text-[#6b6256]">{stat.note}</p>
+                      <p className="text-[10px] text-[var(--inkwash-6b6256,var(--theme-text-muted))]">{stat.note}</p>
                     </div>
                   ))}
                 </div>
 
-                <ol className="space-y-1.5 border-l-2 border-[#85683e]/35 pl-3">
+                <ol className="space-y-1.5 border-l-2 border-[var(--inkwash-85683e,var(--theme-border-accent))]/35 pl-3">
                   {steps.map((step) => (
                     <li key={step.title} className="relative flex items-start justify-between gap-2">
-                      <span className="absolute -left-[18px] mt-1.5 h-2.5 w-2.5 rounded-full border border-[#795f38] bg-[#eee3cb]" />
+                      <span className="absolute -left-[18px] mt-1.5 h-2.5 w-2.5 rounded-full border border-[var(--inkwash-795f38,var(--theme-border-accent))] bg-[var(--inkwash-eee3cb,var(--theme-bg-surface-raised))]" />
                       <div className="min-w-0">
-                        <p className="text-[12px] font-semibold text-[#1e1b18]">{step.title}</p>
-                        <p className="text-[11.5px] text-[#756b5e]">{step.detail}</p>
+                        <p className="text-[12px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">{step.title}</p>
+                        <p className="text-[11.5px] text-[var(--inkwash-756b5e,var(--theme-text-muted))]">{step.detail}</p>
                       </div>
-                      <span className="shrink-0 rounded bg-[#eee3cb]/75 px-2 py-1 text-[10px] font-semibold text-[#756b5e]">
-                        Quy tắc R2
+                      <span className="shrink-0 rounded bg-[var(--inkwash-eee3cb,var(--theme-bg-surface-raised))]/75 px-2 py-1 text-[10px] font-semibold text-[var(--inkwash-756b5e,var(--theme-text-muted))]">
+                        R3.8 · Bản xem trước
                       </span>
                     </li>
                   ))}
                 </ol>
 
-                <div className="border-t border-[#2a241e]/15 pt-2">
-                  <p className="font-serif-literary text-[12.5px] font-semibold text-[#1e1b18]">
+                <div className="border-t border-[var(--inkwash-2a241e,var(--theme-border))]/15 pt-2">
+                  <p className="font-serif-literary text-[12.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                     {rep.storyTitle}
                   </p>
-                  <p className="mt-1 line-clamp-2 text-[12px] text-[#6b6256]">{rep.reason}</p>
-                  <p className="mt-1 text-[11px] text-[#756b5e]">
+                  <p className="mt-1 line-clamp-2 text-[12px] text-[var(--inkwash-6b6256,var(--theme-text-muted))]">{rep.reason}</p>
+                  <p className="mt-1 text-[11px] text-[var(--inkwash-756b5e,var(--theme-text-muted))]">
                     {rep.createdAt} · Chưa có quyết định hoặc sanction
                   </p>
                 </div>
@@ -996,7 +1005,7 @@ export const ReportCenterView: React.FC<{
                     onClick={() => setProcessReportId(rep.id)}
                     className="!min-h-[36px] flex-1 !py-1.5 !text-[12px]"
                   >
-                    Xem quy tắc R2
+                    Xem quy tắc minh họa
                   </VermilionSealButton>
                   <SumiBrushButton
                     onClick={() => setSelectedReportId(rep.id)}
@@ -1010,7 +1019,7 @@ export const ReportCenterView: React.FC<{
           );
         })}
         {filteredReports.length === 0 && (
-          <ParchmentScrollBox className="p-4 text-[13px] text-[#5e5446]">
+          <ParchmentScrollBox className="p-4 text-[13px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
             Không có hồ sơ trong nhóm này.
           </ParchmentScrollBox>
         )}
@@ -1019,24 +1028,25 @@ export const ReportCenterView: React.FC<{
       {showHelp && (
         <ParchmentModalShell
           title="Cách hoạt động"
-          subtitle="Quy tắc R2 · trình bày tham khảo trong bản demo"
+          subtitle="R3.8 · bản xem trước, không phải hồ sơ vận hành"
           onClose={() => setShowHelp(false)}
           maxWidthClass="max-w-lg"
         >
           <div className="space-y-3">
-            <ParchmentScrollBox className="space-y-2 p-4 text-[12.5px] leading-relaxed text-[#3a332b]">
+            <ParchmentScrollBox className="space-y-2 p-4 text-[12.5px] leading-relaxed text-[var(--inkwash-3a332b,var(--theme-text-primary))]">
               <p>
                 P0 miễn phí, không có paid-priority lane. P1 dành riêng cho rights/copyright. P2 cần
                 tối thiểu 20 KDV active trước khi nhận cọc/mở collection; mức cọc là 20 INK và cần
-                10 supporters hợp lệ trong 30 ngày.
+                10 supporters hợp lệ trong 720 giờ UTC liên tục tính từ thời điểm máy chủ ghi nhận.
+                Đóng tạm vì thiếu năng lực giữ nguyên hạn ban đầu.
               </p>
               <p>
                 Panel có 7 người (4 T1, 2 T2, 1 T3), quorum 5 và cần 5 phiếu cùng hướng. Tỷ số 3–2 là
-                deadlock, không phải kết luận. Appeal kéo dài 7 ngày; appeal deposit 100 INK được
-                hoàn sau khi appeal kết thúc.
+                deadlock, không phải kết luận. Thời hạn appeal và điều kiện hoàn khoản cọc riêng 100
+                INK phải theo disposition do máy chủ trả về; không suy ra từ một bộ đếm chung.
               </p>
             </ParchmentScrollBox>
-            <p className="text-[11.5px] leading-relaxed text-[#75110c]">
+            <p className="text-[11.5px] leading-relaxed text-[var(--inkwash-75110c,var(--theme-danger))]">
               Các hồ sơ, năng lực panel và kết quả trong màn hình đều là dữ liệu local; không thu
               cọc, xác minh eligibility, bỏ phiếu hoặc settlement.
             </p>
@@ -1053,13 +1063,13 @@ export const ReportCenterView: React.FC<{
           headerRight={<SealStampBadge text="Mô phỏng local" />}
         >
           <div className="space-y-3">
-            <ParchmentScrollBox className="space-y-2 p-4 text-[12.5px] leading-relaxed text-[#3a332b]">
+            <ParchmentScrollBox className="space-y-2 p-4 text-[12.5px] leading-relaxed text-[var(--inkwash-3a332b,var(--theme-text-primary))]">
               <p><strong>Lane:</strong> {processReport.lane || 'Chưa xác định trong dữ liệu mẫu'}.</p>
-              <p><strong>P2 capacity:</strong> 20 KDV active trước cọc; 10 supporters hợp lệ trong 30 ngày.</p>
+              <p><strong>P2 capacity:</strong> 20 KDV active trước cọc; 10 supporters hợp lệ trong 720 giờ UTC từ thời điểm bắt đầu do máy chủ ghi nhận; đóng tạm không đặt lại hạn.</p>
               <p><strong>Panel:</strong> 7 KDV, quorum 5; 5 phiếu cùng hướng mới đủ kết luận. 3–2 là deadlock.</p>
-              <p><strong>Appeal:</strong> 7 ngày; khoản 100 INK được hoàn sau khi appeal kết thúc.</p>
+              <p><strong>Appeal:</strong> thời hạn và hoàn cọc theo disposition cụ thể do máy chủ trả về; 100 INK tách biệt với cọc P2.</p>
             </ParchmentScrollBox>
-            <p className="text-[11.5px] text-[#75110c]">
+            <p className="text-[11.5px] text-[var(--inkwash-75110c,var(--theme-danger))]">
               Đây là policy reference, không phải tiến độ thực của hồ sơ. Bản xem thử không có panel
               hoặc quyết định có thẩm quyền.
             </p>
@@ -1076,12 +1086,12 @@ export const ReportCenterView: React.FC<{
           headerRight={<SealStampBadge text="Mô phỏng local" />}
         >
           <div className="space-y-3">
-            <ParchmentScrollBox className="space-y-2 p-4 text-[13px] text-[#3a332b]">
+            <ParchmentScrollBox className="space-y-2 p-4 text-[13px] text-[var(--inkwash-3a332b,var(--theme-text-primary))]">
               <p>Người gửi: <strong>@{selectedReport.reporter}</strong></p>
               <p>Lane: {selectedReport.lane || 'Chưa xác định trong dữ liệu mẫu'}</p>
               <p>Đối tượng: {selectedReport.targetType} · {getReportCenterCategory(selectedReport.category)}</p>
               <p className="leading-relaxed">{selectedReport.reason}</p>
-              <p className="border-t border-[#2a241e]/15 pt-2 text-[12px]">
+              <p className="border-t border-[var(--inkwash-2a241e,var(--theme-border))]/15 pt-2 text-[12px]">
                 Không có phiếu, finding, sanction hoặc trạng thái xử lý từ backend trong bản demo.
               </p>
             </ParchmentScrollBox>
@@ -1091,8 +1101,8 @@ export const ReportCenterView: React.FC<{
 
       {showNewModal && (
         <ParchmentModalShell
-          title="Gửi tố cáo"
-          subtitle="Lưu hồ sơ local · chưa gửi hoặc thu cọc"
+          title="Tạo hồ sơ minh họa"
+          subtitle="Chỉ lưu trong trình duyệt · không gửi đến moderation service"
           onClose={() => setShowNewModal(false)}
           maxWidthClass="max-w-md"
         >
@@ -1109,7 +1119,7 @@ export const ReportCenterView: React.FC<{
             className="space-y-3.5"
           >
             <div>
-              <label className="mb-1 block text-[13px] font-semibold text-[#1e1b18]">
+              <label className="mb-1 block text-[13px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Tên truyện / đối tượng
               </label>
               <input
@@ -1117,33 +1127,33 @@ export const ReportCenterView: React.FC<{
                 value={storyTitle}
                 onChange={(e) => setStoryTitle(e.target.value)}
                 placeholder="Ví dụ: Cửu Thiên Mặc Đạo - Chương 2"
-                className="w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2 text-[13.5px]"
+                className="w-full rounded border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] px-3 py-2 text-[13.5px]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[12.5px] font-semibold text-[#1e1b18]">
+              <label className="mb-1 block text-[12.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Lane xử lý
               </label>
               <select
                 value={lane}
                 onChange={(e) => setLane(e.target.value as ModerationLane)}
-                className="ink-choice-field w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-2.5 py-2 text-[13px]"
+                className="ink-choice-field w-full rounded border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] px-2.5 py-2 text-[13px]"
               >
                 <option value="P0">P0 · miễn phí</option>
                 <option value="P1">P1 · quyền tác giả</option>
                 <option value="P2">P2 · policy/content</option>
               </select>
-              <p className="mt-1 text-[11.5px] text-[#5e5446]">
+              <p className="mt-1 text-[11.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                 P2 chỉ nhận cọc sau khi đủ 20 KDV active; demo không thu cọc.
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="mb-1 block text-[12.5px] font-semibold text-[#1e1b18]">Loại</label>
+                <label className="mb-1 block text-[12.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">Loại</label>
                 <select
                   value={targetType}
                   onChange={(e) => setTargetType(e.target.value as ViolationReport['targetType'])}
-                  className="ink-choice-field w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-2.5 py-2 text-[13px]"
+                  className="ink-choice-field w-full rounded border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] px-2.5 py-2 text-[13px]"
                 >
                   <option value="Truyện">Truyện</option>
                   <option value="Bản dịch">Bản dịch</option>
@@ -1151,11 +1161,11 @@ export const ReportCenterView: React.FC<{
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[12.5px] font-semibold text-[#1e1b18]">Lỗi</label>
+                <label className="mb-1 block text-[12.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">Lỗi</label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as ReportCenterCategory)}
-                  className="ink-choice-field w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-2.5 py-2 text-[13px]"
+                  className="ink-choice-field w-full rounded border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] px-2.5 py-2 text-[13px]"
                 >
                   {REPORT_CENTER_CATEGORIES.map((item) => (
                     <option key={item} value={item}>{item}</option>
@@ -1164,7 +1174,7 @@ export const ReportCenterView: React.FC<{
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-[13px] font-semibold text-[#1e1b18]">
+              <label className="mb-1 block text-[13px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Mô tả chi tiết &amp; bằng chứng
               </label>
               <textarea
@@ -1172,12 +1182,22 @@ export const ReportCenterView: React.FC<{
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="Ghi rõ chương, đoạn văn hoặc liên kết đối chiếu..."
-                className="w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2 text-[13.5px]"
+                className="w-full rounded border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] px-3 py-2 text-[13.5px]"
               />
             </div>
+            <section
+              aria-live="polite"
+              aria-label="Bản xem trước hồ sơ mẫu"
+              className="space-y-1 rounded border border-[var(--theme-border-accent)]/15 bg-[var(--theme-bg-surface-raised)] p-3 text-[11.5px] leading-relaxed text-[var(--theme-warning)]"
+            >
+              <p className="font-semibold text-[var(--theme-warning)]">Bản xem trước sẽ lưu cục bộ</p>
+              <p>{targetType} · {getReportCenterCategory(category)} · {lane}</p>
+              <p>{reason.trim() || 'Chưa có mô tả hoặc tham chiếu bằng chứng.'}</p>
+              <p>Không tải tệp lên; không gửi nội dung đến moderation service.</p>
+            </section>
             <div className="flex justify-end gap-2">
               <SumiBrushButton onClick={() => setShowNewModal(false)}>Hủy</SumiBrushButton>
-              <VermilionSealButton type="submit">Gửi hồ sơ báo cáo</VermilionSealButton>
+              <VermilionSealButton type="submit">Lưu hồ sơ mẫu</VermilionSealButton>
             </div>
           </form>
         </ParchmentModalShell>
@@ -1279,10 +1299,10 @@ export const SimulationLabView: React.FC<{
       <ParchmentScrollBox className="space-y-3 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-serif-literary text-[17px] font-bold text-[#1e1b18]">
+            <h2 className="font-serif-literary text-[17px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
               Chọn danh tính mô phỏng
             </h2>
-            <p className="text-[12.5px] text-[#5e5446]">
+            <p className="text-[12.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
               61 danh tính local để xem cơ chế; không phải đăng nhập Pi · đang chọn:{' '}
               <strong>{selectedUsername || 'Chưa chọn'}</strong>
             </p>
@@ -1291,14 +1311,14 @@ export const SimulationLabView: React.FC<{
         </div>
 
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6d6253]" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--inkwash-6d6253,var(--theme-text-muted))]" />
           <input
             type="text"
             value={accountSearch}
             onChange={(event) => setAccountSearch(event.target.value)}
             placeholder="Tìm tài khoản sandbox..."
             aria-label="Tìm tài khoản sandbox"
-            className="w-full rounded-full border border-[#cbb793] bg-[#fbf7ee] py-2 pl-9 pr-3 text-[13.5px] outline-none focus:ring-2 focus:ring-[#a41d17]/40"
+            className="w-full rounded-full border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] py-2 pl-9 pr-3 text-[13.5px] outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]/40"
           />
         </div>
 
@@ -1317,9 +1337,9 @@ export const SimulationLabView: React.FC<{
           )}
         </div>
 
-        <div className="max-h-64 overflow-y-auto rounded border border-[#2a241e]/10 bg-[#f8f1df]/45 p-2">
+        <div className="max-h-64 overflow-y-auto rounded border border-[var(--inkwash-2a241e,var(--theme-border))]/10 bg-[var(--inkwash-f8f1df,var(--theme-bg-surface-raised))]/45 p-2">
           {filteredAccounts.length === 0 ? (
-            <p className="p-3 text-[13px] text-[#5e5446]">Không tìm thấy tài khoản phù hợp.</p>
+            <p className="p-3 text-[13px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">Không tìm thấy tài khoản phù hợp.</p>
           ) : (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {filteredAccounts.map((account) => {
@@ -1331,15 +1351,15 @@ export const SimulationLabView: React.FC<{
                     onClick={() => setSelectedUsername(account.name)}
                     className={`flex items-center justify-between rounded border px-3 py-2 text-left transition-colors cursor-pointer ${
                       isSelected
-                        ? 'border-[#8e1711] bg-[#a41d17]/10'
-                        : 'border-[#2a241e]/15 bg-[#fbf7ee] hover:border-[#9a7736]'
+                        ? 'border-[var(--inkwash-8e1711,var(--theme-border-accent))] bg-[var(--inkwash-a41d17,var(--theme-bg-accent))]/10'
+                        : 'border-[var(--inkwash-2a241e,var(--theme-border))]/15 bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] hover:border-[var(--inkwash-9a7736,var(--theme-border-accent))]'
                     }`}
                   >
                     <span>
-                      <span className="block font-serif-literary text-[14px] font-semibold text-[#1e1b18]">
+                      <span className="block font-serif-literary text-[14px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                         @{account.name}
                       </span>
-                      <span className="text-[11.5px] text-[#5e5446]">{account.role}</span>
+                      <span className="text-[11.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">{account.role}</span>
                     </span>
                     {isSelected && <SealStampBadge text="Đang dùng" />}
                   </button>
@@ -1350,12 +1370,12 @@ export const SimulationLabView: React.FC<{
         </div>
 
         {selectedAccount && (selectedAccount.role === 'Kiểm duyệt' || selectedAccount.role === 'Reviewer') && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-[#9a7736]/35 bg-[#eee3cb]/65 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-[var(--inkwash-9a7736,var(--theme-border-accent))]/35 bg-[var(--inkwash-eee3cb,var(--theme-bg-surface-raised))]/65 p-3">
             <div>
-              <p className="font-serif-literary text-[14px] font-bold text-[#1e1b18]">
+              <p className="font-serif-literary text-[14px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Công cụ theo vai trò: {selectedAccount.role}
               </p>
-              <p className="text-[11.5px] text-[#5e5446]">
+              <p className="text-[11.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                 Chỉ đổi danh tính demo trên giao diện; không cấp chứng chỉ hoặc quyền vận hành.
               </p>
             </div>
@@ -1376,14 +1396,14 @@ export const SimulationLabView: React.FC<{
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <ParchmentScrollBox className="space-y-4 p-4 sm:p-5">
           <div className="flex items-center gap-2">
-            <FlaskConical className="h-5 w-5 text-[#8e1711]" />
-            <h2 className="font-serif-literary text-[17px] font-bold text-[#1e1b18]">
+            <FlaskConical className="h-5 w-5 text-[var(--inkwash-8e1711,var(--theme-danger))]" />
+            <h2 className="font-serif-literary text-[17px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
               Net Eligible Revenue đầu vào
             </h2>
           </div>
           <div className="flex justify-between text-[13px]">
             <span>Sau thuế và phí bên thứ ba</span>
-            <strong className="font-mono-web3 text-[#8e1711]">
+            <strong className="font-mono-web3 text-[var(--inkwash-8e1711,var(--theme-danger))]">
               {netEligibleRevenueInk.toLocaleString('vi-VN')} INK
             </strong>
           </div>
@@ -1395,13 +1415,13 @@ export const SimulationLabView: React.FC<{
             value={netEligibleRevenueInk}
             onChange={(event) => setNetEligibleRevenueInk(Number(event.target.value))}
             aria-label="Net Eligible Revenue giả lập"
-            className="w-full accent-[#a41d17]"
+            className="w-full accent-[var(--inkwash-a41d17,var(--theme-focus))]"
           />
-          <p className="text-[12px] leading-relaxed text-[#5e5446]">
+          <p className="text-[12px] leading-relaxed text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
             Đây không phải doanh thu gộp hay dự báo thu nhập. Input chỉ dùng kiểm tra cách chia
             bucket direct paid unlock; không tạo số dư hoặc payout.
           </p>
-          <div className="rounded border border-[#9a7736]/30 bg-[#eee3cb]/55 p-3 text-[12px] leading-relaxed text-[#3a332b]">
+          <div className="rounded border border-[var(--inkwash-9a7736,var(--theme-border-accent))]/30 bg-[var(--inkwash-eee3cb,var(--theme-bg-surface-raised))]/55 p-3 text-[12px] leading-relaxed text-[var(--inkwash-3a332b,var(--theme-text-primary))]">
             <strong>Stake policy:</strong> 7–180 ngày với multiplier 1×, 1.5×, 2× hoặc 3× theo
             kỳ hạn đủ điều kiện. Không có APY hoặc lợi nhuận cố định.
           </div>
@@ -1409,24 +1429,24 @@ export const SimulationLabView: React.FC<{
 
         <ParchmentScrollBox className="space-y-3.5 p-4 sm:p-5">
           <div className="flex items-center gap-2">
-            <Scale className="h-5 w-5 text-[#9a7736]" />
-            <h2 className="font-serif-literary text-[17px] font-bold text-[#1e1b18]">
+            <Scale className="h-5 w-5 text-[var(--inkwash-9a7736,var(--theme-warning))]" />
+            <h2 className="font-serif-literary text-[17px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
               Mở khóa trả phí trực tiếp · phân bổ R2
             </h2>
           </div>
           <div className="space-y-2">
             {revenueAllocations.map((bucket) => (
               <div key={bucket.key} className="flex items-start justify-between gap-3 text-[12.5px]">
-                <span className="text-[#3a332b]">
+                <span className="text-[var(--inkwash-3a332b,var(--theme-text-primary))]">
                   {bucket.label} <strong>({bucket.share})</strong>
                 </span>
-                <strong className="shrink-0 font-mono-web3 text-[#1e1b18]">
+                <strong className="shrink-0 font-mono-web3 text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                   {formatInkAtoms(bucket.atoms)} INK
                 </strong>
               </div>
             ))}
           </div>
-          <p className="border-t border-[#2a241e]/15 pt-2 text-[11.5px] leading-relaxed text-[#5e5446]">
+          <p className="border-t border-[var(--inkwash-2a241e,var(--theme-border))]/15 pt-2 text-[11.5px] leading-relaxed text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
             Tổng phân bổ bằng 100%. Referral 1% là một bucket trong split, không bị trừ lần hai từ
             platform fee. Kết quả này chỉ là số học local.
           </p>
