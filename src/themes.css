@@ -2056,27 +2056,37 @@
     min-width: 0;
   }
 
-  .top-stake-grid .top-stake-mobile-copy > p,
-  .top-stake-grid .top-stake-mobile-copy > h3 + p,
-  .most-read-grid .md\:hidden > p:not(:first-child) {
-    display: none;
-  }
-
   .top-stake-grid .top-stake-mobile-copy > h3,
   .most-read-grid .md\:hidden > h3 {
     display: -webkit-box;
     margin-top: 0.25rem;
     overflow: hidden;
-    font-size: 10.5px;
-    line-height: 1.25;
+    font-size: 9px;
+    line-height: 1.12;
     text-align: left;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
 
+  .top-stake-grid .top-stake-mobile-copy,
+  .most-read-grid .md\:hidden {
+    font-size: 7.5px;
+  }
+
   .top-stake-grid .top-stake-mobile-copy > div,
-  .most-read-grid .md\:hidden > p:first-child {
-    font-size: 9px;
+  .top-stake-grid .top-stake-mobile-copy > p,
+  .top-stake-grid .top-stake-mobile-copy > h3,
+  .most-read-grid .md\:hidden > p,
+  .most-read-grid .md\:hidden > h3,
+  .most-read-grid .md\:hidden > div {
+    display: -webkit-box;
+    max-width: 100%;
+    overflow: hidden;
+    margin-top: 0.125rem;
+    font-size: 7.5px;
     line-height: 1.1;
+    text-align: left;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
   }
 }
