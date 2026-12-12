@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -21,7 +21,9 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { Story, StoryChapter, StoryComment, TranslationLanguage } from '../types';
+import { ContentLanguageCode, Story, StoryChapter, StoryComment } from '../types';
+import { WORLD_LANGUAGES } from '../data/ecosystemData';
+import { useI18n } from '../i18n';
 import {
   BENEFICIARY_DISCOUNT_ENABLED,
   MARKET_POLICY_APPROVED,
@@ -36,6 +38,7 @@ import {
   SumiBrushButton,
   VermilionSealButton,
 } from './ParchmentUI';
+import { R38FeatureGate } from './R38FeatureGate';
 
 interface StoryReaderModalProps {
   story: Story;
@@ -70,57 +73,57 @@ const ComicPanelScene: React.FC<{
   return (
     <svg
       viewBox="0 0 420 210"
-      className={`w-full rounded-sm border border-[#2a241e] bg-gradient-to-b from-[#f3ead8] via-[#e7d6b7] to-[#d5bc92] transition-all ${
+      className={`w-full rounded-sm border border-[var(--inkwash-2a241e,var(--theme-border))] bg-gradient-to-b from-[var(--inkwash-f3ead8,var(--theme-gradient-start))] via-[var(--inkwash-e7d6b7,var(--theme-gradient-middle))] to-[var(--inkwash-d5bc92,var(--theme-gradient-end))] transition-all ${
         zoomed ? 'h-64 sm:h-72' : 'h-48'
       }`}
       fill="none"
     >
       {sceneType === 'mountain' && (
         <>
-          <circle cx="330" cy="48" r="24" fill="#a41d17" opacity="0.75" />
-          <path d="M0 175 L95 88 L175 138 L265 62 L365 134 L420 108 L420 210 L0 210 Z" fill="#3a342d" opacity="0.55" />
-          <path d="M0 190 L125 130 L220 172 L320 118 L420 160 L420 210 L0 210 Z" fill="#231f1a" opacity="0.78" />
-          <path d="M72 132 L72 95 M62 110 L82 110" stroke="#1e1b18" strokeWidth="2.5" />
+          <circle cx="330" cy="48" r="24" fill="var(--inkwash-a41d17,var(--theme-accent))" opacity="0.75" />
+          <path d="M0 175 L95 88 L175 138 L265 62 L365 134 L420 108 L420 210 L0 210 Z" fill="var(--inkwash-3a342d,var(--theme-text-primary))" opacity="0.55" />
+          <path d="M0 190 L125 130 L220 172 L320 118 L420 160 L420 210 L0 210 Z" fill="var(--inkwash-231f1a,var(--theme-text-primary))" opacity="0.78" />
+          <path d="M72 132 L72 95 M62 110 L82 110" stroke="var(--inkwash-1e1b18,var(--theme-text-primary))" strokeWidth="2.5" />
         </>
       )}
       {sceneType === 'duel' && (
         <>
-          <path d="M40 168 Q210 22 385 114" stroke="#a41d17" strokeWidth="3.5" strokeLinecap="round" opacity="0.85" />
-          <path d="M60 182 L155 95" stroke="#1e1b18" strokeWidth="4" strokeLinecap="round" />
-          <path d="M350 178 L255 88" stroke="#1e1b18" strokeWidth="4" strokeLinecap="round" />
-          <circle cx="205" cy="108" r="28" stroke="#1e1b18" strokeWidth="1.5" strokeDasharray="4 4" opacity="0.6" />
-          <path d="M0 186 H420" stroke="#2a241e" strokeWidth="2" />
+          <path d="M40 168 Q210 22 385 114" stroke="var(--inkwash-a41d17,var(--theme-accent))" strokeWidth="3.5" strokeLinecap="round" opacity="0.85" />
+          <path d="M60 182 L155 95" stroke="var(--inkwash-1e1b18,var(--theme-text-primary))" strokeWidth="4" strokeLinecap="round" />
+          <path d="M350 178 L255 88" stroke="var(--inkwash-1e1b18,var(--theme-text-primary))" strokeWidth="4" strokeLinecap="round" />
+          <circle cx="205" cy="108" r="28" stroke="var(--inkwash-1e1b18,var(--theme-text-primary))" strokeWidth="1.5" strokeDasharray="4 4" opacity="0.6" />
+          <path d="M0 186 H420" stroke="var(--inkwash-2a241e,var(--theme-text-primary))" strokeWidth="2" />
         </>
       )}
       {sceneType === 'pavilion' && (
         <>
-          <circle cx="95" cy="52" r="22" fill="#f7f0e2" stroke="#4e463c" strokeWidth="1.5" />
-          <path d="M135 98 L210 56 L285 98 Z" fill="#2a241e" />
-          <path d="M150 124 L210 88 L270 124 Z" fill="#3f382f" />
-          <rect x="172" y="124" width="76" height="54" stroke="#2a241e" strokeWidth="2.5" fill="#e7d6b7" />
-          <path d="M120 178 H300" stroke="#2a241e" strokeWidth="3" />
-          <path d="M35 192 H385" stroke="#6d6253" strokeWidth="1.5" opacity="0.6" />
+          <circle cx="95" cy="52" r="22" fill="var(--inkwash-f7f0e2,var(--theme-text-on-strong))" stroke="var(--inkwash-4e463c,var(--theme-text-primary))" strokeWidth="1.5" />
+          <path d="M135 98 L210 56 L285 98 Z" fill="var(--inkwash-2a241e,var(--theme-text-primary))" />
+          <path d="M150 124 L210 88 L270 124 Z" fill="var(--inkwash-3f382f,var(--theme-text-primary))" />
+          <rect x="172" y="124" width="76" height="54" stroke="var(--inkwash-2a241e,var(--theme-text-primary))" strokeWidth="2.5" fill="var(--inkwash-e7d6b7,var(--theme-text-primary))" />
+          <path d="M120 178 H300" stroke="var(--inkwash-2a241e,var(--theme-text-primary))" strokeWidth="3" />
+          <path d="M35 192 H385" stroke="var(--inkwash-6d6253,var(--theme-text-primary))" strokeWidth="1.5" opacity="0.6" />
         </>
       )}
       {sceneType === 'lantern' && (
         <>
-          <rect x="0" y="0" width="420" height="210" fill="#26211c" opacity="0.88" />
+          <rect x="0" y="0" width="420" height="210" fill="var(--inkwash-26211c,var(--theme-text-primary))" opacity="0.88" />
           {[90, 175, 255, 335].map((cx, i) => (
             <g key={cx}>
-              <line x1={cx} y1="0" x2={cx} y2={48 + (i % 2) * 18} stroke="#d4b98c" strokeWidth="1.5" />
+              <line x1={cx} y1="0" x2={cx} y2={48 + (i % 2) * 18} stroke="var(--inkwash-d4b98c,var(--theme-text-primary))" strokeWidth="1.5" />
               <ellipse
                 cx={cx}
                 cy={72 + (i % 2) * 18}
                 rx="18"
                 ry="24"
-                fill="#c7392b"
-                stroke="#e8cfa0"
+                fill="var(--inkwash-c7392b,var(--theme-accent))"
+                stroke="var(--inkwash-e8cfa0,var(--theme-text-primary))"
                 strokeWidth="1.5"
               />
-              <ellipse cx={cx} cy={72 + (i % 2) * 18} rx="9" ry="14" fill="#f4b768" opacity="0.6" />
+              <ellipse cx={cx} cy={72 + (i % 2) * 18} rx="9" ry="14" fill="var(--inkwash-f4b768,var(--theme-warning))" opacity="0.6" />
             </g>
           ))}
-          <path d="M0 174 H420" stroke="#8f7247" strokeWidth="2" />
+          <path d="M0 174 H420" stroke="var(--inkwash-8f7247,var(--theme-warning))" strokeWidth="2" />
         </>
       )}
     </svg>
@@ -152,11 +155,17 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
   onLikeComment,
   onGoToWallet,
 }) => {
+  const { t, formatNumber } = useI18n();
   const [detailTab, setDetailTab] = useState<'chapters' | 'chat' | 'origin' | 'staking'>('chapters');
   const [activeChapter, setActiveChapter] = useState<StoryChapter | null>(null);
-  const [selectedLang, setSelectedLang] = useState<TranslationLanguage>(
-    story.languages[0] || 'Tiếng Việt'
-  );
+  const [selectedLang, setSelectedLang] = useState<ContentLanguageCode>(story.originalLanguage);
+  const storyLanguages = [story.originalLanguage, ...story.targetLanguages];
+  const getLanguageName = (code: ContentLanguageCode) =>
+    WORLD_LANGUAGES.find((language) => language.code === code)?.native ?? code.toUpperCase();
+
+  useEffect(() => {
+    setSelectedLang(story.originalLanguage);
+  }, [story.id, story.originalLanguage]);
   const [stakeInput, setStakeInput] = useState('50');
   const [stakeTermDays, setStakeTermDays] = useState(7);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -205,7 +214,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
     setShowChapterPicker(false);
     if (
       showAiWarningSetting &&
-      selectedLang !== story.languages[0] &&
+      selectedLang !== story.originalLanguage &&
       !chapter.translations?.[selectedLang]
     ) {
       setShowAiWarningSheet(true);
@@ -253,6 +262,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
 
   const authorStories = allStories.filter((s) => s.author === story.author);
   const totalStaked = story.stakedInk + userStake;
+  const firstPaidChapter = story.chapters.find((chapter) => chapter.inkCost > 0);
 
   /* =========================
      1. IMMERSIVE READER / COMIC VIEW
@@ -267,7 +277,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
     const chapterTitle = translated?.title || activeChapter.title;
     const chapterParagraphs = translated?.paragraphs || activeChapter.paragraphs || [];
     const isUsingFallbackAi =
-      selectedLang !== story.languages[0] && !translated && !activeChapter.panels;
+      selectedLang !== story.originalLanguage && !translated && !activeChapter.panels;
     const handleDownloadChapter = () => {
       const text = `${story.title}\n${chapterTitle}\n\n${chapterParagraphs.join('\n\n')}`;
       const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
@@ -280,9 +290,9 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
     };
 
     const themeClasses = {
-      parchment: 'parchment-canvas text-[#1e1b18]',
-      cream: 'bg-[#fcf8ef] text-[#221d17]',
-      night: 'bg-[#1c1917] text-[#e7decb]',
+      parchment: 'parchment-canvas text-[var(--inkwash-1e1b18,var(--theme-text-primary))]',
+      cream: 'bg-[var(--inkwash-fcf8ef,var(--theme-bg-surface-raised))] text-[var(--inkwash-221d17,var(--theme-text-primary))]',
+      night: 'bg-[var(--inkwash-1c1917,var(--theme-bg-surface-strong))] text-[var(--inkwash-e7decb,var(--theme-text-on-strong))]',
     }[paperTheme];
 
     const panels = activeChapter.panels || [];
@@ -295,8 +305,8 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
           <div
             className={`sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5 sm:px-8 ${
               paperTheme === 'night'
-                ? 'border-[#3a332b] bg-[#1c1917]/95'
-                : 'border-[#2a241e]/20 bg-[#f3ead8]/95 backdrop-blur-sm'
+                ? 'border-[var(--inkwash-3a332b,var(--theme-border))] bg-[var(--inkwash-1c1917,var(--theme-bg-surface-strong))]/95'
+                : 'border-[var(--inkwash-2a241e,var(--theme-border))]/20 bg-[var(--inkwash-f3ead8,var(--theme-bg-surface-raised))]/95 backdrop-blur-sm'
             }`}
           >
             <div className="flex items-center gap-2">
@@ -306,12 +316,12 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13.5px] font-medium hover:bg-black/5 cursor-pointer"
               >
                 <ArrowLeft className="h-4 w-4" />
-                <span>Quay lại</span>
+                <span>{t('common.back')}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setShowChapterPicker(true)}
-                className="inline-flex min-h-[38px] items-center rounded px-2.5 py-1 text-[13px] text-[#6d6253] hover:bg-black/5 cursor-pointer"
+                className="inline-flex min-h-[38px] items-center rounded px-2.5 py-1 text-[13px] text-[var(--inkwash-6d6253,var(--theme-text-muted))] hover:bg-black/5 cursor-pointer"
               >
                 <span>{story.title} · Ch. {activeChapter.number}</span>
               </button>
@@ -324,25 +334,25 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                     type="button"
                     onClick={() => setComicMode('vertical')}
                     className={`rounded px-2.5 py-1 cursor-pointer ${
-                      comicMode === 'vertical' ? 'bg-[#a41d17] text-[#faf4e8]' : ''
+                      comicMode === 'vertical' ? 'bg-[var(--inkwash-a41d17,var(--theme-bg-accent))] text-[var(--inkwash-faf4e8,var(--theme-text-on-strong))]' : ''
                     }`}
                   >
-                    Cuộn dọc
+                    {t('reader.verticalScroll')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setComicMode('paged')}
                     className={`rounded px-2.5 py-1 cursor-pointer ${
-                      comicMode === 'paged' ? 'bg-[#a41d17] text-[#faf4e8]' : ''
+                      comicMode === 'paged' ? 'bg-[var(--inkwash-a41d17,var(--theme-bg-accent))] text-[var(--inkwash-faf4e8,var(--theme-text-on-strong))]' : ''
                     }`}
                   >
-                    Từng khung
+                    {t('reader.pagedPanels')}
                   </button>
                 </div>
                 <button
                   type="button"
                   onClick={() => setComicZoom((z) => !z)}
-                  aria-label="Phóng to thu nhỏ khung tranh"
+                  aria-label={t('reader.zoom')}
                   className="flex h-9 w-9 items-center justify-center rounded border border-current/25 hover:bg-black/5 cursor-pointer"
                 >
                   {comicZoom ? <ZoomOut className="h-4 w-4" /> : <ZoomIn className="h-4 w-4" />}
@@ -356,7 +366,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                   className="inline-flex h-9 items-center gap-1 rounded px-2 text-[13px] font-medium hover:bg-black/5 cursor-pointer"
                 >
                   <Download className="h-4 w-4" />
-                  <span>Tải</span>
+                  <span>{t('reader.download')}</span>
                 </button>
                 <button
                   type="button"
@@ -371,13 +381,13 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
           </div>
 
           {!activeChapter.panels && showReaderSettings && (
-            <div className="sticky top-[57px] z-10 flex flex-wrap items-center justify-end gap-3 border-b border-[#2a241e]/15 bg-[#f3ead8]/95 px-5 py-2 backdrop-blur-sm sm:px-8">
-              <span className="text-[12px] text-[#5e5446]">Cỡ chữ</span>
+            <div className="sticky top-[57px] z-10 flex flex-wrap items-center justify-end gap-3 border-b border-[var(--inkwash-2a241e,var(--theme-border))]/15 bg-[var(--inkwash-f3ead8,var(--theme-bg-surface-raised))]/95 px-5 py-2 backdrop-blur-sm sm:px-8">
+              <span className="text-[12px] text-[var(--inkwash-5e5446,var(--theme-warning))]">{t('profile.fontSize')}</span>
               <button
                 type="button"
                 onClick={() => setFontSize((size) => Math.max(14, size - 1))}
-                aria-label="Giảm cỡ chữ"
-                className="h-8 w-8 rounded border border-[#2a241e]/25 hover:bg-black/5 cursor-pointer"
+                aria-label={t('profile.decreaseFont')}
+                className="h-8 w-8 rounded border border-[var(--inkwash-2a241e,var(--theme-border))]/25 hover:bg-black/5 cursor-pointer"
               >
                 <Minus className="mx-auto h-3.5 w-3.5" />
               </button>
@@ -385,8 +395,8 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
               <button
                 type="button"
                 onClick={() => setFontSize((size) => Math.min(24, size + 1))}
-                aria-label="Tăng cỡ chữ"
-                className="h-8 w-8 rounded border border-[#2a241e]/25 hover:bg-black/5 cursor-pointer"
+                aria-label={t('profile.increaseFont')}
+                className="h-8 w-8 rounded border border-[var(--inkwash-2a241e,var(--theme-border))]/25 hover:bg-black/5 cursor-pointer"
               >
                 <Plus className="mx-auto h-3.5 w-3.5" />
               </button>
@@ -396,7 +406,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                   type="button"
                   onClick={() => setPaperTheme(theme)}
                   className={`rounded px-2 py-1 text-[11.5px] cursor-pointer ${
-                    paperTheme === theme ? 'bg-[#a41d17] text-[#faf4e8]' : 'border border-current/20'
+                    paperTheme === theme ? 'bg-[var(--inkwash-a41d17,var(--theme-bg-accent))] text-[var(--inkwash-faf4e8,var(--theme-text-on-strong))]' : 'border border-current/20'
                   }`}
                 >
                   {theme === 'parchment' ? 'Giấy cổ' : theme === 'cream' ? 'Sáng' : 'Đêm'}
@@ -420,17 +430,17 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAiWarningSheet(true)}
-                  className="mt-2 inline-flex items-center gap-1.5 text-[12px] font-medium text-[#a41d17] underline cursor-pointer"
+                  className="mt-2 inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--inkwash-a41d17,var(--theme-danger))] underline cursor-pointer"
                 >
                   <AlertTriangle className="h-3.5 w-3.5" />
-                  <span>Bản dịch {selectedLang} đang hiển thị từ nguyên tác / hỗ trợ AI</span>
+                  <span>{t('reader.translationHint', { language: getLanguageName(selectedLang) })}</span>
                 </button>
               )}
             </div>
             )}
 
             {feedback && (
-              <div className="mb-4 rounded border border-[#8e1711] bg-[#a41d17]/10 px-3.5 py-2 text-[13px] font-medium text-[#8e1711]">
+              <div className="mb-4 rounded border border-[var(--inkwash-8e1711,var(--theme-border-accent))] bg-[var(--inkwash-a41d17,var(--theme-bg-accent))]/10 px-3.5 py-2 text-[13px] font-medium text-[var(--inkwash-8e1711,var(--theme-danger))]">
                 {feedback}
               </div>
             )}
@@ -439,10 +449,10 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAiWarningSheet(true)}
-                className="mb-4 inline-flex items-center gap-1.5 text-[12px] font-medium text-[#a41d17] underline cursor-pointer"
+                className="mb-4 inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--inkwash-a41d17,var(--theme-danger))] underline cursor-pointer"
               >
                 <AlertTriangle className="h-3.5 w-3.5" />
-                <span>Bản dịch {selectedLang} đang hiển thị từ nguyên tác / hỗ trợ AI</span>
+                <span>{t('reader.translationHint', { language: getLanguageName(selectedLang) })}</span>
               </button>
             )}
 
@@ -543,7 +553,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                 </button>
                 <VermilionSealButton onClick={handleTip}>
                   <Coins className="h-4 w-4" />
-                  <span>Tặng tác giả 10 INK</span>
+                  <span>{t('reader.tipAuthor')}</span>
                 </VermilionSealButton>
                 <button
                   type="button"
@@ -570,7 +580,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                 <div className="grid grid-cols-3 gap-2">
                   <SumiBrushButton onClick={handleTip} className="w-full">
                     <Coins className="h-4 w-4" />
-                    <span>Ủng hộ</span>
+                    <span>{t('reader.support')}</span>
                   </SumiBrushButton>
                   <SumiBrushButton
                     onClick={() => {
@@ -580,7 +590,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                     className="w-full"
                   >
                     <Sparkles className="h-4 w-4" />
-                    <span>Stake</span>
+                    <span>{t('reader.stake')}</span>
                   </SumiBrushButton>
                   <SumiBrushButton
                     onClick={() =>
@@ -589,11 +599,11 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                     className="w-full"
                   >
                     <Flag className="h-4 w-4" />
-                    <span>Tố cáo</span>
+                    <span>{t('reader.report')}</span>
                   </SumiBrushButton>
                 </div>
 
-                <p className="text-[12.5px] leading-relaxed text-[#7c5c22]">
+                <p className="text-[12.5px] leading-relaxed text-[var(--inkwash-7c5c22,var(--theme-warning))]">
                   Tác giả không được tự stake vào tác phẩm của mình để đảm bảo tính khách quan cho
                   bảng xếp hạng. Boost Score chỉ dùng để xếp hạng, không phải lợi nhuận.
                 </p>
@@ -607,9 +617,9 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                       type="text"
                       value={commentText}
                       onChange={(event) => setCommentText(event.target.value)}
-                      placeholder="Chia sẻ cảm nhận của bạn..."
-                      aria-label="Chia sẻ cảm nhận của bạn"
-                      className="min-w-0 flex-1 rounded-xl border border-[#cbb793] bg-[#fbf7ee]/80 px-3.5 py-2.5 text-[14px] placeholder:text-[#796b59] focus:outline-none focus:ring-2 focus:ring-[#a41d17]/40"
+                      placeholder={t('reader.commentPlaceholder')}
+                      aria-label={t('reader.commentPlaceholder')}
+                      className="min-w-0 flex-1 rounded-xl border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))]/80 px-3.5 py-2.5 text-[14px] placeholder:text-[var(--inkwash-796b59,var(--theme-text-muted))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]/40"
                     />
                     <VermilionSealButton type="submit" className="!min-h-[38px] !px-4">
                       Gửi
@@ -638,7 +648,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
         {/* Chapter Picker Sheet (ChapterPickerSheet) */}
         {showChapterPicker && (
           <ParchmentModalShell
-            title="Chọn chương đọc"
+            title={t('reader.chapterPicker')}
             subtitle={story.title}
             onClose={() => setShowChapterPicker(false)}
             maxWidthClass="max-w-lg"
@@ -656,16 +666,16 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                     <div className="min-w-0">
                       <p
                         className={`font-serif-literary truncate text-[14.5px] font-semibold ${
-                          isCurrent ? 'text-[#8e1711]' : 'text-[#1e1b18]'
+                          isCurrent ? 'text-[var(--inkwash-8e1711,var(--theme-danger))]' : 'text-[var(--inkwash-1e1b18,var(--theme-text-primary))]'
                         }`}
                       >
                         {ch.title}
                       </p>
-                      <p className="text-[11.5px] text-[#5e5446]">
+                      <p className="text-[11.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                         {ch.publishedAt} · {ch.mintedCount}/{ch.maxMintSupply} bản
                       </p>
                     </div>
-                    <span className="font-mono-web3 shrink-0 text-[12px] font-semibold text-[#1e1b18]">
+                    <span className="font-mono-web3 shrink-0 text-[12px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                       {isCurrent ? 'Đang đọc' : unlocked ? 'Đọc ngay' : `${ch.inkCost} INK`}
                     </span>
                   </ParchmentScrollBox>
@@ -678,24 +688,24 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
         {/* AI Translation Warning Sheet (AiTranslationWarningSheet) */}
         {showAiWarningSheet && (
           <ParchmentModalShell
-            title="Lưu ý về bản dịch hỗ trợ AI"
-            subtitle="Minh bạch chất lượng dịch thuật InkBay"
+            title={t('reader.aiWarningTitle')}
+            subtitle={t('reader.aiWarningSubtitle')}
             onClose={() => setShowAiWarningSheet(false)}
             maxWidthClass="max-w-md"
           >
             <div className="space-y-4">
               <ParchmentScrollBox className="p-4">
                 <div className="flex items-start gap-3">
-                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#a41d17]" />
-                  <div className="text-[13.5px] leading-relaxed text-[#2c2620]">
+                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--inkwash-a41d17,var(--theme-danger))]" />
+                  <div className="text-[13.5px] leading-relaxed text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
                     Chương này chưa có bản dịch được chứng nhận bởi Dịch giả cộng đồng cho ngôn ngữ{' '}
-                    <strong>{selectedLang}</strong>. Hệ thống đang hiển thị bản gốc hoặc bản hỗ trợ tự động.
+                    {t('reader.aiWarningBody', { language: getLanguageName(selectedLang) })}
                   </div>
                 </div>
               </ParchmentScrollBox>
-              <p className="text-[13px] text-[#4e463c]">
+              <p className="text-[13px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                 Nếu bạn có Chứng chỉ Dịch giả trên InkBay, bạn có thể vào mục{' '}
-                <strong>Hồ sơ → Cổng Dịch giả</strong> để nhận dịch chương này và kiếm phần thưởng INK.
+                {t('reader.aiWarningTranslator')}
               </p>
               <div className="flex justify-end gap-2">
                 <VermilionSealButton onClick={() => setShowAiWarningSheet(false)}>
@@ -719,27 +729,27 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
       aria-modal="true"
       aria-label={story.title}
     >
-      <div className="parchment-canvas relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border-2 border-[#2a241e] shadow-2xl sm:rounded-lg">
+      <div className="parchment-canvas relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border-2 border-[var(--inkwash-2a241e,var(--theme-border))] shadow-2xl sm:rounded-lg">
         {/* Top Modal Header */}
-        <div className="flex items-center justify-between border-b border-[#2a241e]/20 px-5 py-3">
+        <div className="flex items-center justify-between border-b border-[var(--inkwash-2a241e,var(--theme-border))]/20 px-5 py-3">
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-10 items-center gap-1 rounded px-1 text-[15px] font-medium text-[#1e1b18] hover:text-[#8e1711] cursor-pointer"
+            className="inline-flex min-h-10 items-center gap-1 rounded px-1 text-[15px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))] hover:text-[var(--inkwash-8e1711,var(--theme-danger))] cursor-pointer"
           >
             <ArrowLeft className="h-5 w-5" />
-            <span>Quay lại</span>
+            <span>{t('common.back')}</span>
           </button>
           <div className="flex items-center gap-2">
             <SumiBrushButton onClick={() => onToggleBookmark(story.id)}>
-              <Bookmark className={`h-3.5 w-3.5 ${isBookmarked ? 'fill-[#a41d17] text-[#a41d17]' : ''}`} />
+              <Bookmark className={`h-3.5 w-3.5 ${isBookmarked ? 'fill-[var(--inkwash-a41d17,var(--theme-accent))] text-[var(--inkwash-a41d17,var(--theme-danger))]' : ''}`} />
               <span>{isBookmarked ? 'Đã lưu tủ sách' : 'Lưu tủ sách'}</span>
             </SumiBrushButton>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Đóng"
-              className="flex h-10 w-10 items-center justify-center rounded-full text-[#1e1b18] hover:bg-[#1e1b18]/10 cursor-pointer"
+              aria-label={t('common.close')}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--inkwash-1e1b18,var(--theme-text-primary))] hover:bg-[var(--inkwash-1e1b18,var(--theme-bg-surface-strong))]/10 cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
@@ -749,7 +759,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
         {/* Scrollable Body */}
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
           {feedback && (
-            <div className="flex items-center justify-between gap-3 rounded border border-[#8e1711] bg-[#a41d17]/10 px-3.5 py-2.5 text-[13px] font-medium text-[#75110c]">
+            <div className="flex items-center justify-between gap-3 rounded border border-[var(--inkwash-8e1711,var(--theme-border-accent))] bg-[var(--inkwash-a41d17,var(--theme-bg-accent))]/10 px-3.5 py-2.5 text-[13px] font-medium text-[var(--inkwash-75110c,var(--theme-danger))]">
               <span>{feedback}</span>
               {inkBalance < 20 && (
                 <button
@@ -774,62 +784,70 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
               />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="mb-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#8e1711]">
+              <p className="mb-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--inkwash-8e1711,var(--theme-danger))]">
                 {story.format === 'truyen_tranh' ? 'Truyện tranh' : 'Truyện chữ'} · {story.genre}
               </p>
-              <h2 className="font-serif-literary text-[24px] font-bold leading-tight text-[#1e1b18] sm:text-[28px]">
+              <h2 className="font-serif-literary text-[24px] font-bold leading-tight text-[var(--inkwash-1e1b18,var(--theme-text-primary))] sm:text-[28px]">
                 {story.title}
               </h2>
 
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-[#4e463c]">
-                <span>Tác giả</span>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                <span>{t('common.author')}</span>
                 <button
                   type="button"
                   onClick={() => setShowAuthorSheet(true)}
-                  className="inline-flex items-center gap-1 font-semibold text-[#8e1711] cursor-pointer"
+                  className="inline-flex items-center gap-1 font-semibold text-[var(--inkwash-8e1711,var(--theme-danger))] cursor-pointer"
                 >
                   <User className="h-3.5 w-3.5" />
                   <span>{story.author}</span>
                 </button>
                 <span aria-hidden="true">·</span>
-                <span className="font-mono-web3 text-[12px]">Ví demo · {story.authorWallet}</span>
+                <span className="font-mono-web3 text-[12px]">
+                  {t('reader.demoWallet', { wallet: story.authorWallet })}
+                </span>
               </div>
 
               <div className="mt-3 flex flex-wrap gap-2">
-                <SealStampBadge text="Origin khai báo" />
+                <SealStampBadge text={t('reader.originBadge')} />
                 <SealStampBadge text="CONTENT_PREVIEW · LOCAL" />
                 <SealStampBadge
                   text={story.lifecycleStatus === 'WIND_DOWN' ? 'WIND_DOWN' : story.status}
                 />
-                <SealStampBadge text={story.originType === 'web2' ? 'Nguồn Web2' : 'Tự sáng tác'} />
-                <SealStampBadge text={`${story.languages.length - 1} bản dịch`} />
+                <SealStampBadge
+                  text={t(story.originType === 'web2' ? 'reader.web2Origin' : 'reader.originalWork')}
+                />
+                <SealStampBadge
+                  text={t('reader.translationCount', {
+                    count: formatNumber(story.targetLanguages.length),
+                  })}
+                />
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px]">
-                <span className="font-mono-web3 font-semibold text-[#1e1b18]">
-                  {story.reads.toLocaleString('en-US')} lượt đọc mẫu
+                <span className="font-mono-web3 font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+                  {t('reader.sampleReads', { count: formatNumber(story.reads) })}
                 </span>
-                <span className="font-mono-web3 font-semibold text-[#8e1711]">
-                  {totalStaked.toLocaleString('en-US')} INK đã Stake
+                <span className="theme-stake-badge font-mono-web3 font-semibold text-[var(--inkwash-8e1711,var(--theme-danger))]">
+                  {t('reader.stakedAmount', { amount: formatNumber(totalStaked) })}
                 </span>
               </div>
 
-              <p className="mt-3.5 font-serif-literary text-[14.5px] leading-relaxed text-[#2c2620]">
+              <p className="mt-3.5 font-serif-literary text-[14.5px] leading-relaxed text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
                 {story.summary}
               </p>
             </div>
           </div>
 
           {/* Language & actions */}
-          <ParchmentScrollBox className="rounded-lg border-2 border-[#2a241e] bg-[#e3c98f]/55 px-4 py-3">
-            <p className="text-[13.5px] font-semibold text-[#1e1b18]">Ngôn ngữ bản dịch</p>
-            <p className="mt-1 text-[12.5px] text-[#5e5446]">
-              {story.languages.length > 1
-                ? 'Chọn ngôn ngữ để xem bản dịch hoặc đọc bản gốc.'
-                : 'Chưa có bản dịch được dịch giả xác nhận xuất bản.'}
+          <ParchmentScrollBox className="rounded-lg border-2 border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-e3c98f,var(--theme-bg-warning))]/55 px-4 py-3">
+            <p className="text-[13.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-warning))]">{t('reader.translationLanguages')}</p>
+            <p className="mt-1 text-[12.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
+              {storyLanguages.length > 1
+                ? t('reader.chooseLanguage')
+                : t('reader.noVerifiedTranslation')}
             </p>
             <div className="mt-2.5 flex flex-wrap gap-2">
-              {story.languages.map((lang, idx) => (
+              {storyLanguages.map((lang, idx) => (
                 <InkBrushButton
                   key={lang}
                   variant="lang"
@@ -837,27 +855,28 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                   active={selectedLang === lang}
                   onClick={() => setSelectedLang(lang)}
                 >
-                  {lang}
+                  {getLanguageName(lang)}
                 </InkBrushButton>
               ))}
             </div>
           </ParchmentScrollBox>
 
-          {story.chapters.find((chapter) => chapter.inkCost > 0) && (
+          {firstPaidChapter && (
             <>
               <VermilionSealButton
                 onClick={() => {
-                  const chapter = story.chapters.find((item) => item.inkCost > 0);
-                  if (chapter) handleOpenChapter(chapter);
+                  handleOpenChapter(firstPaidChapter);
                 }}
                 disabled={!MARKET_POLICY_APPROVED || story.lifecycleStatus === 'WIND_DOWN'}
                 className="w-full !min-h-[48px] !text-[15px]"
               >
-                Mở khóa chương {story.chapters.find((chapter) => chapter.inkCost > 0)?.number} ·{' '}
-                {story.chapters.find((chapter) => chapter.inkCost > 0)?.inkCost} INK
+                {t('reader.unlockChapter', {
+                  number: formatNumber(firstPaidChapter.number),
+                  cost: formatNumber(firstPaidChapter.inkCost),
+                })}
               </VermilionSealButton>
               {(!MARKET_POLICY_APPROVED || story.lifecycleStatus === 'WIND_DOWN') && (
-                <p className="text-center text-[12px] leading-relaxed text-[#7b3126]">
+                <p className="text-center text-[12px] leading-relaxed text-[var(--inkwash-7b3126,var(--theme-danger))]">
                   {story.lifecycleStatus === 'WIND_DOWN'
                     ? 'WIND_DOWN: Không nhận mở khóa mới; quyền đọc đã cấp vẫn được giữ.'
                     : 'GATE_DISABLED: Mở khóa trả phí tạm dừng đến khi market policy được phê duyệt.'}
@@ -871,7 +890,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
               onClick={() => onToggleBookmark(story.id)}
               className="w-full justify-center"
             >
-              <Bookmark className={`h-4 w-4 ${isBookmarked ? 'fill-[#a41d17] text-[#a41d17]' : ''}`} />
+              <Bookmark className={`h-4 w-4 ${isBookmarked ? 'fill-[var(--inkwash-a41d17,var(--theme-accent))] text-[var(--inkwash-a41d17,var(--theme-danger))]' : ''}`} />
               <span>{isBookmarked ? 'Đã lưu' : 'Lưu truyện'}</span>
             </SumiBrushButton>
             <SumiBrushButton
@@ -879,25 +898,28 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
               className="w-full justify-center"
             >
               <Sparkles className="h-4 w-4" />
-              <span>Stake · demo</span>
+              <span>{t('reader.stake')}</span>
             </SumiBrushButton>
             <SumiBrushButton
               onClick={() => setDetailTab('chat')}
               className="w-full justify-center"
             >
               <MessageSquare className="h-4 w-4" />
-              <span>Cộng đồng</span>
+              <span>{t('reader.community')}</span>
             </SumiBrushButton>
           </div>
 
           <ParchmentScrollBox className="flex items-center justify-between px-3 py-2.5">
-            <span className="text-[12.5px] text-[#4e463c]">
-              <strong>{comments.length}</strong> bình luận · <strong>0</strong> hoạt động hôm nay
+            <span className="text-[12.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+              {t('reader.commentsSummary', {
+                comments: formatNumber(comments.length),
+                activity: formatNumber(0),
+              })}
             </span>
             <button
               type="button"
               onClick={() => setDetailTab('origin')}
-              className="text-[12.5px] font-semibold text-[#8e1711] underline cursor-pointer"
+              className="text-[12.5px] font-semibold text-[var(--inkwash-8e1711,var(--theme-danger))] underline cursor-pointer"
             >
               Nguồn gốc
             </button>
@@ -905,13 +927,16 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
 
           {/* Tab 1: Chapters List */}
           {detailTab === 'chapters' && (
-            <ParchmentScrollBox className="rounded-lg border-2 border-[#2a241e] p-3">
-              <div className="mb-2 flex items-center justify-between border-b border-[#2a241e]/15 pb-2">
-                <h3 className="font-serif-literary text-[16px] font-bold text-[#1e1b18]">
+            <ParchmentScrollBox className="rounded-lg border-2 border-[var(--inkwash-2a241e,var(--theme-border))] p-3">
+              <div className="mb-2 flex items-center justify-between border-b border-[var(--inkwash-2a241e,var(--theme-border))]/15 pb-2">
+                <h3 className="font-serif-literary text-[16px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                   Mục lục · {story.format === 'truyen_tranh' ? 'Truyện tranh' : 'Tiếng Việt'}
                 </h3>
-                <span className="text-[12.5px] text-[#5e5446]">
-                  {story.chapters.length} chương · {story.chapters.filter((chapter) => chapter.inkCost === 0).length} miễn phí
+                <span className="text-[12.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
+                  {t('reader.chapterSummary', {
+                    chapters: formatNumber(story.chapters.length),
+                    free: formatNumber(story.chapters.filter((chapter) => chapter.inkCost === 0).length),
+                  })}
                 </span>
               </div>
               <div className="space-y-1.5">
@@ -922,33 +947,33 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                   <ParchmentScrollBox
                     key={chapter.id}
                     onClick={() => handleOpenChapter(chapter)}
-                    className="flex items-center justify-between gap-3 border-0 bg-[#f7efde]/60 px-3 py-2.5"
+                    className="flex items-center justify-between gap-3 border-0 bg-[var(--inkwash-f7efde,var(--theme-bg-surface-raised))]/60 px-3 py-2.5"
                   >
                     <div className="min-w-0">
-                      <p className="font-serif-literary truncate text-[15px] font-semibold text-[#1e1b18]">
+                      <p className="font-serif-literary truncate text-[15px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                         {String(chapter.number).padStart(2, '0')}  {chapter.title}
                       </p>
-                      <p className="mt-0.5 text-[12px] text-[#4e463c]">
+                      <p className="mt-0.5 text-[12px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                         {chapter.publishedAt} · Ấn bản {chapter.mintedCount}/{chapter.maxMintSupply}
                       </p>
                     </div>
                     <div className="shrink-0">
                       {isUnlocked ? (
-                        <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#2d5a3b]">
+                        <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--inkwash-2d5a3b,var(--theme-success))]">
                           {chapter.inkCost === 0 ? (
                             <>
                               <Unlock className="h-3.5 w-3.5" />
-                              <span>Miễn phí</span>
+                              <span>{t('reader.free')}</span>
                             </>
                           ) : (
                             <>
                               <Check className="h-3.5 w-3.5" />
-                              <span>Đã sở hữu</span>
+                              <span>{t('reader.owned')}</span>
                             </>
                           )}
                         </span>
                       ) : (
-                        <span className="font-mono-web3 inline-flex items-center gap-1 rounded-[2px] border border-[#8e1711] bg-[#a41d17] px-2.5 py-1 text-[12px] font-semibold text-[#faf4e8]">
+                        <span className="font-mono-web3 inline-flex items-center gap-1 rounded-[2px] border border-[var(--inkwash-8e1711,var(--theme-border-accent))] bg-[var(--inkwash-a41d17,var(--theme-bg-accent))] px-2.5 py-1 text-[12px] font-semibold text-[var(--inkwash-faf4e8,var(--theme-text-on-strong))]">
                           <Lock className="h-3 w-3" />
                           <span>{chapter.inkCost} INK</span>
                         </span>
@@ -967,12 +992,12 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
               <ParchmentScrollBox className="p-4">
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                   <div>
-                    <p className="font-serif-literary text-[16px] font-semibold text-[#1e1b18]">
+                    <p className="font-serif-literary text-[16px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                       Stake INK hộ đạo tác phẩm · demo
                     </p>
-                    <p className="text-[12.5px] text-[#4e463c]">
+                    <p className="text-[12.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                       Bạn đang stake:{' '}
-                      <span className="font-mono-web3 font-semibold text-[#8e1711]">
+                      <span className="font-mono-web3 font-semibold text-[var(--inkwash-8e1711,var(--theme-danger))]">
                         {userStake.toLocaleString('en-US')} INK
                       </span>{' '}
                       · Khả dụng: {inkBalance.toLocaleString('en-US')} INK
@@ -984,19 +1009,19 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                       min="1"
                       value={stakeInput}
                       onChange={(e) => setStakeInput(e.target.value)}
-                      aria-label="Số lượng INK muốn stake"
-                      className="font-mono-web3 w-24 rounded border border-[#2a241e] bg-[#fbf7ee] px-2.5 py-2 text-[13.5px] text-[#1e1b18]"
+                      aria-label={t('reader.stakeAmount')}
+                      className="font-mono-web3 w-24 rounded border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] px-2.5 py-2 text-[13.5px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))]"
                     />
                     <VermilionSealButton type="submit" disabled={!STAKING_BACKEND_CONNECTED}>
                       <Sparkles className="h-3.5 w-3.5" />
-                      <span>Stake INK</span>
+                      <span>{t('reader.stake')}</span>
                     </VermilionSealButton>
                   </form>
                 </div>
 
-                <div className="mt-4 border-t border-[#2a241e]/15 pt-3">
+                <div className="mt-4 border-t border-[var(--inkwash-2a241e,var(--theme-border))]/15 pt-3">
                   <div className="flex justify-between text-[12.5px]">
-                    <label htmlFor="stake-term-days">Thời hạn khóa</label>
+                    <label htmlFor="stake-term-days">{t('reader.lockTerm')}</label>
                     <strong>{stakeTermDays} ngày</strong>
                   </div>
                   <input
@@ -1006,35 +1031,35 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                     max="180"
                     value={stakeTermDays}
                     onChange={(event) => setStakeTermDays(Number(event.target.value))}
-                    className="mt-1 w-full accent-[#a41d17]"
+                    className="mt-1 w-full accent-[var(--inkwash-a41d17,var(--theme-focus))]"
                   />
-                  <p className="text-[11.5px] leading-relaxed text-[#5e5446]">
+                  <p className="text-[11.5px] leading-relaxed text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                     R2 hỗ trợ kỳ hạn 7–180 ngày và multiplier 1×/1.5×/2×/3×; không có APY. Bản demo
                     không tính multiplier hoặc ghi nhận stake.
                   </p>
                 </div>
 
-                <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[#2a241e]/15 pt-3 text-[12.5px]">
+                <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[var(--inkwash-2a241e,var(--theme-border))]/15 pt-3 text-[12.5px]">
                   <div>
-                    <p className="text-[#5e5446]">Tổng Pool truyện</p>
-                    <p className="font-mono-web3 font-semibold text-[#1e1b18]">
+                    <p className="text-[var(--inkwash-5e5446,var(--theme-warning))]">{t('reader.storyPool')}</p>
+                    <p className="font-mono-web3 font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                       {totalStaked.toLocaleString('en-US')} INK
                     </p>
                   </div>
                   <div>
-                    <p className="text-[#5e5446]">Giảm giá</p>
-                    <p className="font-mono-web3 font-semibold text-[#7c5c22]">
+                    <p className="text-[var(--inkwash-5e5446,var(--theme-warning))]">{t('reader.discount')}</p>
+                    <p className="font-mono-web3 font-semibold text-[var(--inkwash-7c5c22,var(--theme-text-primary))]">
                       {BENEFICIARY_DISCOUNT_ENABLED ? 'Đã bật · demo' : 'OFF · cần đủ consent'}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[#5e5446]">Khi đáo hạn</p>
-                    <p className="font-mono-web3 font-semibold text-[#2d5a3b]">
+                    <p className="text-[var(--inkwash-5e5446,var(--theme-warning))]">{t('reader.maturity')}</p>
+                    <p className="font-mono-web3 font-semibold text-[var(--inkwash-2d5a3b,var(--theme-success))]">
                       Theo policy
                     </p>
                   </div>
                 </div>
-                <p className="mt-2 text-[11.5px] leading-relaxed text-[#75110c]">
+                <p className="mt-2 text-[11.5px] leading-relaxed text-[var(--inkwash-75110c,var(--theme-danger))]">
                   Giảm giá 15% {BENEFICIARY_DISCOUNT_ENABLED ? 'đang bật trong demo' : 'mặc định OFF'} và
                   chỉ bật sau khi toàn bộ beneficiaries đồng ý. Stake hiện bị khóa vì chưa có
                   backend/contract.
@@ -1056,17 +1081,17 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                       ? `Bình luận với tư cách @${username}...`
                       : 'Viết cảm nhận của bạn về bộ truyện...'
                   }
-                  className="flex-1 rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2 text-[13.5px] text-[#1e1b18] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+                  className="flex-1 rounded border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] px-3 py-2 text-[13.5px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
                 />
                 <VermilionSealButton type="submit">
                   <Send className="h-3.5 w-3.5" />
-                  <span>Gửi</span>
+                  <span>{t('reader.send')}</span>
                 </VermilionSealButton>
               </form>
 
               {comments.length === 0 ? (
                 <ParchmentScrollBox>
-                  <p className="text-[13.5px] text-[#4e463c]">
+                  <p className="text-[13.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                     Chưa có thảo luận nào. Hãy là độc giả đầu tiên để lại bút tích!
                   </p>
                 </ParchmentScrollBox>
@@ -1075,24 +1100,24 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                   <ParchmentScrollBox key={cmt.id} className="p-3.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="font-serif-literary text-[14px] font-bold text-[#1e1b18]">
+                        <span className="font-serif-literary text-[14px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                           @{cmt.author}
                         </span>
                         {cmt.roleTag && (
-                          <span className="text-[11px] font-medium text-[#8e1711]">
+                          <span className="text-[11px] font-medium text-[var(--inkwash-8e1711,var(--theme-danger))]">
                             · {cmt.roleTag}
                           </span>
                         )}
                       </div>
-                      <span className="text-[11px] text-[#6d6253]">{cmt.timestamp}</span>
+                      <span className="text-[11px] text-[var(--inkwash-6d6253,var(--theme-text-muted))]">{cmt.timestamp}</span>
                     </div>
-                    <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#2c2620]">
+                    <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
                       {cmt.content}
                     </p>
                     <button
                       type="button"
                       onClick={() => onLikeComment(cmt.id)}
-                      className="mt-2 inline-flex items-center gap-1 text-[12px] font-medium text-[#5e5446] hover:text-[#8e1711] cursor-pointer"
+                      className="mt-2 inline-flex items-center gap-1 text-[12px] font-medium text-[var(--inkwash-5e5446,var(--theme-text-primary))] hover:text-[var(--inkwash-8e1711,var(--theme-danger))] cursor-pointer"
                     >
                       <ThumbsUp className="h-3.5 w-3.5" />
                       <span className="font-mono-web3">{cmt.likes}</span>
@@ -1107,41 +1132,81 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
           {detailTab === 'origin' && (
             <ParchmentScrollBox className="space-y-3 p-4">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-[#2d5a3b]" />
-                <h3 className="font-serif-literary text-[16px] font-bold text-[#1e1b18]">
+                <ShieldCheck className="h-5 w-5 text-[var(--inkwash-2d5a3b,var(--theme-success))]" />
+                <h3 className="font-serif-literary text-[16px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                   Nguồn gốc &amp; rights snapshot
                 </h3>
               </div>
-              <p className="border-t border-[#2a241e]/15 pt-3 text-[12.5px] leading-relaxed text-[#5e5446]">
-                Thông tin dưới đây chỉ là khai báo trong bản demo; chưa có rights review, content hash
-                có thẩm quyền hoặc chứng thực on-chain.
-              </p>
+              <R38FeatureGate title={t('reader.originBadge')}>
+                <p>
+                  Thông tin dưới đây chỉ là khai báo trong bản demo; chưa có rights review,
+                  content hash có thẩm quyền hoặc chứng thực on-chain.
+                </p>
+                <p>
+                  Tự khai báo nguồn gốc không đồng nghĩa với quyền đã được xác minh. Quyền hợp lệ phải
+                  khớp đúng edition/version, manifest và phạm vi chương, thị trường, ngôn ngữ, định dạng,
+                  hành động được cấp phép, hình thức thương mại, thời hạn hiệu lực và policy version.
+                </p>
+              </R38FeatureGate>
+              <ParchmentScrollBox className="space-y-2 p-3 text-[12px] leading-relaxed text-[var(--theme-warning)]">
+                <p className="font-semibold text-[var(--theme-warning)]">Phạm vi quyền · chưa có dữ liệu xác minh</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {[
+                    ['Edition / manifest', 'Chưa có bản ghi server'],
+                    ['Quyền đọc đã mua', 'Chưa có entitlement server'],
+                    ['Chương / tài nguyên được cấp', 'Chưa có scope server'],
+                    ['Trạng thái truy cập / lịch sử', 'Chưa có quyết định server'],
+                  ].map(([label, value]) => (
+                    <div key={label} className="rounded border border-[var(--theme-border-accent)]/10 bg-[var(--theme-bg-surface-raised)] p-2">
+                      <p className="text-[10px] font-semibold text-[var(--theme-warning)]">{label}</p>
+                      <p className="mt-0.5 text-[11px] font-medium text-[var(--theme-warning)]">{value}</p>
+                    </div>
+                  ))}
+                </div>
+                <p>
+                  Chủ thể/căn cứ · edition/manifest hash · chương/tài nguyên · lãnh thổ/thị trường ·
+                  ngôn ngữ/định dạng · quyền sử dụng · thời hạn · phiên bản policy.
+                </p>
+                <p>
+                  Trạng thái rights có thể gồm: nháp, đã gửi, cần bổ sung, hiệu lực đúng phạm vi, giới hạn,
+                  tranh chấp, hết hạn, bị thay thế hoặc bị thu hồi. Không có trạng thái nào trong danh sách
+                  này là kết quả thực của truyện đang xem.
+                </p>
+                <p className="text-[var(--theme-danger)]">
+                  Hết hạn quyền không tự xóa quyền đọc đã mua và không tự tạo refund. Chỉ quyết định pháp lý
+                  hoặc an toàn riêng từ máy chủ mới có thể hạn chế entitlement hiện hữu.
+                </p>
+                <p>
+                  SAFE_READ_ONLY_HOLD chỉ chặn mở khóa trả phí mới tối đa 72 giờ; quyền đã mua vẫn tiếp tục
+                  trừ khi có thẩm quyền pháp lý/an toàn riêng. LEGAL_ACCESS_SUSPENDED chỉ áp dụng đúng phạm vi
+                  tài nguyên và thị trường trong quyết định.
+                </p>
+              </ParchmentScrollBox>
               <div className="grid grid-cols-1 gap-3 text-[13px] sm:grid-cols-2">
                 <div>
-                  <p className="text-[#5e5446]">Trạng thái kiểm chứng</p>
-                  <p className="font-mono-web3 font-semibold text-[#8e1711]">LOCAL_UNVERIFIED</p>
+                  <p className="text-[var(--inkwash-5e5446,var(--theme-warning))]">{t('reader.verificationStatus')}</p>
+                  <p className="font-mono-web3 font-semibold text-[var(--inkwash-8e1711,var(--theme-danger))]">LOCAL_UNVERIFIED</p>
                 </div>
                 <div>
-                  <p className="text-[#5e5446]">Ví tác giả khai báo · chưa xác minh</p>
-                  <p className="font-mono-web3 font-semibold text-[#1e1b18]">{story.authorWallet}</p>
+                  <p className="text-[var(--inkwash-5e5446,var(--theme-warning))]">{t('reader.declaredWallet')}</p>
+                  <p className="font-mono-web3 font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">{story.authorWallet}</p>
                 </div>
                 <div>
-                  <p className="text-[#5e5446]">Origin khai báo</p>
-                  <p className="font-semibold text-[#1e1b18]">
+                  <p className="text-[var(--inkwash-5e5446,var(--theme-warning))]">{t('reader.originDeclared')}</p>
+                  <p className="font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                     {story.originType === 'web2' ? 'Nguồn Web2' : 'Tự sáng tác'}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[#5e5446]">Revenue split reference</p>
-                  <p className="font-mono-web3 font-semibold text-[#1e1b18]">
+                  <p className="text-[var(--inkwash-5e5446,var(--theme-warning))]">{t('reader.revenueSplit')}</p>
+                  <p className="font-mono-web3 font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                     70 / 20 / 4 / 1.5 / 0.5 / 3 / 1%
                   </p>
                 </div>
               </div>
-              <p className="border-t border-[#2a241e]/15 pt-3 text-[12px] leading-relaxed text-[#5e5446]">
-                Valid Read chưa được tính trong bản demo. R2 yêu cầu Novel đạt ít nhất 80% unique
-                readable units; Comic cần ít nhất 80% unique panels và đạt T_min. Mở chương không
-                tự tạo một lượt đọc hợp lệ.
+              <p className="border-t border-[var(--inkwash-2a241e,var(--theme-border))]/15 pt-3 text-[12px] leading-relaxed text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
+                Valid Read chưa được xác minh trong bản demo. Điều kiện hợp lệ phải theo policy hiện hành
+                do máy chủ áp dụng; chỉ mở chương không tự tạo một lượt đọc được ghi nhận.
               </p>
             </ParchmentScrollBox>
           )}
@@ -1155,15 +1220,15 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
           subtitle={`Ví demo · ${story.authorWallet}`}
           onClose={() => setShowAuthorSheet(false)}
           maxWidthClass="max-w-lg"
-          headerRight={<SealStampBadge text="Tác giả" size="md" />}
+          headerRight={<SealStampBadge text={t('common.author')} size="md" />}
         >
           <div className="space-y-4">
             <ParchmentScrollBox className="p-4">
-              <p className="text-[13.5px] leading-relaxed text-[#2c2620]">
+              <p className="text-[13.5px] leading-relaxed text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
                 {story.authorBio ||
                   `Tác giả sáng tác độc quyền trong sandbox InkBay. Phong cách viết đậm chất thủy mặc, chú trọng chiều sâu thế giới quan và mô phỏng chia sẻ doanh thu.`}
               </p>
-              <div className="mt-3 flex gap-5 border-t border-[#2a241e]/15 pt-3 text-[12.5px]">
+              <div className="mt-3 flex gap-5 border-t border-[var(--inkwash-2a241e,var(--theme-border))]/15 pt-3 text-[12.5px]">
                 <span>
                   Tác phẩm:{' '}
                   <strong className="font-mono-web3">{authorStories.length}</strong>
@@ -1171,14 +1236,14 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                 <span>
                   Tổng đọc:{' '}
                   <strong className="font-mono-web3">
-                    {authorStories.reduce((a, b) => a + b.reads, 0).toLocaleString('en-US')}
+                    {formatNumber(authorStories.reduce((a, b) => a + b.reads, 0))}
                   </strong>
                 </span>
               </div>
             </ParchmentScrollBox>
 
             <div>
-              <h3 className="font-serif-literary mb-2 text-[16px] font-bold text-[#1e1b18]">
+              <h3 className="font-serif-literary mb-2 text-[16px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Tác phẩm cùng tác giả
               </h3>
               <div className="space-y-2">
@@ -1200,14 +1265,14 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                       />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="font-serif-literary truncate text-[15px] font-semibold text-[#1e1b18]">
+                      <p className="font-serif-literary truncate text-[15px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                         {s.title}
                       </p>
-                      <p className="text-[12px] text-[#5e5446]">
+                      <p className="text-[12px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                         {s.genre} · {s.chapters.length} chương
                       </p>
                     </div>
-                    <MessageSquare className="h-4 w-4 shrink-0 text-[#8e1711]" />
+                    <MessageSquare className="h-4 w-4 shrink-0 text-[var(--inkwash-8e1711,var(--theme-danger))]" />
                   </ParchmentScrollBox>
                 ))}
               </div>

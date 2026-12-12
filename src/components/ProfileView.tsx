@@ -1,17 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { LogOut, Search } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import {
   AppSettings,
   CertRecord,
-  CertTrack,
+  ContentLanguageCode,
   ModerationLane,
   TabKey,
   TranslationJob,
-  TranslationLanguage,
   ViolationReport,
 } from '../types';
 import { WHITEPAPER_SECTIONS, WORLD_LANGUAGES } from '../data/ecosystemData';
 import { UI_LANGUAGE_CATALOG } from '../data/uiLanguageCatalog';
+import { useI18n } from '../i18n';
+import { APP_THEMES, type AppTheme } from '../theme';
 import {
   DarkInkCard,
   GoldenBrushButton,
@@ -53,13 +54,12 @@ interface ProfileViewProps {
   translationJobs: TranslationJob[];
   reports: ViolationReport[];
   settings: AppSettings;
+  theme: AppTheme;
+  onUpdateTheme: (theme: AppTheme) => void;
   onConnectPi: () => void;
   onDisconnectPi: () => void;
   onUpdateProfile: (bio: string) => void;
   onGoToTab: (tab: TabKey) => void;
-  onClaimTranslationJob: (jobId: string) => void;
-  onSubmitTranslationJob: (jobId: string, translatedText: string, aiAssisted: boolean) => void;
-  onCompleteExam: (track: CertTrack, score: number, passed: boolean, language?: string) => void;
   onCreateReport: (
     storyTitle: string,
     targetType: ViolationReport['targetType'],
@@ -84,19 +84,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   translationJobs,
   reports,
   settings,
+  theme,
   onConnectPi,
   onDisconnectPi,
   onUpdateProfile,
-  onClaimTranslationJob,
-  onSubmitTranslationJob,
-  onCompleteExam,
   onCreateReport,
   onRedeemInvite,
   onUpdateSettings,
+  onUpdateTheme,
   onResetLocalData,
   initialSubScreen,
   onConsumeSubScreenHint,
 }) => {
+  const { t } = useI18n();
   const [subScreen, setSubScreen] = useState<ProfileSubScreen>(initialSubScreen || 'main');
 
   useEffect(() => {
@@ -113,40 +113,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [editBioInput, setEditBioInput] = useState(authorBio);
   const [showUiLangSheet, setShowUiLangSheet] = useState(false);
   const [showWorldLangSheet, setShowWorldLangSheet] = useState(false);
-  const [uiLangQuery, setUiLangQuery] = useState('');
-  const [pendingAiLanguage, setPendingAiLanguage] = useState<string | null>(null);
 
   const certifiedCount = certs.filter((c) => c.certified).length;
   const modCert = certs.find((c) => c.track === 'moderator');
-  const pinnedLanguageCodes = ['en', 'vi', 'zh', 'ja', 'ko', 'es', 'fr', 'de', 'pt', 'ru', 'id', 'th'];
   const currentUiLangMeta =
-    UI_LANGUAGE_CATALOG.find((language) => language.code === settings.uiLanguage) ||
-    UI_LANGUAGE_CATALOG.find(
-      (language) =>
-        language.native === settings.uiLanguage ||
-        language.vietnamese === settings.uiLanguage ||
-        language.english === settings.uiLanguage
-    ) ||
-    UI_LANGUAGE_CATALOG.find((language) => language.code === 'vi')!;
-  const pinnedLanguages = pinnedLanguageCodes
-    .map((code) => UI_LANGUAGE_CATALOG.find((language) => language.code === code))
-    .filter((language) => language !== undefined);
-  const otherLanguages = UI_LANGUAGE_CATALOG.filter(
-    (language) => !pinnedLanguageCodes.includes(language.code)
-  );
-  const filteredOtherLanguages = otherLanguages.filter((language) =>
-    [language.code, language.english, language.native, language.vietnamese]
-      .join(' ')
-      .toLocaleLowerCase()
-      .includes(uiLangQuery.trim().toLocaleLowerCase())
-  );
+    UI_LANGUAGE_CATALOG.find((language) => language.code === settings.appLanguage) ||
+    UI_LANGUAGE_CATALOG.find((language) => language.code === 'en')!;
+  const pinnedLanguages = UI_LANGUAGE_CATALOG;
 
   if (subScreen === 'translator') {
     return (
       <TranslatorPortalView
         jobs={translationJobs}
-        onClaimJob={onClaimTranslationJob}
-        onSubmitJob={onSubmitTranslationJob}
         onBack={() => setSubScreen('main')}
       />
     );
@@ -156,7 +134,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     return (
       <AssessmentAndCertsView
         certs={certs}
-        onCompleteExam={onCompleteExam}
         onBack={() => setSubScreen('main')}
       />
     );
@@ -191,19 +168,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     return (
       <div className="relative z-10 mx-auto w-full max-w-4xl space-y-5 px-4 pt-2 pb-28 sm:px-8">
         <ScreenHeader
-          title="Sách trắng INKBAY"
+          title={t('profile.whitepaper')}
           subtitle="Bản xem thử cơ chế R2; dữ liệu local, không phải giao dịch hoặc quyền lợi thực."
           onBack={() => setSubScreen('main')}
-          backLabel="Quay lại Hồ sơ"
+          backLabel={t('profile.backToProfile')}
         />
 
         <div className="space-y-3.5">
           {WHITEPAPER_SECTIONS.map((sec) => (
             <ParchmentScrollBox key={sec.id} className="space-y-2 p-4 sm:p-5">
-              <h2 className="font-serif-literary text-[17px] font-bold text-[#8e1711]">
+              <h2 className="font-serif-literary text-[17px] font-bold text-[var(--inkwash-8e1711,var(--theme-danger))]">
                 {sec.title}
               </h2>
-              <p className="font-serif-literary text-[14.5px] leading-relaxed text-[#2c2620]">
+              <p className="font-serif-literary text-[14.5px] leading-relaxed text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
                 {sec.body}
               </p>
             </ParchmentScrollBox>
@@ -218,32 +195,37 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     return (
       <div className="relative z-10 mx-auto w-full max-w-4xl space-y-5 px-4 pt-2 pb-28 sm:px-8">
         <ScreenHeader
-          title="Cài đặt trình đọc & Hệ thống"
-          subtitle="Ngôn ngữ ứng dụng · trình đọc NOVEL/COMIC · thông báo"
+          title={t('profile.readerSettings')}
+          subtitle={`${t('language.app')} · ${t('language.reading')} · ${t('profile.notifications')}`}
           onBack={() => setSubScreen('main')}
-          backLabel="Quay lại Hồ sơ"
+          backLabel={t('profile.backToProfile')}
         />
 
-        <ParchmentScrollBox className="divide-y divide-[#2a241e]/15 p-4 sm:p-5">
+        <ParchmentScrollBox className="divide-y divide-[var(--inkwash-2a241e,var(--theme-border))]/15 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5">
             <div>
-              <p className="font-serif-literary text-[15.5px] font-semibold text-[#1e1b18]">
-                Ngôn ngữ đọc ưu tiên (World Languages)
+              <p className="font-serif-literary text-[15.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+                {t('language.reading')}
               </p>
-              <p className="text-[12.5px] text-[#5e5446]">
-                {settings.preferredReadingLanguages.join(' · ')}
+              <p className="text-[12.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
+                {settings.preferredReadingLanguages
+                  .map((code) => WORLD_LANGUAGES.find((language) => language.code === code)?.native)
+                  .filter((name): name is string => Boolean(name))
+                  .join(' · ')}
               </p>
             </div>
-            <SumiBrushButton onClick={() => setShowWorldLangSheet(true)}>Chọn ngôn ngữ</SumiBrushButton>
+            <SumiBrushButton onClick={() => setShowWorldLangSheet(true)}>
+              {t('common.chooseLanguage')}
+            </SumiBrushButton>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
             <div>
-              <p className="font-serif-literary text-[15.5px] font-semibold text-[#1e1b18]">
-                Cảnh báo bản dịch AI chưa nghiệm thu
+              <p className="font-serif-literary text-[15.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+                {t('profile.aiWarning')}
               </p>
-              <p className="text-[12.5px] text-[#5e5446]">
-                Hiển thị cảnh báo khi đọc chương sử dụng bản dịch máy hỗ trợ.
+              <p className="text-[12.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
+                {t('profile.aiWarningDetail')}
               </p>
             </div>
             <InkBrushButton
@@ -252,17 +234,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 onUpdateSettings({ showAiTranslationWarning: !settings.showAiTranslationWarning })
               }
             >
-              {settings.showAiTranslationWarning ? 'Đang bật' : 'Đang tắt'}
+              {settings.showAiTranslationWarning ? t('profile.on') : t('profile.off')}
             </InkBrushButton>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5">
             <div>
-              <p className="font-serif-literary text-[15.5px] font-semibold text-[#1e1b18]">
-                Chế độ trình đọc COMIC mặc định
+              <p className="font-serif-literary text-[15.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+                {t('profile.comicModeDefault')}
               </p>
-              <p className="text-[12.5px] text-[#5e5446]">
-                {settings.comicMode === 'vertical' ? 'Cuộn dọc liên tục' : 'Từng khung tranh'}
+              <p className="text-[12.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
+                {settings.comicMode === 'vertical' ? t('profile.vertical') : t('profile.panelByPanel')}
               </p>
             </div>
             <div className="flex gap-2">
@@ -270,13 +252,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 active={settings.comicMode === 'vertical'}
                 onClick={() => onUpdateSettings({ comicMode: 'vertical' })}
               >
-                Cuộn dọc
+                {t('profile.vertical')}
               </InkBrushButton>
               <InkBrushButton
                 active={settings.comicMode === 'paged'}
                 onClick={() => onUpdateSettings({ comicMode: 'paged' })}
               >
-                Từng khung
+                {t('profile.panelByPanel')}
               </InkBrushButton>
             </div>
           </div>
@@ -284,35 +266,33 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
         <SoftCreamCard className="flex flex-wrap items-center justify-between gap-3 p-4">
           <div>
-            <p className="font-serif-literary text-[15px] font-semibold text-[#8e1711]">
-              Đặt lại dữ liệu thử nghiệm
+            <p className="font-serif-literary text-[15px] font-semibold text-[var(--inkwash-8e1711,var(--theme-danger))]">
+              {t('profile.resetDemoData')}
             </p>
-            <p className="text-[12.5px] text-[#4e463c]">
-              Khôi phục kho truyện, số dư và cài đặt về trạng thái mặc định ban đầu.
+            <p className="text-[12.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+              {t('profile.resetDemoDetail')}
             </p>
           </div>
-          <SumiBrushButton onClick={onResetLocalData}>Khôi phục mặc định</SumiBrushButton>
+          <SumiBrushButton onClick={onResetLocalData}>{t('profile.restoreDefaults')}</SumiBrushButton>
         </SoftCreamCard>
 
         {showWorldLangSheet && (
           <ParchmentModalShell
-            title="Ngôn ngữ Đọc Thế Giới"
-            subtitle="WorldLanguagePickerSheet"
+            title={t('language.reading')}
+            subtitle={t('language.readingDescription')}
             onClose={() => setShowWorldLangSheet(false)}
             maxWidthClass="max-w-md"
           >
             <div className="space-y-2">
               {WORLD_LANGUAGES.map((lang) => {
-                const selected = settings.preferredReadingLanguages.includes(
-                  lang.name as TranslationLanguage
-                );
+                const selected = settings.preferredReadingLanguages.includes(lang.code);
                 return (
                   <ParchmentScrollBox
                     key={lang.code}
                     onClick={() => {
                       const next = selected
-                        ? settings.preferredReadingLanguages.filter((l) => l !== lang.name)
-                        : [...settings.preferredReadingLanguages, lang.name as TranslationLanguage];
+                        ? settings.preferredReadingLanguages.filter((l) => l !== lang.code)
+                        : [...settings.preferredReadingLanguages, lang.code];
                       if (next.length > 0) {
                         onUpdateSettings({ preferredReadingLanguages: next });
                       }
@@ -320,12 +300,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     className="flex items-center justify-between p-3"
                   >
                     <div>
-                      <p className="font-serif-literary text-[14.5px] font-semibold text-[#1e1b18]">
-                        {lang.name}
+                      <p className="font-serif-literary text-[14.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+                        {lang.english}
                       </p>
-                      <p className="text-[11.5px] text-[#5e5446]">{lang.native}</p>
+                      <p className="text-[11.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">{lang.native}</p>
                     </div>
-                    {selected && <SealStampBadge text="Đã chọn" />}
+                    {selected && <SealStampBadge text={t('common.selected')} />}
                   </ParchmentScrollBox>
                 );
               })}
@@ -344,66 +324,65 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* 1. Top Dark Charcoal Hero Card (Matches Screenshot 3) */}
       <DarkInkCard className="space-y-4">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#4a506d] font-serif-literary text-[20px] font-semibold text-[#f5ebd6]">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--inkwash-4a506d,var(--theme-bg-surface-muted))] font-serif-literary text-[20px] font-semibold text-[var(--inkwash-f5ebd6,var(--theme-text-on-strong))]">
             {username ? username.charAt(0).toUpperCase() : ''}
           </div>
           <div className="min-w-0 flex-1 space-y-1.5">
             {username ? (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-serif-literary text-[17px] font-semibold text-[#f5ebd6]">
+                <span className="font-serif-literary text-[17px] font-semibold text-[var(--inkwash-f5ebd6,var(--theme-text-on-strong))]">
                   @{username}
                 </span>
-                <span className="text-[12px] text-[#cbb692]">· Pi SDK · backend chưa xác minh</span>
                 <button
                   type="button"
                   onClick={onDisconnectPi}
-                  className="inline-flex items-center gap-1 rounded border border-[#8e8475] px-2.5 py-1 text-[12px] text-[#f5ebd6] hover:bg-white/10 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded border border-[var(--inkwash-8e8475,var(--theme-border))] px-2.5 py-1 text-[12px] text-[var(--inkwash-f5ebd6,var(--theme-text-on-strong))] hover:bg-white/10 cursor-pointer"
                 >
                   <LogOut className="h-3 w-3" />
-                  <span>Đăng xuất</span>
+                  <span>{t('profile.signOut')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setSubScreen('simulation')}
-                  className="inline-flex items-center rounded border border-[#8e8475] px-2.5 py-1 text-[12px] text-[#f5ebd6] hover:bg-white/10 cursor-pointer"
+                  className="inline-flex items-center rounded border border-[var(--inkwash-8e8475,var(--theme-border))] px-2.5 py-1 text-[12px] text-[var(--inkwash-f5ebd6,var(--theme-text-on-strong))] hover:bg-white/10 cursor-pointer"
                 >
-                  Phòng mô phỏng
+                  {t('profile.simulationRoom')}
                 </button>
               </div>
             ) : (
               <button
                 type="button"
                 onClick={() => void onConnectPi()}
-                className="inline-flex min-h-[38px] items-center rounded border border-[#8e8475] px-4 py-1.5 text-[14px] font-medium text-[#f5ebd6] transition-colors hover:bg-white/10 cursor-pointer"
+                className="inline-flex min-h-[38px] items-center rounded border border-[var(--inkwash-8e8475,var(--theme-border))] px-4 py-1.5 text-[14px] font-medium text-[var(--inkwash-f5ebd6,var(--theme-text-on-strong))] transition-colors hover:bg-white/10 cursor-pointer"
               >
-                Đăng nhập bằng Pi
+                {t('auth.loginPi')}
               </button>
             )}
-            <p className="text-[13px] text-[#c7bca9]">{authorBio}</p>
+            <p className="text-[13px] text-[var(--inkwash-c7bca9,var(--theme-text-secondary))]">{authorBio}</p>
           </div>
         </div>
 
         {/* 3-Column Metrics Strip */}
-        <div className="grid grid-cols-3 divide-x divide-white/15 rounded-lg border border-white/10 bg-[#231f19]/60 py-2.5 text-center">
+        <div className="grid grid-cols-3 divide-x divide-white/15 rounded-lg border border-white/10 bg-[var(--inkwash-231f19,var(--theme-bg-surface-strong))]/60 py-2.5 text-center">
           <div className="px-1">
-            <p className="font-mono-web3 text-[16px] font-semibold text-[#f5ebd6]">
+            <p className="font-mono-web3 text-[16px] font-semibold text-[var(--inkwash-f5ebd6,var(--theme-text-on-strong))]">
               {followedAuthorsCount}
             </p>
-            <p className="mt-0.5 text-[10px] tracking-[0.04em] text-[#b4a895]">
-              TÁC GIẢ ĐANG THEO DÕI
+            <p className="mt-0.5 text-[10px] tracking-[0.04em] text-[var(--inkwash-b4a895,var(--theme-text-secondary))]">
+              {t('profile.followingAuthors')}
             </p>
           </div>
           <div className="px-1">
-            <p className="font-mono-web3 text-[16px] font-semibold text-[#f5ebd6]">
+            <p className="font-mono-web3 text-[16px] font-semibold text-[var(--inkwash-f5ebd6,var(--theme-text-on-strong))]">
               {readingCount}
             </p>
-            <p className="mt-0.5 text-[10px] tracking-[0.04em] text-[#b4a895]">ĐANG ĐỌC</p>
+            <p className="mt-0.5 text-[10px] tracking-[0.04em] text-[var(--inkwash-b4a895,var(--theme-warning))]">{t('profile.reading')}</p>
           </div>
           <div className="px-1">
-            <p className="font-mono-web3 text-[16px] font-semibold text-[#f5ebd6]">
+            <p className="font-mono-web3 text-[16px] font-semibold text-[var(--inkwash-f5ebd6,var(--theme-text-on-strong))]">
               {streakDays}
             </p>
-            <p className="mt-0.5 text-[10px] tracking-[0.04em] text-[#b4a895]">CHUỖI ĐỌC</p>
+            <p className="mt-0.5 text-[10px] tracking-[0.04em] text-[var(--inkwash-b4a895,var(--theme-warning))]">{t('profile.readingStreak')}</p>
           </div>
         </div>
 
@@ -414,25 +393,24 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             setEditBioInput(authorBio);
             setShowEditProfileModal(true);
           }}
-          className="flex min-h-[40px] w-full items-center justify-center rounded border border-[#8e8475]/80 px-4 py-2 text-[13.5px] font-medium text-[#f5ebd6] transition-colors hover:bg-white/10 cursor-pointer"
+          className="flex min-h-[40px] w-full items-center justify-center rounded border border-[var(--inkwash-8e8475,var(--theme-border))]/80 px-4 py-2 text-[13.5px] font-medium text-[var(--inkwash-f5ebd6,var(--theme-text-on-strong))] transition-colors hover:bg-white/10 cursor-pointer"
         >
-          Chỉnh sửa hồ sơ
+          {t('profile.edit')}
         </button>
       </DarkInkCard>
 
       {/* 2. Mã mời Card (Matches Screenshot 3) */}
       <ParchmentScrollBox className="space-y-3 p-4 sm:p-5">
-        <div className="border-b border-[#2a241e]/15 pb-2">
-          <h2 className="font-serif-literary text-[16px] font-medium text-[#1e1b18]">Mã mời</h2>
+        <div className="border-b border-[var(--inkwash-2a241e,var(--theme-border))]/15 pb-2">
+          <h2 className="font-serif-literary text-[16px] font-medium text-[var(--inkwash-1e1b18,var(--theme-warning))]">{t('profile.inviteTitle')}</h2>
         </div>
 
-        <p className="text-[13px] leading-relaxed text-[#2c2620]">
-          Nhập mã mời của người đã giới thiệu bạn. Mỗi tài khoản chỉ liên kết một mã duy nhất và
-          không thể tự mời chính mình.
+        <p className="text-[13px] leading-relaxed text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
+          {t('profile.inviteDescription')}
         </p>
 
         {inviteFeedback && (
-          <p className="text-[12.5px] font-semibold text-[#8e1711]">{inviteFeedback}</p>
+          <p className="text-[12.5px] font-semibold text-[var(--inkwash-8e1711,var(--theme-danger))]">{inviteFeedback}</p>
         )}
 
         <form
@@ -441,10 +419,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             if (!inviteCodeInput.trim()) return;
             const ok = onRedeemInvite(inviteCodeInput.trim());
             if (ok) {
-              setInviteFeedback('Đã lưu mã mời trong bản demo local; chưa ghi nhận referral hoặc INK thực.');
+              setInviteFeedback(t('profile.inviteSuccess'));
               setInviteCodeInput('');
             } else {
-              setInviteFeedback('Mã mời không hợp lệ hoặc tài khoản đã liên kết mã trước đó.');
+              setInviteFeedback(t('profile.inviteError'));
             }
           }}
           className="space-y-2.5"
@@ -453,43 +431,44 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             type="text"
             value={inviteCodeInput}
             onChange={(e) => setInviteCodeInput(e.target.value)}
-            placeholder="Ví dụ: Kx7Qm2"
-            aria-label="Mã mời"
-            className="w-full rounded-full border border-[#cbb793] bg-[#f7f0e2] px-4 py-2.5 text-[14px] text-[#1e1b18] placeholder-[#6d6253] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+            placeholder={t('profile.invitePlaceholder')}
+            aria-label={t('profile.inviteTitle')}
+            className="w-full rounded-full border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] px-4 py-2.5 text-[14px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))] placeholder-[var(--inkwash-6d6253,var(--theme-text-muted))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
           />
           <VermilionSealButton type="submit" className="w-full">
-            Áp dụng
+            {t('common.apply')}
           </VermilionSealButton>
         </form>
 
-        <p className="text-[11.5px] leading-relaxed text-[#5e5446]">
-          Referral là bucket 1% trong split 10.000 bps của direct paid unlock đủ điều kiện, không
-          trừ thêm từ platform fee. Earning window: 12 tháng lịch UTC; mỗi khoản có hold 30 ngày.
-          Đây là mô phỏng local.
+        <p className="text-[11.5px] leading-relaxed text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
+          {t('profile.referralInfo')}
         </p>
       </ParchmentScrollBox>
 
       {/* 3. Chứng chỉ của tôi (Matches Screenshot 4) */}
       <section className="space-y-2">
-        <h2 className="font-serif-literary text-[20px] font-medium text-[#1c1916]">
-          Chứng chỉ của tôi
+        <h2 className="font-serif-literary text-[20px] font-medium text-[var(--inkwash-1c1916,var(--theme-text-primary))]">
+          {t('profile.certificates')}
         </h2>
         <DarkInkCard className="space-y-3">
           <div>
-            <p className="text-[11px] font-medium tracking-[0.07em] text-[#cbb692]">
-              CHỨNG CHỈ HIỆU LỰC
+            <p className="text-[11px] font-medium tracking-[0.07em] text-[var(--inkwash-cbb692,var(--theme-text-secondary))]">
+              {t('profile.activeCertificates')}
             </p>
-            <p className="font-mono-web3 mt-1.5 text-[28px] font-semibold text-[#f5ebd6]">
+            <p className="font-mono-web3 mt-1.5 text-[28px] font-semibold text-[var(--inkwash-f5ebd6,var(--theme-text-on-strong))]">
               {certifiedCount}
             </p>
-            <p className="mt-0.5 text-[13px] text-[#b4a895]">
+            <p className="mt-0.5 text-[13px] text-[var(--inkwash-b4a895,var(--theme-text-secondary))]">
               {certifiedCount === 0
-                ? 'Chưa có chứng chỉ nào hiệu lực'
-                : `Đã cấp ${certifiedCount}/${certs.length} ấn chứng chỉ InkBay`}
+                ? t('profile.noActiveCertificates')
+                : t('profile.issuedCertificates', {
+                    count: certifiedCount,
+                    total: certs.length,
+                  })}
             </p>
           </div>
           <GoldenBrushButton onClick={() => setSubScreen('certificates')}>
-            Xem chi tiết
+            {t('profile.viewDetails')}
           </GoldenBrushButton>
         </DarkInkCard>
       </section>
@@ -497,21 +476,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* 4. Giới thiệu về nền tảng (Matches Screenshot 4) */}
       <section className="space-y-2">
         <div>
-          <h2 className="font-serif-literary text-[20px] font-medium text-[#1c1916]">
-            Giới thiệu về nền tảng
+          <h2 className="font-serif-literary text-[20px] font-medium text-[var(--inkwash-1c1916,var(--theme-text-primary))]">
+            {t('profile.platformIntro')}
           </h2>
-          <p className="text-[13px] text-[#5e5446]">
-            Sách trắng đầy đủ về kinh tế, cọc, kiểm duyệt và stake
+          <p className="text-[13px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
+            {t('profile.whitepaperSummary')}
           </p>
         </div>
 
         <ParchmentScrollBox className="space-y-3 p-4">
-          <p className="text-[13.5px] leading-relaxed text-[#2c2620]">
-            Giao diện mô phỏng để xem các luồng R2. Chưa kết nối dịch vụ có thẩm quyền; số dư, chứng
-            chỉ và trạng thái không phải dữ liệu vận hành.
+          <p className="text-[13.5px] leading-relaxed text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
+            {t('profile.demoDisclaimer')}
           </p>
           <VermilionSealButton onClick={() => setSubScreen('whitepaper')} className="w-full">
-            Sách trắng INKBAY
+            {t('profile.whitepaper')}
           </VermilionSealButton>
         </ParchmentScrollBox>
       </section>
@@ -519,66 +497,105 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* 5. Cài đặt (Matches Screenshot 4) */}
       <section className="space-y-2.5">
         <div>
-          <h2 className="font-serif-literary text-[20px] font-medium text-[#1c1916]">Cài đặt</h2>
-          <p className="text-[13px] text-[#5e5446]">
-            Ngôn ngữ ứng dụng · trình đọc NOVEL/COMIC · thông báo
+          <h2 className="font-serif-literary text-[20px] font-medium text-[var(--inkwash-1c1916,var(--theme-warning))]">{t('profile.settings')}</h2>
+          <p className="text-[13px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
+            {t('language.app')} · {t('profile.readerSettings')} · {t('profile.notifications')}
           </p>
         </div>
 
         <ParchmentScrollBox className="space-y-3 p-4">
           <div>
-            <h3 className="font-serif-literary text-[15.5px] font-medium text-[#1e1b18]">
-              Ngôn ngữ ứng dụng
+            <h3 className="font-serif-literary text-[15.5px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+              {t('language.app')}
             </h3>
-            <p className="mt-0.5 text-[12.5px] text-[#4e463c]">
-              Chọn ngôn ngữ ưu tiên. Nội dung giao diện hiện vẫn hiển thị bằng tiếng Việt.
+            <p className="mt-0.5 text-[12.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+              {t('language.appDescription')}
             </p>
           </div>
 
           <ParchmentScrollBox className="ink-choice-frame flex items-center justify-between gap-3 p-3">
             <div className="flex items-center gap-3">
-              <span className="ink-choice-square-field font-mono-web3 flex h-8 w-8 items-center justify-center rounded bg-[#f7efde] text-[11px] font-bold text-[#1e1b18]">
+              <span className="ink-choice-square-field font-mono-web3 flex h-8 w-8 items-center justify-center rounded bg-[var(--inkwash-f7efde,var(--theme-bg-surface-raised))] text-[11px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 {currentUiLangMeta.code.toUpperCase()}
               </span>
               <div>
-                <p className="font-serif-literary text-[14.5px] font-semibold text-[#1e1b18]">
-                  {currentUiLangMeta.vietnamese}
+                <p className="font-serif-literary text-[14.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+                  {currentUiLangMeta.native}
                 </p>
-                <p className="text-[11.5px] text-[#5e5446]">
+                <p className="text-[11.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                   {currentUiLangMeta.native} · {currentUiLangMeta.code.toUpperCase()}
                 </p>
               </div>
             </div>
-            <span className="ink-choice-field inline-flex items-center rounded-full bg-[#efe6d2] px-2.5 py-1 text-[11.5px] font-semibold text-[#65543a]">
-              Ưu tiên
+            <span className="ink-choice-field inline-flex items-center rounded-full bg-[var(--inkwash-efe6d2,var(--theme-bg-surface-raised))] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--inkwash-65543a,var(--theme-warning))]">
+              {t('language.current')}
             </span>
           </ParchmentScrollBox>
 
           <VermilionSealButton onClick={() => setShowUiLangSheet(true)} className="w-full">
-            Chọn ngôn ngữ
+            {t('common.chooseLanguage')}
           </VermilionSealButton>
+        </ParchmentScrollBox>
+
+        <ParchmentScrollBox className="space-y-3 p-4">
+          <div>
+            <h3 className="font-serif-literary text-[15.5px] font-medium text-[var(--theme-text-primary)]">
+              Giao diện
+            </h3>
+            <p className="mt-0.5 text-[12.5px] text-[var(--theme-text-secondary)]">
+              Chọn cách hiển thị toàn ứng dụng. Lựa chọn được lưu trên thiết bị này.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {APP_THEMES.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                data-theme-preview={option.id}
+                aria-pressed={theme === option.id}
+                onClick={() => onUpdateTheme(option.id)}
+                className="theme-preview-card theme-option-card flex min-h-[78px] items-center gap-3 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-bg-surface)] p-3 text-left text-[var(--theme-text-primary)] shadow-[var(--theme-shadow)] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--theme-focus)]"
+              >
+                <span className="flex shrink-0 gap-1" aria-hidden="true">
+                  <span className="theme-preview-dot h-5 w-5 rounded-full border border-[var(--theme-border)]" />
+                  <span className="theme-preview-dot h-5 w-5 rounded-full border border-[var(--theme-border)]" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{option.name}</span>
+                  <span className="theme-option-description mt-0.5 block text-[11px] text-[var(--theme-text-muted)]">
+                    {option.description}
+                  </span>
+                </span>
+                {theme === option.id && (
+                  <span className="shrink-0 rounded-full bg-[var(--theme-accent)] px-2 py-1 text-[10px] font-semibold text-[var(--theme-accent-foreground)]">
+                    {t('common.selected')}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
         </ParchmentScrollBox>
 
         {/* Card: Cài đặt đọc truyện (Matches Screenshot) */}
         <ParchmentScrollBox className="space-y-4 p-4 sm:p-5">
-          <h3 className="font-serif-literary text-[16px] font-medium text-[#1e1b18]">
-            Cài đặt đọc truyện
+          <h3 className="font-serif-literary text-[16px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+            {t('profile.readerSettings')}
           </h3>
 
           {/* TRUYỆN CHỮ · NOVEL */}
           <div className="space-y-3">
-            <p className="text-[11px] font-semibold tracking-[0.07em] text-[#7c5c22] uppercase">
-              TRUYỆN CHỮ · NOVEL
+            <p className="text-[11px] font-semibold tracking-[0.07em] text-[var(--inkwash-7c5c22,var(--theme-warning))] uppercase">
+              {t('profile.novelFormat')}
             </p>
 
             <div className="space-y-1.5">
-              <p className="text-[12.5px] font-medium text-[#5e5446]">Nền đọc mặc định</p>
+              <p className="text-[12.5px] font-medium text-[var(--inkwash-5e5446,var(--theme-warning))]">{t('profile.defaultBackground')}</p>
               <div className="flex flex-wrap gap-2">
                 {(
                   [
-                    { key: 'light', label: 'Sáng' },
-                    { key: 'sepia', label: 'Sepia' },
-                    { key: 'dark', label: 'Tối' },
+                    { key: 'light', label: t('profile.lightTheme') },
+                    { key: 'sepia', label: t('profile.sepiaTheme') },
+                    { key: 'dark', label: t('profile.darkTheme') },
                   ] as const
                 ).map((item, idx) => (
                   <InkBrushButton
@@ -595,28 +612,28 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
 
             <div className="flex items-center justify-between pt-1">
-              <span className="text-[13.5px] font-medium text-[#1e1b18]">Cỡ chữ</span>
+              <span className="text-[13.5px] font-medium text-[var(--inkwash-1e1b18,var(--theme-warning))]">{t('profile.fontSize')}</span>
               <div className="flex items-center gap-4">
                 <button
                   type="button"
-                  aria-label="Giảm cỡ chữ"
+                  aria-label={t('profile.decreaseFont')}
                   onClick={() =>
                     onUpdateSettings({ novelFontSize: Math.max(14, settings.novelFontSize - 1) })
                   }
-                  className="px-1.5 py-0.5 text-[14px] font-medium text-[#1e1b18] transition-opacity hover:opacity-70 cursor-pointer"
+                  className="px-1.5 py-0.5 text-[14px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))] transition-opacity hover:opacity-70 cursor-pointer"
                 >
                   A−
                 </button>
-                <span className="font-mono-web3 min-w-[44px] text-center text-[13px] text-[#5e5446]">
+                <span className="font-mono-web3 min-w-[44px] text-center text-[13px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                   {settings.novelFontSize} px
                 </span>
                 <button
                   type="button"
-                  aria-label="Tăng cỡ chữ"
+                  aria-label={t('profile.increaseFont')}
                   onClick={() =>
                     onUpdateSettings({ novelFontSize: Math.min(26, settings.novelFontSize + 1) })
                   }
-                  className="px-1.5 py-0.5 text-[14px] font-medium text-[#1e1b18] transition-opacity hover:opacity-70 cursor-pointer"
+                  className="px-1.5 py-0.5 text-[14px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))] transition-opacity hover:opacity-70 cursor-pointer"
                 >
                   A+
                 </button>
@@ -624,13 +641,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-[12.5px] font-medium text-[#5e5446]">Giãn dòng</p>
+              <p className="text-[12.5px] font-medium text-[var(--inkwash-5e5446,var(--theme-warning))]">{t('profile.lineSpacing')}</p>
               <div className="flex flex-wrap gap-2">
                 {(
                   [
-                    { key: 'normal', label: 'Thường' },
-                    { key: 'wide', label: 'Rộng' },
-                    { key: 'extra_wide', label: 'Rất rộng' },
+                    { key: 'normal', label: t('profile.normalSpacing') },
+                    { key: 'wide', label: t('profile.wideSpacing') },
+                    { key: 'extra_wide', label: t('profile.extraWideSpacing') },
                   ] as const
                 ).map((item, idx) => (
                   <InkBrushButton
@@ -647,16 +664,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
           </div>
 
-          <div className="border-t border-[#8b7348]/35" />
+          <div className="border-t border-[var(--inkwash-8b7348,var(--theme-border-accent))]/35" />
 
           {/* TRUYỆN TRANH · COMIC */}
           <div className="space-y-3">
-            <p className="text-[11px] font-semibold tracking-[0.07em] text-[#7c5c22] uppercase">
-              TRUYỆN TRANH · COMIC
+            <p className="text-[11px] font-semibold tracking-[0.07em] text-[var(--inkwash-7c5c22,var(--theme-warning))] uppercase">
+              {t('profile.comicFormat')}
             </p>
 
             <div className="space-y-1.5">
-              <p className="text-[12.5px] font-medium text-[#5e5446]">Chế độ đọc</p>
+              <p className="text-[12.5px] font-medium text-[var(--inkwash-5e5446,var(--theme-warning))]">{t('profile.readingMode')}</p>
               <div className="flex flex-wrap gap-2">
                 <InkBrushButton
                   variant="lang"
@@ -664,7 +681,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   active={settings.comicMode === 'vertical'}
                   onClick={() => onUpdateSettings({ comicMode: 'vertical' })}
                 >
-                  Cuộn dọc
+                  {t('profile.vertical')}
                 </InkBrushButton>
                 <InkBrushButton
                   variant="lang"
@@ -672,20 +689,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   active={settings.comicMode === 'paged'}
                   onClick={() => onUpdateSettings({ comicMode: 'paged' })}
                 >
-                  Lật trang
+                  {t('profile.flipPages')}
                 </InkBrushButton>
               </div>
             </div>
 
             <div className="flex items-center justify-between gap-3 pt-1">
-              <span className="text-[13.5px] font-semibold text-[#1e1b18]">
-                Ghi chú chống sao chép &amp; watermark
+              <span className="text-[13.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+                {t('profile.watermark')}
               </span>
               <button
                 type="button"
                 role="switch"
                 aria-checked={settings.comicAntiCopyWatermark}
-                aria-label="Ghi chú chống sao chép và watermark"
+                aria-label={t('profile.watermark')}
                 onClick={() =>
                   onUpdateSettings({
                     comicAntiCopyWatermark: !settings.comicAntiCopyWatermark,
@@ -693,15 +710,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 }
                 className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border p-0.5 transition-colors cursor-pointer ${
                   settings.comicAntiCopyWatermark
-                    ? 'border-[#c8b695] bg-[#f5eee1]'
-                    : 'border-[#a18c67] bg-[#d4c09b]'
+                    ? 'border-[var(--inkwash-c8b695,var(--theme-border))] bg-[var(--inkwash-f5eee1,var(--theme-bg-surface-raised))]'
+                    : 'border-[var(--inkwash-a18c67,var(--theme-border-accent))] bg-[var(--inkwash-d4c09b,var(--theme-bg-surface-raised))]'
                 }`}
               >
                 <span
                   className={`h-4.5 w-4.5 rounded-full transition-transform ${
                     settings.comicAntiCopyWatermark
-                      ? 'translate-x-5 bg-[#1f1c18]'
-                      : 'translate-x-0 bg-[#4e463c]'
+                      ? 'translate-x-5 bg-[var(--inkwash-1f1c18,var(--theme-bg-surface-strong))]'
+                      : 'translate-x-0 bg-[var(--inkwash-4e463c,var(--theme-bg-surface-muted))]'
                   }`}
                 />
               </button>
@@ -711,28 +728,28 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
         {/* Card: Thông báo (Matches Screenshot) */}
         <ParchmentScrollBox className="space-y-3 p-4 sm:p-5">
-          <h3 className="font-serif-literary text-[16px] font-medium text-[#1e1b18]">Thông báo</h3>
+          <h3 className="font-serif-literary text-[16px] font-medium text-[var(--inkwash-1e1b18,var(--theme-warning))]">{t('profile.notifications')}</h3>
           <div className="flex items-center justify-between gap-3">
-            <span className="text-[13.5px] font-semibold text-[#1e1b18]">Bật thông báo</span>
+            <span className="text-[13.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-warning))]">{t('profile.notificationsToggle')}</span>
             <button
               type="button"
               role="switch"
               aria-checked={settings.notificationsEnabled}
-              aria-label="Bật thông báo"
+              aria-label={t('profile.notificationsToggle')}
               onClick={() =>
                 onUpdateSettings({ notificationsEnabled: !settings.notificationsEnabled })
               }
               className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border p-0.5 transition-colors cursor-pointer ${
                 settings.notificationsEnabled
-                  ? 'border-[#c8b695] bg-[#f5eee1]'
-                  : 'border-[#a18c67] bg-[#d4c09b]'
+                  ? 'border-[var(--inkwash-c8b695,var(--theme-border))] bg-[var(--inkwash-f5eee1,var(--theme-bg-surface-raised))]'
+                  : 'border-[var(--inkwash-a18c67,var(--theme-border-accent))] bg-[var(--inkwash-d4c09b,var(--theme-bg-surface-raised))]'
               }`}
             >
               <span
                 className={`h-4.5 w-4.5 rounded-full transition-transform ${
                   settings.notificationsEnabled
-                    ? 'translate-x-5 bg-[#1f1c18]'
-                    : 'translate-x-0 bg-[#4e463c]'
+                    ? 'translate-x-5 bg-[var(--inkwash-1f1c18,var(--theme-bg-surface-strong))]'
+                    : 'translate-x-0 bg-[var(--inkwash-4e463c,var(--theme-bg-surface-muted))]'
                 }`}
               />
             </button>
@@ -743,160 +760,73 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* Modal: Chỉnh sửa hồ sơ */}
       {showEditProfileModal && (
         <ParchmentModalShell
-          title="Chỉnh sửa hồ sơ"
-          subtitle="Cập nhật tên hiển thị và giới thiệu tác giả"
+          title={t('profile.editModalTitle')}
+          subtitle={t('profile.editModalSubtitle')}
           onClose={() => setShowEditProfileModal(false)}
           maxWidthClass="max-w-md"
         >
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              onUpdateProfile(editBioInput.trim() || 'Tác giả trên InkBay.');
+              onUpdateProfile(editBioInput.trim() || t('profile.defaultBio'));
               setShowEditProfileModal(false);
             }}
             className="space-y-4"
           >
             <div>
-              <label className="mb-1 block text-[13px] font-semibold text-[#1e1b18]">
-                Giới thiệu ngắn
+              <label className="mb-1 block text-[13px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+                {t('profile.shortBio')}
               </label>
               <textarea
                 rows={3}
                 value={editBioInput}
                 onChange={(e) => setEditBioInput(e.target.value)}
-                className="w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2 text-[13.5px]"
+                className="w-full rounded border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] px-3 py-2 text-[13.5px]"
               />
             </div>
             <div className="flex justify-end gap-2">
-              <SumiBrushButton onClick={() => setShowEditProfileModal(false)}>Hủy</SumiBrushButton>
-              <VermilionSealButton type="submit">Lưu hồ sơ</VermilionSealButton>
+              <SumiBrushButton onClick={() => setShowEditProfileModal(false)}>{t('common.cancel')}</SumiBrushButton>
+              <VermilionSealButton type="submit">{t('profile.saveProfile')}</VermilionSealButton>
             </div>
           </form>
         </ParchmentModalShell>
       )}
 
-      {/* Modal: UiLanguageSheet */}
+      {/* Modal: application language */}
       {showUiLangSheet && (
         <ParchmentModalShell
-          title="Chọn ngôn ngữ ứng dụng"
-          subtitle="Chọn ngôn ngữ ưu tiên · Giao diện hiện vẫn hiển thị bằng tiếng Việt"
+          title={t('language.app')}
+          subtitle={t('language.appDescription')}
           onClose={() => setShowUiLangSheet(false)}
           maxWidthClass="max-w-2xl"
         >
-          <div className="space-y-5">
-            <section className="space-y-2.5">
-              <div>
-                <h3 className="font-serif-literary text-[16px] font-bold text-[#1e1b18]">
-                  Ngôn ngữ phổ biến
-                </h3>
-                <p className="text-[12px] text-[#5e5446]">12 ngôn ngữ được ghim</p>
-              </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {pinnedLanguages.map((language) => (
-                  <ParchmentScrollBox
-                    key={language.code}
-                    onClick={() => {
-                      onUpdateSettings({ uiLanguage: language.code });
-                      setShowUiLangSheet(false);
-                    }}
-                    className={`ink-choice-frame flex min-h-[76px] items-center justify-between gap-2 p-3 ${
-                      currentUiLangMeta.code === language.code ? 'border-[#8e1711] bg-[#a41d17]/5' : ''
-                    }`}
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate font-serif-literary text-[14px] font-bold text-[#1e1b18]">
-                        {language.vietnamese}
-                      </span>
-                      <span className="block truncate text-[11px] text-[#5e5446]">
-                        {language.native} · {language.code.toUpperCase()}
-                      </span>
-                    </span>
-                    {currentUiLangMeta.code === language.code && (
-                      <SealStampBadge text="Đang chọn" />
-                    )}
-                  </ParchmentScrollBox>
-                ))}
-              </div>
-            </section>
-
-            <section className="space-y-2.5">
-              <div className="flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <h3 className="font-serif-literary text-[16px] font-bold text-[#1e1b18]">
-                    Tất cả ngôn ngữ
-                  </h3>
-                  <p className="text-[12px] text-[#5e5446]">
-                    {otherLanguages.length} ngôn ngữ · tìm theo mã ISO, tên tiếng Anh hoặc tên bản địa
-                  </p>
-                </div>
-                <span className="rounded-full border border-[#a58b60]/50 bg-[#eee3cb] px-2.5 py-1 text-[10px] font-bold tracking-wide text-[#72571e]">
-                  BẢN DỊCH AI
-                </span>
-              </div>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6d6253]" />
-                <input
-                  value={uiLangQuery}
-                  onChange={(event) => setUiLangQuery(event.target.value)}
-                  placeholder="Tìm ngôn ngữ..."
-                  aria-label="Tìm theo mã ISO, tên tiếng Anh hoặc tên bản địa"
-                  className="w-full rounded-full border border-[#cbb793] bg-[#fbf7ee] py-2 pl-9 pr-3 text-[13px] outline-none focus:ring-2 focus:ring-[#a41d17]/40"
-                />
-              </div>
-              <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
-                {filteredOtherLanguages.length ? (
-                  filteredOtherLanguages.map((language) => (
-                    <ParchmentScrollBox
-                      key={language.code}
-                      onClick={() => setPendingAiLanguage(language.code)}
-                      className="ink-choice-frame flex items-center justify-between gap-3 p-3"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate font-serif-literary text-[14px] font-bold text-[#1e1b18]">
-                          {language.vietnamese}
-                        </span>
-                        <span className="block truncate text-[11px] text-[#5e5446]">
-                          {language.english} · {language.native} · {language.code.toUpperCase()}
-                        </span>
-                      </span>
-                      <span className="shrink-0 rounded bg-[#eee3cb] px-2 py-1 text-[10px] font-semibold text-[#72571e]">
-                        AI
-                      </span>
-                    </ParchmentScrollBox>
-                  ))
-                ) : (
-                  <p className="p-3 text-[13px] text-[#5e5446]">Không tìm thấy ngôn ngữ phù hợp.</p>
-                )}
-              </div>
-            </section>
-          </div>
-        </ParchmentModalShell>
-      )}
-
-      {pendingAiLanguage && (
-        <ParchmentModalShell
-          title="Ngôn ngữ bản dịch AI"
-          subtitle="Xác nhận lựa chọn"
-          onClose={() => setPendingAiLanguage(null)}
-          maxWidthClass="max-w-md"
-        >
-          <div className="space-y-4">
-            <p className="text-[13.5px] leading-relaxed text-[#3a332b]">
-              Ngôn ngữ này được đánh dấu là bản dịch AI trong danh mục. Bản dựng hiện tại chưa
-              dịch các thành phần giao diện; lựa chọn sẽ chỉ được lưu làm tùy chọn ngôn ngữ.
-            </p>
-            <div className="flex justify-end gap-2">
-              <SumiBrushButton onClick={() => setPendingAiLanguage(null)}>Hủy</SumiBrushButton>
-              <VermilionSealButton
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {pinnedLanguages.map((language) => (
+              <ParchmentScrollBox
+                key={language.code}
                 onClick={() => {
-                  onUpdateSettings({ uiLanguage: pendingAiLanguage });
-                  setPendingAiLanguage(null);
+                  onUpdateSettings({ appLanguage: language.code });
                   setShowUiLangSheet(false);
                 }}
+                className={`ink-choice-frame flex min-h-[76px] items-center justify-between gap-2 p-3 ${
+                  currentUiLangMeta.code === language.code
+                    ? 'border-[var(--inkwash-8e1711,var(--theme-border-accent))] bg-[var(--inkwash-a41d17,var(--theme-bg-accent))]/5'
+                    : ''
+                }`}
               >
-                Xác nhận
-              </VermilionSealButton>
-            </div>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-serif-literary text-[14px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+                    {language.native}
+                  </span>
+                  <span className="block truncate text-[11px] text-[var(--inkwash-5e5446,var(--theme-text-secondary))]">
+                    {language.native} · {language.code.toUpperCase()}
+                  </span>
+                </span>
+                {currentUiLangMeta.code === language.code && (
+                  <SealStampBadge text={t('common.selected')} />
+                )}
+              </ParchmentScrollBox>
+            ))}
           </div>
         </ParchmentModalShell>
       )}

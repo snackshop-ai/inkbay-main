@@ -1,6 +1,7 @@
 import React from 'react';
 import { Trophy } from 'lucide-react';
 import { Story } from '../types';
+import { useI18n } from '../i18n';
 import {
   ParchmentModalShell,
   ParchmentScrollBox,
@@ -27,6 +28,7 @@ export const StakeLeaderboardModal: React.FC<StakeLeaderboardModalProps> = ({
   onQuickStake,
   onLoadSampleStories,
 }) => {
+  const { t, formatNumber } = useI18n();
   const ranked = [...stories].sort(
     (a, b) =>
       b.stakedInk + (userStakes[b.id] || 0) - (a.stakedInk + (userStakes[a.id] || 0))
@@ -34,19 +36,19 @@ export const StakeLeaderboardModal: React.FC<StakeLeaderboardModalProps> = ({
 
   return (
     <ParchmentModalShell
-      title="Bảng xếp hạng Top Stake"
-      subtitle={`Khả dụng: ${inkBalance.toLocaleString('en-US')} INK · Stake tăng ranking và giảm 15% giá chương`}
+      title={t('leaderboard.title')}
+      subtitle={`${t('leaderboard.available', { amount: formatNumber(inkBalance) })} · ${t('leaderboard.subtitle')}`}
       onClose={onClose}
-      headerRight={<Trophy className="h-5 w-5 text-[#9a7736]" />}
+      headerRight={<Trophy className="h-5 w-5 text-[var(--inkwash-9a7736,var(--theme-warning))]" />}
     >
       <div className="space-y-2.5">
         {ranked.length === 0 ? (
           <ParchmentScrollBox className="space-y-3 p-4">
-            <p className="text-[14px] text-[#231f1a]">
-              Chưa có truyện nào trên sổ cái để xếp hạng Stake.
+            <p className="text-[14px] text-[var(--inkwash-231f1a,var(--theme-text-primary))]">
+              {t('leaderboard.empty')}
             </p>
             <VermilionSealButton onClick={onLoadSampleStories}>
-              Tải 6 truyện mẫu
+              {t('leaderboard.loadSamples')}
             </VermilionSealButton>
           </ParchmentScrollBox>
         ) : (
@@ -66,7 +68,7 @@ export const StakeLeaderboardModal: React.FC<StakeLeaderboardModalProps> = ({
                   }}
                   className="flex min-w-0 flex-1 items-center gap-3 text-left cursor-pointer"
                 >
-                  <span className="font-mono-web3 w-7 shrink-0 text-[15px] font-bold text-[#8e1711]">
+                  <span className="font-mono-web3 w-7 shrink-0 text-[15px] font-bold text-[var(--inkwash-8e1711,var(--theme-danger))]">
                     #{idx + 1}
                   </span>
                   <div className="w-11 shrink-0">
@@ -78,19 +80,21 @@ export const StakeLeaderboardModal: React.FC<StakeLeaderboardModalProps> = ({
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-serif-literary truncate text-[15px] font-semibold text-[#1e1b18]">
+                    <p className="font-serif-literary truncate text-[15px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                       {story.title}
                     </p>
-                    <p className="text-[12px] text-[#4e463c]">
-                      {story.author} · Giảm 15% giá chương
-                      {myStake > 0 ? ` · Của bạn: ${myStake} INK` : ''}
+                    <p className="text-[12px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      {story.author} · {t('leaderboard.discount')}
+                      {myStake > 0
+                        ? ` · ${t('leaderboard.yours', { amount: formatNumber(myStake) })}`
+                        : ''}
                     </p>
                   </div>
                 </button>
 
                 <div className="flex shrink-0 flex-col items-end gap-1.5">
-                  <span className="font-mono-web3 text-[13px] font-semibold text-[#1e1b18]">
-                    {total.toLocaleString('en-US')} INK
+                  <span className="theme-stake-badge font-mono-web3 text-[13px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+                    {formatNumber(total)} INK
                   </span>
                   <VermilionSealButton
                     onClick={() => onQuickStake(story.id, 25)}

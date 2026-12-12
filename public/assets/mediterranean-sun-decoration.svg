@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200" fill="none">
+  <defs>
+    <pattern id="tiles" width="96" height="96" patternUnits="userSpaceOnUse">
+      <rect width="96" height="96" fill="#F1C9A8" opacity=".55"/>
+      <path d="M48 0L96 48L48 96L0 48Z" fill="#DCA47F" opacity=".42"/>
+      <path d="M48 18L78 48L48 78L18 48Z" fill="#F8D9BC" opacity=".62"/>
+      <path d="M48 0V96M0 48H96" stroke="#C99170" stroke-width="3" opacity=".24"/>
+    </pattern>
+    <linearGradient id="archWall" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#FFFDF7"/>
+      <stop offset="1" stop-color="#F1E9D8"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#AFC4C4"/>
+      <stop offset=".55" stop-color="#82AABD"/>
+      <stop offset="1" stop-color="#668FA4"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="1200" fill="#F9F4EC"/>
+  <rect x="1360" y="0" width="240" height="380" fill="url(#tiles)" opacity=".28"/>
+  <rect x="0" y="1030" width="280" height="170" fill="url(#tiles)" opacity=".28"/>
+
+  <!-- right Mediterranean balcony wall -->
+  <g opacity=".78">
+    <path d="M1318 0H1600V706H1318V0Z" fill="url(#archWall)" stroke="#DFCDAF" stroke-width="5"/>
+    <path d="M1382 130V58C1382 4 1518 4 1518 58V130" fill="#AFCBD1" stroke="#6E9CAA" stroke-width="12"/>
+    <path d="M1420 130V78C1420 50 1480 50 1480 78V130" fill="#F1E7D2" stroke="#8AB0B9" stroke-width="7"/>
+    <path d="M1382 130H1518M1382 130V158H1518V130" stroke="#C9A46B" stroke-width="8"/>
+    <path d="M1360 158H1540V174H1360Z" fill="#A8C0BD" stroke="#C9A46B" stroke-width="5"/>
+
+    <g stroke="#5F8795" stroke-width="7" stroke-linecap="round">
+      <path d="M1348 238V348"/>
+      <path d="M1378 238V348"/>
+      <path d="M1408 238V348"/>
+      <path d="M1438 238V348"/>
+      <path d="M1468 238V348"/>
+      <path d="M1498 238V348"/>
+      <path d="M1528 238V348"/>
+      <path d="M1558 238V348"/>
+      <path d="M1348 238H1560M1348 348H1560M1348 278H1560M1348 318H1560"/>
+    </g>
+  </g>
+
+  <!-- distant sea and coast -->
+  <g opacity=".38">
+    <path d="M1060 780C1180 742 1308 770 1420 730C1508 698 1560 708 1600 690V850H1060Z" fill="url(#sea)"/>
+    <path d="M1120 802C1250 770 1370 800 1482 758C1534 738 1570 738 1600 728" stroke="#F8F4E8" stroke-width="12" stroke-linecap="round"/>
+  </g>
+
+  <!-- olive branches -->
+  <g stroke="#7E8A65" stroke-width="9" stroke-linecap="round">
+    <path d="M1600 104C1490 152 1430 220 1384 312"/>
+    <path d="M1518 170C1450 154 1398 168 1348 208"/>
+    <path d="M1480 220C1544 238 1580 278 1600 326"/>
+  </g>
+  <g fill="#A5A878" opacity=".9">
+    <ellipse cx="1450" cy="156" rx="42" ry="18" transform="rotate(24 1450 156)"/>
+    <ellipse cx="1398" cy="168" rx="38" ry="16" transform="rotate(-18 1398 168)"/>
+    <ellipse cx="1350" cy="208" rx="40" ry="16" transform="rotate(24 1350 208)"/>
+    <ellipse cx="1544" cy="238" rx="38" ry="16" transform="rotate(-30 1544 238)"/>
+    <ellipse cx="1580" cy="278" rx="42" ry="17" transform="rotate(18 1580 278)"/>
+  </g>
+
+  <!-- left lower arch and tile scene -->
+  <g opacity=".66">
+    <path d="M0 1060V866C0 790 92 790 92 866V1060" fill="#DCE6E5" stroke="#6F9DA8" stroke-width="10"/>
+    <path d="M24 1060V884C24 846 68 846 68 884V1060" fill="#F4EAD6" stroke="#C9A46B" stroke-width="6"/>
+    <path d="M0 1060H96M0 1038H96" stroke="#C9A46B" stroke-width="7"/>
+  </g>
+
+  <!-- lower right olive sprig -->
+  <g stroke="#7E8A65" stroke-width="7" stroke-linecap="round">
+    <path d="M1600 1018C1514 1026 1446 1060 1390 1128"/>
+    <path d="M1514 1026C1468 1002 1434 1004 1398 1030"/>
+    <path d="M1468 1060C1522 1072 1560 1100 1592 1144"/>
+  </g>
+  <g fill="#A5A878" opacity=".82">
+    <ellipse cx="1450" cy="1012" rx="36" ry="14" transform="rotate(-22 1450 1012)"/>
+    <ellipse cx="1398" cy="1030" rx="34" ry="14" transform="rotate(28 1398 1030)"/>
+    <ellipse cx="1522" cy="1072" rx="36" ry="15" transform="rotate(18 1522 1072)"/>
+    <ellipse cx="1568" cy="1118" rx="34" ry="14" transform="rotate(-16 1568 1118)"/>
+  </g>
+
+  <!-- warm sunlight wash -->
+  <circle cx="1280" cy="500" r="260" fill="#FFF7DC" opacity=".14"/>
+  <circle cx="1280" cy="500" r="170" fill="#FFFDF2" opacity=".12"/>
+</svg>

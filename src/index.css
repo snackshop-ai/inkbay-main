@@ -1,16 +1,9 @@
 @import "tailwindcss";
+@import "./themes.css";
 
 @layer base {
   :root {
-    --app-font-family: 'Caveat Brush', cursive;
-    --paper-base: #f2e8d5;
-    --paper-light: #f7f0e2;
-    --paper-aged: #e5d2b0;
-    --ink-black: #1c1916;
-    --ink-soft: #4e463c;
-    --ink-muted: #6d6253;
-    --ink-vermilion: #a41d15;
-    --ink-gold: #9a7736;
+    --app-font-family: 'Be Vietnam Pro', sans-serif;
   }
 
   html,
@@ -25,9 +18,15 @@
 
   html,
   body {
-    background-color: #f6efe2;
-    color: #1c1916;
+    background-color: var(--inkwash-f6efe2,var(--theme-page));
+    color: var(--inkwash-1c1916,var(--theme-text-primary));
     overflow-x: hidden;
+    min-width: 0;
+    font-weight: 400;
+  }
+
+  html {
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -152,21 +151,16 @@ select[class*='border']:not([class*='border-0']) {
   }
 }
 
-.font-serif-literary {
-  font-family: var(--app-font-family);
-}
-
-.font-ui {
-  font-family: var(--app-font-family);
-}
-
 .font-mono-web3 {
-  font-family: var(--app-font-family);
   font-variant-numeric: tabular-nums;
 }
 
 /* Warm rice-paper parchment canvas harmonized with the thủy mặc painting */
 .parchment-canvas {
+  background: var(--inkwash-f6efe2,var(--theme-canvas));
+}
+
+:root[data-theme='ink-wash'] .parchment-canvas {
   background-color: #f6efe2;
   background-image:
     radial-gradient(ellipse at 16% 14%, rgba(255, 253, 247, 0.72) 0%, transparent 48%),
@@ -175,8 +169,39 @@ select[class*='border']:not([class*='border-0']) {
     linear-gradient(180deg, #f8f2e6 0%, #f4ead7 58%, #eee0c6 100%);
 }
 
+:root[data-theme='mediterranean-sun'] .parchment-canvas {
+  background:
+    radial-gradient(ellipse at 78% 10%, rgba(255, 255, 250, 0.78) 0%, transparent 30%),
+    linear-gradient(145deg, #f9f4ec 0%, #f6efdf 58%, #f2e8d8 100%);
+}
+
+:root[data-theme='bamboo-ink'] .parchment-canvas {
+  background:
+    radial-gradient(ellipse at 82% 12%, rgba(255, 253, 247, 0.82) 0%, transparent 34%),
+    radial-gradient(ellipse at 78% 72%, rgba(63, 98, 77, 0.07) 0%, transparent 36%),
+    linear-gradient(145deg, #f4f0e6 0%, #eee8da 58%, #e8e1d1 100%);
+}
+
+:root[data-theme='autumn-peach'] .parchment-canvas {
+  background:
+    radial-gradient(ellipse at 92% 11%, rgba(200, 75, 49, 0.06) 0%, transparent 18%),
+    radial-gradient(ellipse at 78% 78%, rgba(212, 155, 116, 0.12) 0%, transparent 26%),
+    radial-gradient(ellipse at 12% 72%, rgba(255, 255, 255, 0.5) 0%, transparent 24%),
+    linear-gradient(145deg, #f7eae1 0%, #edddd0 58%, #e6d2c4 100%);
+}
+
 /* Aged scroll parchment fill matching search bar & section banners */
 .aged-scroll-fill {
+  background: linear-gradient(
+    90deg,
+    var(--theme-gradient-start) 0%,
+    var(--theme-gradient-middle) 50%,
+    var(--inkwash-cfb07e,var(--theme-gradient-end)) 100%
+  );
+  box-shadow: var(--inkwash-efe0c2,var(--theme-shadow));
+}
+
+:root[data-theme='ink-wash'] .aged-scroll-fill {
   background:
     radial-gradient(ellipse at 50% 45%, rgba(248, 237, 214, 0.85) 0%, rgba(232, 208, 168, 0.6) 68%, rgba(205, 174, 126, 0.78) 100%),
     linear-gradient(
@@ -195,6 +220,12 @@ select[class*='border']:not([class*='border-0']) {
 
 /* Weathered mottled parchment genre chip matching reference */
 .genre-chip-fill {
+  background: var(--theme-bg-surface-muted);
+  border: 1px solid var(--theme-border);
+  box-shadow: var(--theme-shadow);
+}
+
+:root[data-theme='ink-wash'] .genre-chip-fill {
   background:
     radial-gradient(ellipse at 25% 30%, rgba(250, 243, 228, 0.9) 0%, transparent 65%),
     linear-gradient(
@@ -216,6 +247,21 @@ select[class*='border']:not([class*='border-0']) {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+:where(h1, h2, h3, h4, h5, h6):not(.font-bold) {
+  font-weight: 600;
+}
+
+.uppercase {
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+button[aria-pressed='true'],
+button[aria-current='page'],
+.theme-active-filter {
+  font-weight: 600;
 }
 
 @media (prefers-reduced-motion: reduce) {

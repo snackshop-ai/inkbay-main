@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { ChevronDown, Search, X } from 'lucide-react';
-import { Story, StoryFormat, TranslationLanguage } from '../types';
+import { ContentLanguageCode, Story, StoryFormat } from '../types';
+import { WORLD_LANGUAGES } from '../data/ecosystemData';
+import { useI18n } from '../i18n';
 import {
   DryBrushScrollBorder,
   InkBrushButton,
@@ -35,8 +37,9 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [subTab, setSubTab] = useState<'saved' | 'reading' | 'staked' | 'mine'>('saved');
   const [formatFilter, setFormatFilter] = useState<'all' | StoryFormat>('all');
-  const [langFilter, setLangFilter] = useState<'all' | TranslationLanguage>('all');
+  const [langFilter, setLangFilter] = useState<'all' | ContentLanguageCode>('all');
   const [sortBy, setSortBy] = useState<'recent' | 'title' | 'staked'>('recent');
+  const { language, t, formatNumber } = useI18n();
 
   const savedStories = stories.filter((s) => bookmarkedIds.includes(s.id));
   const readingStories = stories.filter((s) => readStoryIds.includes(s.id));
@@ -63,7 +66,13 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
   const filteredList = baseList
     .filter((s) => {
       if (formatFilter !== 'all' && s.format !== formatFilter) return false;
-      if (langFilter !== 'all' && !s.languages.includes(langFilter)) return false;
+      if (
+        langFilter !== 'all' &&
+        s.originalLanguage !== langFilter &&
+        !s.targetLanguages.includes(langFilter)
+      ) {
+        return false;
+      }
       if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase();
         if (!s.title.toLowerCase().includes(q) && !s.author.toLowerCase().includes(q)) {
@@ -73,16 +82,16 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
       return true;
     })
     .sort((a, b) => {
-      if (sortBy === 'title') return a.title.localeCompare(b.title);
+      if (sortBy === 'title') return new Intl.Collator(language).compare(a.title, b.title);
       if (sortBy === 'staked') return b.stakedInk - a.stakedInk;
       return 0;
     });
 
   const sectionLabel = {
-    saved: 'Đã lưu',
-    reading: 'Đang đọc',
-    staked: 'Đã Stake',
-    mine: 'Tác phẩm của tôi',
+    saved: t('bookshelf.saved'),
+    reading: t('bookshelf.reading'),
+    staked: t('bookshelf.staked'),
+    mine: t('bookshelf.mine'),
   }[subTab];
 
   const lastReadStory = readingStories[0] || null;
@@ -97,28 +106,28 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
   return (
     <div className="relative z-10 mx-auto w-full max-w-4xl space-y-3.5 px-4 pt-2 pb-28 sm:px-8">
       {/* Page Title */}
-      <h1 className="font-serif-literary text-[26px] font-bold tracking-tight text-[#1c1916]">
-        Tủ sách
+      <h1 className="font-serif-literary text-[26px] font-bold tracking-tight text-[var(--inkwash-1c1916,var(--theme-text-primary))]">
+        {t('bookshelf.title')}
       </h1>
 
       {/* Aged Dry-Brush Search Bar */}
       <div className="relative flex min-h-[44px] items-center rounded-full px-4">
         <DryBrushScrollBorder mode="search" />
-        <Search className="relative z-10 mr-2.5 h-4.5 w-4.5 shrink-0 text-[#2b251f]" aria-hidden="true" />
+        <Search className="relative z-10 mr-2.5 h-4.5 w-4.5 shrink-0 text-[var(--inkwash-2b251f,var(--theme-text-primary))]" aria-hidden="true" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Tìm tên truyện hoặc tác giả..."
-          aria-label="Tìm tên truyện hoặc tác giả"
-          className="font-serif-literary relative z-10 w-full bg-transparent py-2 text-[14.5px] text-[#1c1916] placeholder-[#4e463c] focus:outline-none"
+          placeholder={t('discover.searchPlaceholder')}
+          aria-label={t('discover.searchPlaceholder')}
+          className="font-serif-literary relative z-10 w-full bg-transparent py-2 text-[14.5px] text-[var(--inkwash-1c1916,var(--theme-text-primary))] placeholder-[var(--inkwash-4e463c,var(--theme-text-primary))] focus:outline-none"
         />
         {searchQuery && (
           <button
             type="button"
             onClick={() => setSearchQuery('')}
-            aria-label="Xóa tìm kiếm"
-            className="relative z-10 ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#3f382f] hover:bg-[#1e1b18]/10 cursor-pointer"
+            aria-label={t('common.clear')}
+            className="relative z-10 ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--inkwash-3f382f,var(--theme-text-primary))] hover:bg-[var(--inkwash-1e1b18,var(--theme-bg-surface-strong))]/10 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -126,24 +135,26 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
       </div>
 
       {/* 3-Column KPI Summary Card */}
-      <SoftCreamCard className="grid grid-cols-3 divide-x divide-[#cbb793]/70 py-3 text-center">
+      <SoftCreamCard className="grid grid-cols-3 divide-x divide-[var(--inkwash-cbb793,var(--theme-border))]/70 py-3 text-center">
         <div className="px-2">
-          <p className="font-mono-web3 text-[16px] font-semibold text-[#1e1b18]">
-            {savedStories.length}
+          <p className="font-mono-web3 text-[16px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+            {formatNumber(savedStories.length)}
           </p>
-          <p className="mt-0.5 text-[12px] text-[#4e463c]">truyện trong tủ</p>
+          <p className="mt-0.5 text-[12px] text-[var(--inkwash-4e463c,var(--theme-warning))]">
+            {t('bookshelf.savedCount', { count: formatNumber(savedStories.length) })}
+          </p>
         </div>
         <div className="px-2">
-          <p className="font-mono-web3 text-[16px] font-semibold text-[#a41d17]">
-            {unlockedInkTotal.toLocaleString('en-US')} INK
+          <p className="font-mono-web3 text-[16px] font-semibold text-[var(--inkwash-a41d17,var(--theme-danger))]">
+            {formatNumber(unlockedInkTotal)} INK
           </p>
-          <p className="mt-0.5 text-[12px] text-[#4e463c]">đã mở khóa</p>
+          <p className="mt-0.5 text-[12px] text-[var(--inkwash-4e463c,var(--theme-warning))]">{t('bookshelf.unlocked')}</p>
         </div>
         <div className="px-2">
-          <p className="font-mono-web3 text-[16px] font-semibold text-[#1b704a]">
-            {totalUserStaked.toLocaleString('en-US')} INK
+          <p className="font-mono-web3 text-[16px] font-semibold text-[var(--inkwash-1b704a,var(--theme-success))]">
+            {formatNumber(totalUserStaked)} INK
           </p>
-          <p className="mt-0.5 text-[12px] text-[#4e463c]">bạn đang stake</p>
+          <p className="mt-0.5 text-[12px] text-[var(--inkwash-4e463c,var(--theme-warning))]">{t('bookshelf.youStaked')}</p>
         </div>
       </SoftCreamCard>
 
@@ -151,35 +162,38 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
       <SoftCreamCard className="space-y-2.5 p-4">
         {lastReadStory ? (
           <>
-            <h2 className="font-serif-literary text-[17px] font-semibold text-[#1e1b18]">
-              Tiếp tục đọc: {lastReadStory.title}
+            <h2 className="font-serif-literary text-[17px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+              {t('bookshelf.continueTitle', { title: lastReadStory.title })}
             </h2>
-            <p className="text-[13px] text-[#4e463c]">
-              {lastReadStory.author} · {lastReadStory.chapters.length} chương sẵn sàng mở đọc ngay.
+            <p className="text-[13px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+              {lastReadStory.author} ·{' '}
+              {t('bookshelf.chapterReady', {
+                count: formatNumber(lastReadStory.chapters.length),
+              })}
             </p>
             <div>
               <VermilionSealButton
                 onClick={() => onSelectStory(lastReadStory)}
                 className="!min-h-[36px] !px-5 !py-1.5 !text-[13px]"
               >
-                Đọc tiếp
+                {t('bookshelf.continue')}
               </VermilionSealButton>
             </div>
           </>
         ) : (
           <>
-            <h2 className="font-serif-literary text-[17px] font-semibold text-[#1e1b18]">
-              Sẵn sàng cho chương đầu tiên?
+            <h2 className="font-serif-literary text-[17px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+              {t('bookshelf.readyTitle')}
             </h2>
-            <p className="text-[13px] text-[#4e463c]">
-              Tiến độ đọc gần nhất sẽ xuất hiện ở đây, kèm lối tắt tới chương tiếp theo.
+            <p className="text-[13px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+              {t('bookshelf.progress')}
             </p>
             <div>
               <VermilionSealButton
                 onClick={onGoExplore}
                 className="!min-h-[36px] !px-5 !py-1.5 !text-[13px]"
               >
-                Khám phá truyện
+                {t('bookshelf.explore')}
               </VermilionSealButton>
             </div>
           </>
@@ -189,10 +203,10 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
       {/* Segmented Track Tabs */}
       <SegmentedInkTrack
         tabs={[
-          { key: 'saved', label: `Đã lưu · ${savedStories.length}` },
-          { key: 'reading', label: `Đang đọc · ${readingStories.length}` },
-          { key: 'staked', label: `Đã Stake · ${stakedStories.length}` },
-          { key: 'mine', label: `Tác phẩm của tôi · ${myWorks.length}` },
+          { key: 'saved', label: `${t('bookshelf.saved')} · ${formatNumber(savedStories.length)}` },
+          { key: 'reading', label: `${t('bookshelf.reading')} · ${formatNumber(readingStories.length)}` },
+          { key: 'staked', label: `${t('bookshelf.staked')} · ${formatNumber(stakedStories.length)}` },
+          { key: 'mine', label: `${t('bookshelf.mine')} · ${formatNumber(myWorks.length)}` },
         ]}
         activeKey={subTab}
         onChange={(k) => setSubTab(k as typeof subTab)}
@@ -200,8 +214,8 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
 
       {/* BỘ LỌC ĐỊNH DẠNG */}
       <section className="space-y-2 pt-0.5">
-        <p className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811]">
-          BỘ LỌC ĐỊNH DẠNG
+        <p className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-9c1811,var(--theme-danger))]">
+          {t('bookshelf.formatFilter')}
         </p>
         <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
           <InkBrushButton
@@ -209,7 +223,7 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
             onClick={() => setFormatFilter('all')}
             className="w-full"
           >
-            Tất cả
+            {t('common.all')}
           </InkBrushButton>
           <InkBrushButton
             active={formatFilter === 'truyen_chu'}
@@ -217,7 +231,7 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
             shapeSeed={0}
             className="w-full"
           >
-            Truyện chữ
+            {t('content.novel')}
           </InkBrushButton>
           <InkBrushButton
             active={formatFilter === 'truyen_tranh'}
@@ -225,7 +239,7 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
             shapeSeed={1}
             className="w-full"
           >
-            Truyện tranh
+            {t('content.comic')}
           </InkBrushButton>
         </div>
 
@@ -234,64 +248,62 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
           <div className="relative">
             <select
               value={langFilter}
-              onChange={(e) => setLangFilter(e.target.value as 'all' | TranslationLanguage)}
-              aria-label="Lọc theo ngôn ngữ"
-              className="ink-choice-field w-full appearance-none rounded-full border border-[#cbb793] bg-[#f7efde]/95 py-2 pr-8 pl-3.5 text-[13px] font-medium text-[#1e1b18] focus:outline-none focus:ring-2 focus:ring-[#a41d17] cursor-pointer"
+              onChange={(e) => setLangFilter(e.target.value as 'all' | ContentLanguageCode)}
+              aria-label={t('bookshelf.filterLanguage')}
+              className="ink-choice-field w-full appearance-none rounded-full border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-f7efde,var(--theme-bg-surface-raised))]/95 py-2 pr-8 pl-3.5 text-[13px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))] cursor-pointer"
             >
-              <option value="all">Tất cả ngôn ngữ</option>
-              <option value="Tiếng Việt">Tiếng Việt</option>
-              <option value="English">English</option>
-              <option value="中文">中文</option>
-              <option value="한국어">한국어</option>
-              <option value="日本語">日本語</option>
+              <option value="all">{t('content.allLanguages')}</option>
+              {WORLD_LANGUAGES.map((languageOption) => (
+                <option key={languageOption.code} value={languageOption.code}>
+                  {languageOption.native}
+                </option>
+              ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[#4e463c]" />
+            <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[var(--inkwash-4e463c,var(--theme-text-primary))]" />
           </div>
 
           <div className="relative">
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-              aria-label="Sắp xếp"
-              className="ink-choice-field w-full appearance-none rounded-full border border-[#cbb793] bg-[#f7efde]/95 py-2 pr-8 pl-3.5 text-[13px] font-medium text-[#1e1b18] focus:outline-none focus:ring-2 focus:ring-[#a41d17] cursor-pointer"
+              aria-label={t('common.sort')}
+              className="ink-choice-field w-full appearance-none rounded-full border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-f7efde,var(--theme-bg-surface-raised))]/95 py-2 pr-8 pl-3.5 text-[13px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))] cursor-pointer"
             >
-              <option value="recent">Đọc gần đây</option>
-              <option value="title">Tên A → Z</option>
-              <option value="staked">Stake nhiều nhất</option>
+              <option value="recent">{t('common.recentRead')}</option>
+              <option value="title">{t('common.titleAZ')}</option>
+              <option value="staked">{t('common.mostStaked')}</option>
             </select>
-            <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[#4e463c]" />
+            <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[var(--inkwash-4e463c,var(--theme-text-primary))]" />
           </div>
         </div>
       </section>
 
       {/* Active Tab List */}
       <section className="space-y-2.5 pt-1">
-        <h2 className="font-serif-literary text-[20px] font-semibold text-[#1c1916]">
+        <h2 className="font-serif-literary text-[20px] font-semibold text-[var(--inkwash-1c1916,var(--theme-text-primary))]">
           {sectionLabel}
         </h2>
 
         {filteredList.length === 0 ? (
           <SoftCreamCard className="space-y-2.5 p-4">
-            <h3 className="font-serif-literary text-[17px] font-semibold text-[#1e1b18]">
+            <h3 className="font-serif-literary text-[17px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
               {subTab === 'saved'
-                ? 'Chưa lưu truyện nào'
+                ? t('bookshelf.noSaved')
                 : subTab === 'reading'
-                ? 'Chưa có lịch sử đọc'
-                : subTab === 'staked'
-                ? 'Chưa stake bộ truyện nào'
-                : 'Chưa có tác phẩm nào'}
+                  ? t('bookshelf.noReading')
+                  : subTab === 'staked'
+                    ? t('bookshelf.noStaked')
+                    : t('bookshelf.noWorks')}
             </h3>
-            <p className="text-[13px] text-[#4e463c]">
-              {subTab === 'saved'
-                ? 'Nhấn “Lưu truyện” ở trang truyện để giữ vào Tủ sách.'
-                : 'Hãy chọn truyện ở mục Khám phá hoặc xóa bộ lọc để xem toàn bộ.'}
+            <p className="text-[13px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+              {subTab === 'saved' ? t('bookshelf.saveTip') : t('bookshelf.emptyTip')}
             </p>
             <div>
               <VermilionSealButton
                 onClick={handleClearFilters}
                 className="!min-h-[36px] !px-5 !py-1.5 !text-[13px]"
               >
-                Xóa bộ lọc
+                {t('common.clearFilters')}
               </VermilionSealButton>
             </div>
           </SoftCreamCard>
@@ -315,15 +327,15 @@ export const BookshelfView: React.FC<BookshelfViewProps> = ({
                 <div className="min-w-0 flex-1">
                   <h3
                     title={story.title}
-                    className="font-serif-literary line-clamp-2 text-[12px] leading-tight font-semibold text-[#1e1b18] md:truncate md:text-[16px]"
+                    className="font-serif-literary line-clamp-2 text-[12px] leading-tight font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))] md:truncate md:text-[16px]"
                   >
                     {story.title}
                   </h3>
-                  <p className="mt-0.5 truncate text-[10px] text-[#4e463c] md:text-[12.5px]">
-                    {story.author} · {story.chapters.length} chương
+                  <p className="mt-0.5 truncate text-[10px] text-[var(--inkwash-4e463c,var(--theme-text-primary))] md:text-[12.5px]">
+                    {story.author} · {formatNumber(story.chapters.length)}
                   </p>
-                  <p className="font-mono-web3 mt-1 truncate text-[10px] font-semibold text-[#8e1711] md:text-[12px]">
-                    {(story.stakedInk + (userStakes[story.id] || 0)).toLocaleString('en-US')} INK
+                  <p className="theme-stake-badge font-mono-web3 mt-1 truncate text-[10px] font-semibold text-[var(--inkwash-8e1711,var(--theme-danger))] md:text-[12px]">
+                    {formatNumber(story.stakedInk + (userStakes[story.id] || 0))} INK
                   </p>
                 </div>
               </ParchmentScrollBox>

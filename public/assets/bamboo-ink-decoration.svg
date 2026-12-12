@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200" fill="none">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#FCFAF4"/>
+      <stop offset=".72" stop-color="#F2ECDD"/>
+      <stop offset="1" stop-color="#DDD5C1"/>
+    </linearGradient>
+    <linearGradient id="mountain" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#9DAA99"/>
+      <stop offset=".55" stop-color="#7E9180"/>
+      <stop offset="1" stop-color="#607663"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="1200" fill="#F4F0E6"/>
+
+  <!-- upper bamboo thicket -->
+  <g stroke-linecap="round">
+    <g stroke="#55705A" stroke-width="18">
+      <path d="M1600 0C1518 166 1492 324 1510 514"/>
+      <path d="M1448 0C1394 150 1384 316 1408 472"/>
+      <path d="M1548 0C1590 112 1600 214 1588 336"/>
+    </g>
+    <g stroke="#879887" stroke-width="8" opacity=".72">
+      <path d="M1600 92H1518M1588 176H1498M1538 264H1448M1510 352H1408"/>
+      <path d="M1448 92H1378M1408 180H1328M1408 278H1348"/>
+    </g>
+  </g>
+
+  <g fill="#9DAA8F" opacity=".82">
+    <ellipse cx="1518" cy="132" rx="98" ry="24" transform="rotate(-28 1518 132)"/>
+    <ellipse cx="1478" cy="218" rx="92" ry="22" transform="rotate(32 1478 218)"/>
+    <ellipse cx="1418" cy="292" rx="88" ry="20" transform="rotate(-26 1418 292)"/>
+    <ellipse cx="1550" cy="330" rx="96" ry="22" transform="rotate(18 1550 330)"/>
+  </g>
+  <g fill="#BEC8B1" opacity=".7">
+    <ellipse cx="1568" cy="72" rx="72" ry="17" transform="rotate(-18 1568 72)"/>
+    <ellipse cx="1388" cy="112" rx="68" ry="16" transform="rotate(24 1388 112)"/>
+    <ellipse cx="1328" cy="194" rx="62" ry="15" transform="rotate(-24 1328 194)"/>
+  </g>
+
+  <!-- lower right mountains -->
+  <path d="M760 1038L906 816L1010 940L1140 680L1268 900L1378 772L1510 944L1600 846V1200H720Z" fill="url(#mountain)" opacity=".42"/>
+  <path d="M860 1100L1040 872L1128 1000L1260 804L1370 978L1488 884L1600 996V1200H820Z" fill="#AAB5A3" opacity=".38"/>
+  <path d="M1140 680L1098 820L1060 896M1378 772L1338 906L1294 960M1260 804L1232 940L1200 996" stroke="#ECE9DD" stroke-width="18" stroke-linecap="round" opacity=".66"/>
+
+  <!-- mist -->
+  <g fill="#FFFDF7" opacity=".64">
+    <path d="M790 992C960 938 1120 966 1280 1010C1430 1052 1524 1030 1600 994V1070C1488 1110 1388 1124 1248 1084C1084 1038 940 1024 790 1072Z"/>
+    <path d="M914 1120C1080 1072 1218 1094 1340 1134C1460 1172 1540 1152 1600 1124V1200H914Z" opacity=".78"/>
+  </g>
+
+  <!-- foreground bamboo and pine -->
+  <g stroke-linecap="round">
+    <g stroke="#4E6C58" stroke-width="14">
+      <path d="M1600 730C1548 812 1534 934 1558 1100"/>
+      <path d="M1520 770C1482 842 1474 936 1496 1062"/>
+      <path d="M1568 840C1488 820 1420 842 1368 906"/>
+    </g>
+  </g>
+  <g fill="#7E947D" opacity=".76">
+    <ellipse cx="1518" cy="812" rx="54" ry="16" transform="rotate(-34 1518 812)"/>
+    <ellipse cx="1478" cy="856" rx="52" ry="15" transform="rotate(28 1478 856)"/>
+    <ellipse cx="1428" cy="890" rx="48" ry="14" transform="rotate(-18 1428 890)"/>
+  </g>
+
+  <!-- ink-wash pine -->
+  <g stroke="#536A5B" stroke-width="8" stroke-linecap="round">
+    <path d="M1324 1144C1348 1068 1372 1010 1408 946"/>
+    <path d="M1384 1000C1348 986 1322 1000 1298 1028"/>
+    <path d="M1370 968C1410 962 1438 980 1462 1010"/>
+  </g>
+  <g fill="#6E8171" opacity=".62">
+    <ellipse cx="1324" cy="1028" rx="58" ry="18" transform="rotate(28 1324 1028)"/>
+    <ellipse cx="1410" cy="992" rx="62" ry="18" transform="rotate(-24 1410 992)"/>
+    <ellipse cx="1462" cy="1010" rx="52" ry="16" transform="rotate(12 1462 1010)"/>
+  </g>
+
+  <!-- left top feathered brush shadow -->
+  <g stroke="#7B8B78" stroke-width="7" stroke-linecap="round" opacity=".32">
+    <path d="M108 18C126 88 132 152 124 220"/>
+    <path d="M124 76C88 66 58 76 34 104"/>
+    <path d="M124 142C168 128 198 142 218 172"/>
+  </g>
+  <g fill="#9AAA91" opacity=".28">
+    <ellipse cx="34" cy="104" rx="52" ry="14" transform="rotate(20 34 104)"/>
+    <ellipse cx="218" cy="172" rx="48" ry="14" transform="rotate(-18 218 172)"/>
+  </g>
+
+  <!-- subtle paper grain -->
+  <rect width="1600" height="1200" fill="url(#paper)" opacity=".08"/>
+</svg>

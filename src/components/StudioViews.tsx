@@ -17,12 +17,13 @@ import {
   StoryComment,
   StoryFormat,
   StoryGenre,
+  ContentLanguageCode,
   ModerationLane,
   TranslationJob,
-  TranslationLanguage,
   ViolationReport,
 } from '../types';
 import { MARKET_POLICY_APPROVED } from '../demoGates';
+import { WORLD_LANGUAGES } from '../data/ecosystemData';
 import {
   DarkInkCard,
   GoldenBrushButton,
@@ -37,6 +38,7 @@ import {
   SumiBrushButton,
   VermilionSealButton,
 } from './ParchmentUI';
+import { R38FeatureGate } from './R38FeatureGate';
 
 const STUDIO_GENRES: StoryGenre[] = [
   'Tiên Hiệp / Huyền Huyễn',
@@ -61,44 +63,45 @@ const COVER_PRESETS: {
     label: 'Bến sương',
     variant: 'azure_sea',
     kanji: '潮',
-    gradient: 'from-[#3f5052] via-[#2c3b3d] to-[#1e282a]',
+    gradient: 'from-[var(--inkwash-3f5052,var(--theme-gradient-start))] via-[var(--inkwash-2c3b3d,var(--theme-gradient-middle))] to-[var(--inkwash-1e282a,var(--theme-gradient-end))]',
   },
   {
     key: 'violet_night',
     label: 'Đêm tím',
     variant: 'bamboo_moon',
     kanji: '夜',
-    gradient: 'from-[#422f52] via-[#2e1f3b] to-[#1d1326]',
+    gradient: 'from-[var(--inkwash-422f52,var(--theme-gradient-start))] via-[var(--inkwash-2e1f3b,var(--theme-gradient-middle))] to-[var(--inkwash-1d1326,var(--theme-gradient-end))]',
   },
   {
     key: 'ember',
     label: 'Tàn lửa',
     variant: 'crimson_peak',
     kanji: '焰',
-    gradient: 'from-[#6f2a20] via-[#4f1c15] to-[#31100b]',
+    gradient: 'from-[var(--inkwash-6f2a20,var(--theme-gradient-start))] via-[var(--inkwash-4f1c15,var(--theme-gradient-middle))] to-[var(--inkwash-31100b,var(--theme-gradient-end))]',
   },
   {
     key: 'old_paper',
     label: 'Giấy cũ',
     variant: 'lotus_scroll',
     kanji: '墨',
-    gradient: 'from-[#a38353] via-[#83663d] to-[#604928]',
+    gradient: 'from-[var(--inkwash-a38353,var(--theme-gradient-start))] via-[var(--inkwash-83663d,var(--theme-gradient-middle))] to-[var(--inkwash-604928,var(--theme-gradient-end))]',
   },
 ];
 
+const getLanguageLabel = (code: ContentLanguageCode) =>
+  WORLD_LANGUAGES.find((language) => language.code === code)?.native ?? code.toUpperCase();
+
 const ORIGIN_LANGUAGE_OPTIONS: {
-  value: TranslationLanguage;
+  value: ContentLanguageCode;
   code: string;
+  label: string;
   sub: string;
-}[] = [
-  { value: 'Tiếng Việt', code: 'VI', sub: 'Tiếng Việt · Vietnamese · VI' },
-  { value: 'English', code: 'EN', sub: 'English · English · EN' },
-  { value: '中文', code: 'ZH', sub: '中文 · Chinese · ZH' },
-  { value: '한국어', code: 'KO', sub: '한국어 · Korean · KO' },
-  { value: '日本語', code: 'JA', sub: '日本語 · Japanese · JA' },
-  { value: 'Español', code: 'ES', sub: 'Español · Spanish · ES' },
-  { value: 'Français', code: 'FR', sub: 'Français · French · FR' },
-];
+}[] = WORLD_LANGUAGES.map((language) => ({
+  value: language.code,
+  code: language.code.toUpperCase(),
+  label: language.native,
+  sub: `${language.native} · ${language.english} · ${language.code.toUpperCase()}`,
+}));
 
 interface StudioViewsProps {
   username: string | null;
@@ -117,8 +120,8 @@ interface StudioViewsProps {
   onCreateTranslationJob: (
     storyId: string,
     storyTitle: string,
-    sourceLang: TranslationLanguage,
-    targetLang: TranslationLanguage,
+    sourceLang: ContentLanguageCode,
+    targetLang: ContentLanguageCode,
     bountyInk: number,
     chapterTitle: string,
     sourceExcerpt: string
@@ -126,7 +129,6 @@ interface StudioViewsProps {
   onClaimTranslationJob: (jobId: string) => void;
   onSubmitTranslationJob: (jobId: string, translatedText: string, aiAssisted: boolean) => void;
   onApproveTranslationJob: (jobId: string) => void;
-  onOpenTranslatorExam: () => void;
   onSubmitNewReport: (
     storyTitle: string,
     targetType: ViolationReport['targetType'],
@@ -164,7 +166,6 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
   onClaimTranslationJob,
   onSubmitTranslationJob,
   onApproveTranslationJob,
-  onOpenTranslatorExam,
   onSubmitNewReport,
   initialSubModeHint,
   onConsumeSubModeHint,
@@ -205,7 +206,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
   >('misty_port');
   const [coverUrlInput, setCoverUrlInput] = useState('');
   const [originType, setOriginType] = useState<'original' | 'web2'>('original');
-  const [language, setLanguage] = useState<TranslationLanguage>('Tiếng Việt');
+  const [language, setLanguage] = useState<ContentLanguageCode>('vi');
   const [showOriginLangModal, setShowOriginLangModal] = useState(false);
   const [summary, setSummary] = useState('');
   const [chapterTitle, setChapterTitle] = useState('Chương 1: Mở đầu');
@@ -238,7 +239,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
   const [editSummary, setEditSummary] = useState('');
   const [editGenre, setEditGenre] = useState<StoryGenre>('Tiên Hiệp / Huyền Huyễn');
   const [editOriginType, setEditOriginType] = useState<'original' | 'web2'>('original');
-  const [editLanguage, setEditLanguage] = useState<TranslationLanguage>('Tiếng Việt');
+  const [editLanguage, setEditLanguage] = useState<ContentLanguageCode>('vi');
   const [editCoverPreset, setEditCoverPreset] = useState<
     'misty_port' | 'violet_night' | 'ember' | 'old_paper'
   >('misty_port');
@@ -258,7 +259,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
   const [showHowAuthorTransModal, setShowHowAuthorTransModal] = useState(false);
   const [showNewJobModal, setShowNewJobModal] = useState(false);
   const [newJobStoryId, setNewJobStoryId] = useState('');
-  const [newJobTargetLang, setNewJobTargetLang] = useState<TranslationLanguage>('English');
+  const [newJobTargetLang, setNewJobTargetLang] = useState<ContentLanguageCode>('en');
   const [newJobBounty, setNewJobBounty] = useState('45');
   const [newJobChapterTitle, setNewJobChapterTitle] = useState('Chương 1');
   const [newJobExcerpt, setNewJobExcerpt] = useState('');
@@ -284,6 +285,15 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
   const myStories = stories.filter(
     (s) => s.id.startsWith('custom-') || (username && s.author === username)
   );
+  const newJobStory =
+    stories.find((story) => story.id === newJobStoryId) || myStories[0] || stories[0] || null;
+  const newJobTargetOptions = ORIGIN_LANGUAGE_OPTIONS.filter(
+    (option) => option.value !== newJobStory?.originalLanguage,
+  );
+  const selectedNewJobTarget =
+    newJobTargetOptions.find((option) => option.value === newJobTargetLang)?.value ??
+    newJobTargetOptions[0]?.value ??
+    'en';
   const myDraftCount = myStories.filter((s) => s.isDraft).length;
   const myTotalReads = myStories.reduce((sum, s) => sum + s.reads, 0);
   const myUnlockInk = myStories.reduce(
@@ -357,7 +367,8 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
       authorWallet: username ? `pi_${username.toLowerCase()}...testnet` : 'pi_test1q...anon',
       format,
       genre,
-      languages: [language],
+      originalLanguage: language,
+      targetLanguages: [],
       summary: trimmedSummary || 'Bản nháp tác phẩm mới trên InkBay.',
       stakedInk: asDraft ? 0 : 1000,
       reads: asDraft ? 0 : 1,
@@ -439,7 +450,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         <button
           type="button"
           onClick={() => setMode({ type: 'hub', tab: 'works' })}
-          className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#4e463c] hover:text-[#1e1b18] cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[var(--inkwash-4e463c,var(--theme-text-primary))] hover:text-[var(--inkwash-1e1b18,var(--theme-text-primary))] cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Quay lại Tác phẩm</span>
@@ -447,25 +458,25 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
 
         {/* Top Dark Hero Card */}
         <DarkInkCard className="space-y-2">
-          <span className="inline-block rounded bg-[#3b342b] px-2.5 py-1 text-[10.5px] font-semibold tracking-[0.07em] text-[#cbb692] uppercase">
+          <span className="inline-block rounded bg-[var(--inkwash-3b342b,var(--theme-bg-surface-muted))] px-2.5 py-1 text-[10.5px] font-semibold tracking-[0.07em] text-[var(--inkwash-cbb692,var(--theme-text-secondary))] uppercase">
             ĐĂNG TRUYỆN MỚI
           </span>
-          <h1 className="font-serif-literary text-[22px] font-semibold text-[#f5ebd6] sm:text-[24px]">
+          <h1 className="font-serif-literary text-[22px] font-semibold text-[var(--inkwash-f5ebd6,var(--theme-text-on-strong))] sm:text-[24px]">
             Phát hành truyện &amp; đặt giá
           </h1>
-          <p className="text-[13px] text-[#c7bca9]">
+          <p className="text-[13px] text-[var(--inkwash-c7bca9,var(--theme-text-secondary))]">
             Đăng chương hoặc trang ảnh, đặt số chương miễn phí và giá mở khóa.
           </p>
-          <p className="text-[13px] text-[#b4a895]">Ký quỹ 1.000 INK · 180 ngày</p>
+          <p className="text-[13px] text-[var(--inkwash-b4a895,var(--theme-text-secondary))]">Ký quỹ 1.000 INK · 180 ngày</p>
         </DarkInkCard>
 
         {toastMsg && (
-          <ParchmentScrollBox className="p-3 text-[13.5px] font-medium text-[#8e1711]">
+          <ParchmentScrollBox className="p-3 text-[13.5px] font-medium text-[var(--inkwash-8e1711,var(--theme-danger))]">
             {toastMsg}
           </ParchmentScrollBox>
         )}
 
-        <ParchmentScrollBox className="space-y-1.5 border border-[#8e1711]/30 bg-[#f7e7dd] p-3.5 text-[12.5px] text-[#75110c]">
+        <ParchmentScrollBox className="space-y-1.5 border border-[var(--inkwash-8e1711,var(--theme-border-accent))]/30 bg-[var(--inkwash-f7e7dd,var(--theme-bg-surface-raised))] p-3.5 text-[12.5px] text-[var(--inkwash-75110c,var(--theme-danger))]">
           <p className="font-bold">AGE_CLASSIFICATION · GATE_DISABLED</p>
           <p>
             Market và policy phân loại độ tuổi chưa được phê duyệt. Không tự gán ALL_AGES; chưa thể
@@ -479,14 +490,14 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         <ParchmentScrollBox className="space-y-3 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#a41d17] text-[11px] font-bold text-[#faf4e8]">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--inkwash-a41d17,var(--theme-bg-accent))] text-[11px] font-bold text-[var(--inkwash-faf4e8,var(--theme-text-on-strong))]">
                 01
               </span>
-              <h2 className="font-serif-literary text-[17px] font-medium text-[#1e1b18]">
+              <h2 className="font-serif-literary text-[17px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Định dạng tác phẩm
               </h2>
             </div>
-            <span className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+            <span className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-9c1811,var(--theme-danger))] uppercase">
               BẮT BUỘC
             </span>
           </div>
@@ -495,20 +506,20 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             <ParchmentScrollBox
               onClick={() => setFormat('truyen_chu')}
               className={`p-3.5 transition-all ${
-                format === 'truyen_chu' ? 'bg-[#b76e3f]/30' : ''
+                format === 'truyen_chu' ? 'bg-[var(--inkwash-b76e3f,var(--theme-bg-warning))]/30' : ''
               }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="font-serif-literary text-[15.5px] font-semibold text-[#1e1b18]">
+                  <p className="font-serif-literary text-[15.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                     Truyện chữ
                   </p>
-                  <p className="mt-1 text-[12.5px] leading-snug text-[#4e463c]">
+                  <p className="mt-1 text-[12.5px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                     Soạn chương, chọn số chương miễn phí &amp; giá mở chương
                   </p>
                 </div>
                 {format === 'truyen_chu' && (
-                  <Check className="h-4 w-4 shrink-0 text-[#8e1711]" />
+                  <Check className="h-4 w-4 shrink-0 text-[var(--inkwash-8e1711,var(--theme-danger))]" />
                 )}
               </div>
             </ParchmentScrollBox>
@@ -516,26 +527,26 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             <ParchmentScrollBox
               onClick={() => setFormat('truyen_tranh')}
               className={`p-3.5 transition-all ${
-                format === 'truyen_tranh' ? 'bg-[#b76e3f]/30' : ''
+                format === 'truyen_tranh' ? 'bg-[var(--inkwash-b76e3f,var(--theme-bg-warning))]/30' : ''
               }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="font-serif-literary text-[15.5px] font-semibold text-[#1e1b18]">
+                  <p className="font-serif-literary text-[15.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                     Truyện tranh
                   </p>
-                  <p className="mt-1 text-[12.5px] leading-snug text-[#4e463c]">
+                  <p className="mt-1 text-[12.5px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                     Trang ảnh chuẩn 1080px, chọn chương miễn phí &amp; giá mở chương
                   </p>
                 </div>
                 {format === 'truyen_tranh' && (
-                  <Check className="h-4 w-4 shrink-0 text-[#8e1711]" />
+                  <Check className="h-4 w-4 shrink-0 text-[var(--inkwash-8e1711,var(--theme-danger))]" />
                 )}
               </div>
             </ParchmentScrollBox>
           </div>
 
-          <p className="border-l-2 border-[#6e604b] pl-3 text-[12.5px] text-[#4e463c]">
+          <p className="border-l-2 border-[var(--inkwash-6e604b,var(--theme-border))] pl-3 text-[12.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
             Định dạng được khóa cứng ngay sau khi xuất bản thành công.
           </p>
         </ParchmentScrollBox>
@@ -544,14 +555,14 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         <ParchmentScrollBox className="space-y-4 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#a41d17] text-[11px] font-bold text-[#faf4e8]">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--inkwash-a41d17,var(--theme-bg-accent))] text-[11px] font-bold text-[var(--inkwash-faf4e8,var(--theme-text-on-strong))]">
                 02
               </span>
-              <h2 className="font-serif-literary text-[17px] font-medium text-[#1e1b18]">
+              <h2 className="font-serif-literary text-[17px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Thông tin chung &amp; thể loại
               </h2>
             </div>
-            <span className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+            <span className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-9c1811,var(--theme-danger))] uppercase">
               MINH BẠCH
             </span>
           </div>
@@ -559,8 +570,8 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           {/* Inner Cover Box */}
           <ParchmentScrollBox className="space-y-3 p-3.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[13.5px] font-medium text-[#1e1b18]">Ảnh bìa truyện</span>
-              <span className="rounded bg-[#eadcc2] px-2 py-0.5 text-[10.5px] font-semibold tracking-[0.05em] text-[#5e5446]">
+              <span className="text-[13.5px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">Ảnh bìa truyện</span>
+              <span className="rounded bg-[var(--inkwash-eadcc2,var(--theme-bg-surface-raised))] px-2 py-0.5 text-[10.5px] font-semibold tracking-[0.05em] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                 CHUẨN 2:3
               </span>
             </div>
@@ -568,7 +579,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               {/* 2:3 Cover Preview */}
               <div
-                className={`relative flex aspect-[2/3] w-20 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-[#2a241e] bg-gradient-to-b ${activePreset.gradient} shadow-sm`}
+                className={`relative flex aspect-[2/3] w-20 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-[var(--inkwash-2a241e,var(--theme-border))] bg-gradient-to-b ${activePreset.gradient} shadow-sm`}
               >
                 {coverUrlInput.trim() ? (
                   <img
@@ -577,14 +588,14 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <span className="font-serif-literary text-[22px] text-[#e8dfd0]/85">
+                  <span className="font-serif-literary text-[22px] text-[var(--inkwash-e8dfd0,var(--theme-text-on-strong))]/85">
                     {activePreset.kanji}
                   </span>
                 )}
               </div>
 
               <div className="min-w-0 flex-1 space-y-2">
-                <p className="text-[12px] font-medium text-[#5e5446]">Bìa mẫu</p>
+                <p className="text-[12px] font-medium text-[var(--inkwash-5e5446,var(--theme-text-primary))]">Bìa mẫu</p>
                 <div className="flex flex-wrap gap-2">
                   {COVER_PRESETS.map((preset, idx) => (
                     <InkBrushButton
@@ -609,9 +620,9 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                     onChange={(e) => setCoverUrlInput(e.target.value)}
                     placeholder="Dán URL https://... hoặc chọn ảnh từ máy"
                     aria-label="URL ảnh bìa truyện"
-                    className="w-full rounded-full border border-[#cbb793] bg-[#f7f0e2] px-3.5 py-1.5 text-[13px] text-[#1e1b18] placeholder-[#6d6253] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+                    className="w-full rounded-full border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] px-3.5 py-1.5 text-[13px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))] placeholder-[var(--inkwash-6d6253,var(--theme-text-muted))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
                   />
-                  <label className="shrink-0 text-[13px] font-medium text-[#1e1b18] hover:text-[#8e1711] cursor-pointer">
+                  <label className="shrink-0 text-[13px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))] hover:text-[var(--inkwash-8e1711,var(--theme-danger))] cursor-pointer">
                     <span>Chọn ảnh</span>
                     <input
                       type="file"
@@ -632,7 +643,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                   </label>
                 </div>
 
-                <p className="text-[11.5px] text-[#4e463c]">
+                <p className="text-[11.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                   {coverUrlInput.trim()
                     ? 'Ảnh bìa tùy chỉnh · tỉ lệ khuyến nghị 2:3, tối thiểu 400×600 px.'
                     : `Bìa mẫu · ${activePreset.label} · bắt buộc tỉ lệ 2:3, tối thiểu 400×600 px.`}
@@ -643,7 +654,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
 
           {/* TÊN TRUYỆN · 3–120 KÝ TỰ */}
           <div className="space-y-1.5">
-            <label className="block text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+            <label className="block text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase">
               TÊN TRUYỆN · 3–120 KÝ TỰ
             </label>
             <input
@@ -651,13 +662,13 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ví dụ: Ngọn Đèn Bên Cửa Sông"
-              className="w-full rounded-xl border border-[#cbb793] bg-[#f7f0e2] px-4 py-2.5 text-[14px] text-[#1e1b18] placeholder-[#6d6253] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+              className="w-full rounded-xl border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] px-4 py-2.5 text-[14px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))] placeholder-[var(--inkwash-6d6253,var(--theme-text-muted))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
             />
           </div>
 
           {/* TÓM TẮT NỘI DUNG · TỐI THIỂU 50 KÝ TỰ */}
           <div className="space-y-1.5">
-            <label className="block text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+            <label className="block text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase">
               TÓM TẮT NỘI DUNG · TỐI THIỂU 50 KÝ TỰ
             </label>
             <textarea
@@ -665,9 +676,9 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
               placeholder="Tóm tắt ngắn gọn để độc giả hiểu câu chuyện trước khi mở chương..."
-              className="w-full rounded-xl border border-[#cbb793] bg-[#f7f0e2] px-4 py-2.5 text-[14px] text-[#1e1b18] placeholder-[#6d6253] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+              className="w-full rounded-xl border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] px-4 py-2.5 text-[14px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))] placeholder-[var(--inkwash-6d6253,var(--theme-text-muted))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
             />
-            <p className="text-[12px] font-semibold text-[#7c5c22]">
+            <p className="text-[12px] font-semibold text-[var(--inkwash-7c5c22,var(--theme-warning))]">
               {summary.trim().length} ký tự ·{' '}
               {summary.trim().length < 50
                 ? `còn thiếu ${50 - summary.trim().length}`
@@ -677,7 +688,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
 
           {/* THỂ LOẠI CHÍNH · 8 THỂ LOẠI CHUẨN */}
           <div className="space-y-2">
-            <p className="text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+            <p className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase">
               THỂ LOẠI CHÍNH · 8 THỂ LOẠI CHUẨN
             </p>
             <div className="flex flex-wrap gap-2">
@@ -699,27 +710,27 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         {/* Card: NGÔN NGỮ GỐC CỦA TRUYỆN */}
         <ParchmentScrollBox className="space-y-3 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+            <span className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase">
               NGÔN NGỮ GỐC CỦA TRUYỆN
             </span>
-            <span className="rounded bg-[#f0e7d4] px-2 py-0.5 text-[11px] font-semibold text-[#1e1b18]">
+            <span className="rounded bg-[var(--inkwash-f0e7d4,var(--theme-bg-surface-raised))] px-2 py-0.5 text-[11px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
               • {originLangMeta.code}
             </span>
           </div>
 
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="font-serif-literary text-[15.5px] font-semibold text-[#1e1b18]">
-                {originLangMeta.value}
+              <p className="font-serif-literary text-[15.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+                {originLangMeta.label}
               </p>
-              <p className="text-[12px] text-[#5e5446]">{originLangMeta.sub}</p>
+              <p className="text-[12px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">{originLangMeta.sub}</p>
             </div>
             <InkBrushButton active onClick={() => setShowOriginLangModal(true)}>
               Chọn ngôn ngữ
             </InkBrushButton>
           </div>
 
-          <p className="border-l-2 border-[#6e604b] pl-3 text-[12px] leading-relaxed text-[#4e463c]">
+          <p className="border-l-2 border-[var(--inkwash-6e604b,var(--theme-border))] pl-3 text-[12px] leading-relaxed text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
             Ngôn ngữ gốc quyết định chiều dịch của tin tuyển dịch giả (ví dụ ZH → VI). Đổi ngôn ngữ
             giao diện ở Hồ sơ không làm thay đổi ngôn ngữ gốc của tác phẩm.
           </p>
@@ -729,17 +740,29 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         <ParchmentScrollBox className="space-y-3 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#a41d17] text-[11px] font-bold text-[#faf4e8]">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--inkwash-a41d17,var(--theme-bg-accent))] text-[11px] font-bold text-[var(--inkwash-faf4e8,var(--theme-text-on-strong))]">
                 03
               </span>
-              <h2 className="font-serif-literary text-[17px] font-medium text-[#1e1b18]">
+              <h2 className="font-serif-literary text-[17px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Nguồn gốc tác phẩm
               </h2>
             </div>
-            <span className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+            <span className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-9c1811,var(--theme-danger))] uppercase">
               CÔNG KHAI
             </span>
           </div>
+
+          <R38FeatureGate title="Nguồn gốc khai báo không phải rights grant">
+            <p>
+              Lựa chọn “Tự sáng tác” hoặc “Lấy nguồn từ Web2” chỉ là khai báo local; không chứng minh
+              quyền sở hữu, không cấp quyền thương mại và không xác nhận quyền phát hành.
+            </p>
+            <p>
+              Xác minh production cần chủ thể/căn cứ, edition và manifest hash, phạm vi chương/tài nguyên,
+              thị trường, ngôn ngữ, định dạng, hành động, hình thức thương mại, thời hạn hiệu lực và policy
+              version. Manifest mới cần được rà soát lại.
+            </p>
+          </R38FeatureGate>
 
           <div className="flex flex-wrap gap-2">
             <InkBrushButton
@@ -761,7 +784,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           </div>
 
           <ParchmentScrollBox className="px-3.5 py-2.5">
-            <p className="border-l-2 border-[#355269] pl-2.5 text-[12.5px] text-[#2c2620]">
+            <p className="border-l-2 border-[var(--inkwash-355269,var(--theme-info))] pl-2.5 text-[12.5px] text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
               {originType === 'original'
                 ? 'Nhãn Tự sáng tác: mở đầy đủ luồng tố cáo bản quyền/sao chép và vi phạm quy chuẩn nội dung.'
                 : 'Nhãn Lấy nguồn từ Web2: cần khai báo nguồn tham chiếu và tuân thủ quy chuẩn cộng đồng.'}
@@ -773,20 +796,20 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         <ParchmentScrollBox className="space-y-3.5 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#a41d17] text-[11px] font-bold text-[#faf4e8]">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--inkwash-a41d17,var(--theme-bg-accent))] text-[11px] font-bold text-[var(--inkwash-faf4e8,var(--theme-text-on-strong))]">
                 04
               </span>
-              <h2 className="font-serif-literary text-[17px] font-medium text-[#1e1b18]">
+              <h2 className="font-serif-literary text-[17px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Phát hành chương &amp; giá mở khóa
               </h2>
             </div>
-            <span className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+            <span className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-9c1811,var(--theme-danger))] uppercase">
               {format === 'truyen_chu' ? 'TRUYỆN CHỮ' : 'TRUYỆN TRANH'}
             </span>
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+            <label className="block text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase">
               TIÊU ĐỀ CHƯƠNG ĐẦU
             </label>
             <input
@@ -794,12 +817,12 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               value={chapterTitle}
               onChange={(e) => setChapterTitle(e.target.value)}
               placeholder="Chương 1: Mở đầu"
-              className="w-full rounded-xl border border-[#cbb793] bg-[#f7f0e2] px-4 py-2 text-[14px] text-[#1e1b18] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+              className="w-full rounded-xl border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] px-4 py-2 text-[14px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+            <label className="block text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase">
               {format === 'truyen_chu'
                 ? 'NỘI DUNG CHƯƠNG · TỐI THIỂU 80 KÝ TỰ'
                 : 'KỊCH BẢN / MÔ TẢ TRANG ẢNH 1080PX · TỐI THIỂU 80 KÝ TỰ'}
@@ -813,18 +836,18 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                   ? 'Viết hoặc dán nội dung chương đầu...'
                   : 'Nhập mô tả khung tranh hoặc lời thoại cho chương đầu...'
               }
-              className="font-serif-literary w-full rounded-xl border border-[#cbb793] bg-[#f7f0e2] px-4 py-2.5 text-[14.5px] leading-relaxed text-[#1e1b18] placeholder-[#6d6253] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+              className="font-serif-literary w-full rounded-xl border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] px-4 py-2.5 text-[14.5px] leading-relaxed text-[var(--inkwash-1e1b18,var(--theme-text-primary))] placeholder-[var(--inkwash-6d6253,var(--theme-text-muted))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
             />
-            <p className="text-[12px] text-[#5e5446]">
+            <p className="text-[12px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
               {chWordCount} từ · {chCharCount} ký tự
             </p>
           </div>
 
-          <div className="border-t border-[#8b7348]/35" />
+          <div className="border-t border-[var(--inkwash-8b7348,var(--theme-border-accent))]/35" />
 
           {/* SỐ CHƯƠNG MIỄN PHÍ ĐẦU TRUYỆN */}
           <div className="space-y-2">
-            <p className="text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+            <p className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase">
               SỐ CHƯƠNG MIỄN PHÍ ĐẦU TRUYỆN
             </p>
             <div className="flex flex-wrap items-center gap-2">
@@ -845,15 +868,15 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 value={freeChaptersCount}
                 onChange={(e) => setFreeChaptersCount(Math.max(0, Number(e.target.value) || 0))}
                 aria-label="Số chương miễn phí tùy chỉnh"
-                className="font-mono-web3 w-20 rounded-xl border border-[#cbb793] bg-[#f7f0e2] px-3 py-1.5 text-[14px] text-[#1e1b18] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+                className="font-mono-web3 w-20 rounded-xl border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] px-3 py-1.5 text-[14px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
               />
-              <span className="text-[13px] text-[#4e463c]">chương</span>
+              <span className="text-[13px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">chương</span>
             </div>
           </div>
 
           {/* GIÁ MỞ CHƯƠNG · INK */}
           <div className="space-y-1.5">
-            <p className="text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+            <p className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase">
               GIÁ MỞ CHƯƠNG · INK
             </p>
             <div className="flex items-center gap-2.5">
@@ -863,18 +886,18 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 value={inkCost}
                 onChange={(e) => setInkCost(e.target.value)}
                 aria-label="Giá mở chương INK"
-                className="font-mono-web3 w-24 rounded-xl border border-[#cbb793] bg-[#f7f0e2] px-3.5 py-2 text-[14px] text-[#1e1b18] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+                className="font-mono-web3 w-24 rounded-xl border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] px-3.5 py-2 text-[14px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
               />
-              <span className="text-[13px] text-[#4e463c]">INK / chương</span>
+              <span className="text-[13px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">INK / chương</span>
             </div>
-            <p className="text-[12.5px] leading-relaxed text-[#4e463c]">
+            <p className="text-[12.5px] leading-relaxed text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
               {freeChaptersCount > 0
                 ? `Chương 1–${freeChaptersCount} miễn phí; từ chương ${freeChaptersCount + 1} mở với ${parsedUnlockCost} INK. Tip ghi nhận local; bản dịch còn cần tỷ lệ chia hợp lệ.`
                 : `Mở khóa từng chương với ${parsedUnlockCost} INK ngay từ chương 1. Stake đang hoạt động có thể giảm 15%.`}
             </p>
           </div>
 
-          <p className="border-l-2 border-[#6e604b] pl-3 text-[12px] leading-relaxed text-[#4e463c]">
+          <p className="border-l-2 border-[var(--inkwash-6e604b,var(--theme-border))] pl-3 text-[12px] leading-relaxed text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
             Chương đã phát hành hiển thị ngay trên trang truyện. Độc giả đọc miễn phí đúng số chương
             đầu; từ chương tiếp theo trả INK để mở khóa.
           </p>
@@ -884,14 +907,14 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         <ParchmentScrollBox className="space-y-3.5 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#a41d17] text-[11px] font-bold text-[#faf4e8]">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--inkwash-a41d17,var(--theme-bg-accent))] text-[11px] font-bold text-[var(--inkwash-faf4e8,var(--theme-text-on-strong))]">
                 05
               </span>
-              <h2 className="font-serif-literary text-[17px] font-medium text-[#1e1b18]">
+              <h2 className="font-serif-literary text-[17px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Xác nhận &amp; ký quỹ 180 ngày
               </h2>
             </div>
-            <span className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+            <span className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-9c1811,var(--theme-danger))] uppercase">
               BƯỚC CUỐI
             </span>
           </div>
@@ -913,16 +936,16 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               ['Chương đầu', chapterTitle.trim() || 'Chương 1: Mở đầu'],
             ].map(([k, v]) => (
               <div key={k} className="flex items-center justify-between gap-3">
-                <span className="text-[#5e5446]">{k}</span>
-                <span className="text-right font-medium text-[#1e1b18]">{v}</span>
+                <span className="text-[var(--inkwash-5e5446,var(--theme-text-primary))]">{k}</span>
+                <span className="text-right font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">{v}</span>
               </div>
             ))}
           </ParchmentScrollBox>
 
           {/* Escrow Return Notice */}
           <ParchmentScrollBox className="px-3.5 py-2">
-            <p className="flex items-center gap-2 text-[12.5px] text-[#2c2620]">
-              <Info className="h-3.5 w-3.5 shrink-0 text-[#355269]" />
+            <p className="flex items-center gap-2 text-[12.5px] text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
+              <Info className="h-3.5 w-3.5 shrink-0 text-[var(--inkwash-355269,var(--theme-info))]" />
               <span>
                 Ký quỹ 1.000 INK trong 180 ngày theo policy áp dụng. Khi đủ điều kiện và không còn claim/dispute → hoàn phần còn lại theo snapshot.{' '}
                 Mốc minh họa: {unlockDateLabel}.
@@ -932,7 +955,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
 
           {/* Balance Warning */}
           {missingInk > 0 && (
-            <p className="text-[12.5px] font-semibold text-[#8a5d1c]">
+            <p className="text-[12.5px] font-semibold text-[var(--inkwash-8a5d1c,var(--theme-warning))]">
               Thiếu {missingInk.toLocaleString('en-US')} INK để đủ ký quỹ.{' '}
               {username
                 ? 'Nhận INK miễn phí tại mục Ví hoặc lưu bản nháp trước.'
@@ -941,12 +964,12 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           )}
 
           {/* Confirmation Checkbox */}
-          <label className="flex items-start gap-2.5 text-[13px] text-[#1e1b18] cursor-pointer">
+          <label className="flex items-start gap-2.5 text-[13px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))] cursor-pointer">
             <input
               type="checkbox"
               checked={confirmRulesChecked}
               onChange={(e) => setConfirmRulesChecked(e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-[#8e1711] cursor-pointer"
+              className="mt-0.5 h-4 w-4 accent-[var(--inkwash-8e1711,var(--theme-focus))] cursor-pointer"
             />
             <span>Tôi xác nhận quyền đăng, nguồn gốc đã khai báo và quy tắc ký quỹ 180 ngày.</span>
           </label>
@@ -954,14 +977,14 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           {/* Validation Status Bar */}
           {nextValidationMsg && (
             <ParchmentScrollBox className="px-3.5 py-2">
-              <p className="flex items-center gap-2 text-[12.5px] font-medium text-[#2c2620]">
-                <span className="font-bold text-[#8e1711]">!</span>
+              <p className="flex items-center gap-2 text-[12.5px] font-medium text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
+                <span className="font-bold text-[var(--inkwash-8e1711,var(--theme-danger))]">!</span>
                 <span>{nextValidationMsg}</span>
               </p>
             </ParchmentScrollBox>
           )}
 
-          <p className="text-[12.5px] text-[#4e463c]">
+          <p className="text-[12.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
             Xuất bản đang bị khóa bởi AGE_CLASSIFICATION · GATE_DISABLED; bản demo không cấp vai trò,
             quyền bỏ phiếu hoặc trạng thái xuất bản.
           </p>
@@ -978,7 +1001,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             <button
               type="button"
               onClick={() => handlePublishSubmit(true)}
-              className="w-full py-1.5 text-center text-[12.5px] font-medium text-[#4e463c] underline hover:text-[#1e1b18] cursor-pointer"
+              className="w-full py-1.5 text-center text-[12.5px] font-medium text-[var(--inkwash-4e463c,var(--theme-text-primary))] underline hover:text-[var(--inkwash-1e1b18,var(--theme-text-primary))] cursor-pointer"
             >
               Hoặc lưu bản nháp trước (chưa cần ký quỹ 1.000 INK)
             </button>
@@ -986,7 +1009,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         </ParchmentScrollBox>
 
         {/* Bottom Policy Footnote */}
-        <p className="border-l-2 border-[#6e604b] pl-3 text-[12px] leading-relaxed text-[#4e463c]">
+        <p className="border-l-2 border-[var(--inkwash-6e604b,var(--theme-border))] pl-3 text-[12px] leading-relaxed text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
           Sau khi xuất bản, định dạng bị khóa cứng. Bài test dịch nằm ở mục Đăng tin tuyển dịch giả.
           Tác giả có thể đi dịch truyện của tác giả khác nếu có Chứng chỉ Dịch giả ACTIVE, nhưng
           không bao giờ được tự làm dịch giả cho chính tác phẩm này.
@@ -1011,14 +1034,14 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                   className="flex items-center justify-between p-3"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="font-mono-web3 flex h-7 w-7 items-center justify-center rounded border border-[#8e8475] bg-[#f7efde] text-[11px] font-bold">
+                    <span className="font-mono-web3 flex h-7 w-7 items-center justify-center rounded border border-[var(--inkwash-8e8475,var(--theme-border))] bg-[var(--inkwash-f7efde,var(--theme-bg-surface-raised))] text-[11px] font-bold">
                       {opt.code}
                     </span>
                     <div>
-                      <p className="font-serif-literary text-[14.5px] font-semibold text-[#1e1b18]">
-                        {opt.value}
+                      <p className="font-serif-literary text-[14.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+                        {opt.label}
                       </p>
-                      <p className="text-[11.5px] text-[#5e5446]">{opt.sub}</p>
+                      <p className="text-[11.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">{opt.sub}</p>
                     </div>
                   </div>
                   {language === opt.value && <SealStampBadge text="Đang chọn" />}
@@ -1048,7 +1071,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
       : 0;
     const prevChapter = targetStory.chapters[targetStory.chapters.length - 1];
     const parsedCost = Math.max(0, Number(newChCost) || 0);
-    const originLang = targetStory.languages[0] || 'Tiếng Việt';
+    const originLang = targetStory.originalLanguage;
 
     const publishValidationError = (() => {
       if (!newChTitle.trim()) return 'Thiếu tiêu đề chương.';
@@ -1119,7 +1142,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         <button
           type="button"
           onClick={() => setMode({ type: 'hub', tab: 'works' })}
-          className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#4e463c] hover:text-[#1e1b18] cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[var(--inkwash-4e463c,var(--theme-text-primary))] hover:text-[var(--inkwash-1e1b18,var(--theme-text-primary))] cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Quay lại Tác phẩm</span>
@@ -1127,28 +1150,28 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
 
         {/* Dark Charcoal Hero Card */}
         <DarkInkCard className="space-y-2.5">
-          <p className="text-[12px] font-medium text-[#cbb692]">Viết chương mới</p>
-          <h1 className="font-serif-literary text-[22px] font-semibold text-[#f5ebd6] sm:text-[24px]">
+          <p className="text-[12px] font-medium text-[var(--inkwash-cbb692,var(--theme-text-secondary))]">Viết chương mới</p>
+          <h1 className="font-serif-literary text-[22px] font-semibold text-[var(--inkwash-f5ebd6,var(--theme-text-on-strong))] sm:text-[24px]">
             {targetStory.title}
           </h1>
-          <p className="text-[13px] text-[#b4a895]">
+          <p className="text-[13px] text-[var(--inkwash-b4a895,var(--theme-text-secondary))]">
             {targetStory.chapters.length} chương hiện có
           </p>
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
-            <span className="rounded-full bg-[#9c1811] px-3 py-1 text-[12px] font-semibold text-[#fdf8ee]">
+            <span className="rounded-full bg-[var(--inkwash-9c1811,var(--theme-bg-accent))] px-3 py-1 text-[12px] font-semibold text-[var(--inkwash-fdf8ee,var(--theme-text-on-strong))]">
               Chương kế tiếp {newChNumber}
             </span>
-            <span className="rounded-full bg-[#f4ebd8] px-3 py-1 text-[12px] font-medium text-[#1e1b18]">
+            <span className="rounded-full bg-[var(--inkwash-f4ebd8,var(--theme-bg-surface-raised))] px-3 py-1 text-[12px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
               · Định dạng: {targetStory.format === 'truyen_tranh' ? 'Truyện tranh' : 'Truyện chữ'}
             </span>
-            <span className="rounded-full bg-[#f4ebd8] px-3 py-1 text-[12px] font-medium text-[#1e1b18]">
+            <span className="rounded-full bg-[var(--inkwash-f4ebd8,var(--theme-bg-surface-raised))] px-3 py-1 text-[12px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
               · Ngôn ngữ gốc: {originLang}
             </span>
           </div>
         </DarkInkCard>
 
         {toastMsg && (
-          <ParchmentScrollBox className="p-3 text-[13.5px] font-medium text-[#8e1711]">
+          <ParchmentScrollBox className="p-3 text-[13.5px] font-medium text-[var(--inkwash-8e1711,var(--theme-danger))]">
             {toastMsg}
           </ParchmentScrollBox>
         )}
@@ -1157,7 +1180,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         <SoftCreamCard className="p-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-[auto_1fr] sm:items-end">
             <div className="space-y-1.5">
-              <label className="block text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+              <label className="block text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-9c1811,var(--theme-danger))] uppercase">
                 SỐ CHƯƠNG *
               </label>
               <div className="flex items-center gap-2.5">
@@ -1165,18 +1188,18 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                   type="button"
                   onClick={() => setNewChNumber((n) => Math.max(1, n - 1))}
                   aria-label="Giảm số chương"
-                  className="flex h-10 w-8 items-center justify-center rounded-lg text-[18px] font-medium text-[#2c2620] hover:bg-[#e7d7b8]/60 cursor-pointer"
+                  className="flex h-10 w-8 items-center justify-center rounded-lg text-[18px] font-medium text-[var(--inkwash-2c2620,var(--theme-text-primary))] hover:bg-[var(--inkwash-e7d7b8,var(--theme-bg-surface-raised))]/60 cursor-pointer"
                 >
                   −
                 </button>
-                <div className="font-mono-web3 flex h-10 min-w-[64px] items-center justify-center rounded-xl border border-[#2a241e] bg-[#f7f0e2] px-3 text-[14.5px] font-semibold text-[#1e1b18]">
+                <div className="font-mono-web3 flex h-10 min-w-[64px] items-center justify-center rounded-xl border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] px-3 text-[14.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                   {newChNumber}
                 </div>
                 <button
                   type="button"
                   onClick={() => setNewChNumber((n) => n + 1)}
                   aria-label="Tăng số chương"
-                  className="flex h-10 w-8 items-center justify-center rounded-lg text-[18px] font-medium text-[#2c2620] hover:bg-[#e7d7b8]/60 cursor-pointer"
+                  className="flex h-10 w-8 items-center justify-center rounded-lg text-[18px] font-medium text-[var(--inkwash-2c2620,var(--theme-text-primary))] hover:bg-[var(--inkwash-e7d7b8,var(--theme-bg-surface-raised))]/60 cursor-pointer"
                 >
                   +
                 </button>
@@ -1184,7 +1207,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             </div>
 
             <div className="min-w-0 space-y-1.5">
-              <label className="block text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+              <label className="block text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-9c1811,var(--theme-danger))] uppercase">
                 TIÊU ĐỀ CHƯƠNG *
               </label>
               <input
@@ -1192,7 +1215,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 value={newChTitle}
                 onChange={(e) => setNewChTitle(e.target.value)}
                 placeholder="Tiêu đề chương mới"
-                className="h-10 w-full rounded-xl border border-[#2a241e] bg-[#f7f0e2] px-3.5 text-[14px] text-[#1e1b18] placeholder-[#6d6253] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+                className="h-10 w-full rounded-xl border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] px-3.5 text-[14px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))] placeholder-[var(--inkwash-6d6253,var(--theme-text-muted))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
               />
             </div>
           </div>
@@ -1200,7 +1223,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
 
         {/* Card 2: GIÁ MỞ KHÓA */}
         <SoftCreamCard className="space-y-2.5 p-4">
-          <p className="text-[11px] font-semibold tracking-[0.06em] text-[#5e5446] uppercase">
+          <p className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-5e5446,var(--theme-text-primary))] uppercase">
             GIÁ MỞ KHÓA
           </p>
           <div className="flex items-center gap-2.5">
@@ -1210,9 +1233,9 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               value={newChCost}
               onChange={(e) => setNewChCost(e.target.value)}
               aria-label="Giá mở khóa INK"
-              className="font-mono-web3 h-10 w-24 rounded-xl border border-[#2a241e] bg-[#f7f0e2] px-3 text-center text-[14.5px] font-semibold text-[#1e1b18] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+              className="font-mono-web3 h-10 w-24 rounded-xl border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] px-3 text-center text-[14.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
             />
-            <span className="font-serif-literary text-[13px] font-medium text-[#7c5c22]">INK</span>
+            <span className="font-serif-literary text-[13px] font-medium text-[var(--inkwash-7c5c22,var(--theme-warning))]">INK</span>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -1230,8 +1253,8 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                   onClick={() => setNewChCost(String(preset.value))}
                   className={`rounded-full px-3.5 py-1 text-[12.5px] font-medium transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-[#9c1811] text-[#fdf8ee]'
-                      : 'border border-[#8e8475] bg-[#f7f0e2] text-[#24201c] hover:bg-[#ede0c8]'
+                      ? 'bg-[var(--inkwash-9c1811,var(--theme-bg-accent))] text-[var(--inkwash-fdf8ee,var(--theme-text-on-strong))]'
+                      : 'border border-[var(--inkwash-8e8475,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] text-[var(--inkwash-24201c,var(--theme-text-primary))] hover:bg-[var(--inkwash-ede0c8,var(--theme-bg-surface-raised))]'
                   }`}
                 >
                   {preset.label}
@@ -1240,12 +1263,12 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             })}
           </div>
 
-          <p className="text-[12.5px] font-semibold text-[#1e1b18]">
+          <p className="text-[12.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
             {prevChapter
               ? `Tự nhận diện ${prevChapter.inkCost} INK từ chương ${prevChapter.number}`
               : 'Chương đầu tiên · tùy chọn miễn phí hoặc đặt giá INK'}
           </p>
-          <p className="text-[12px] text-[#5e5446]">
+          <p className="text-[12px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
             Bạn có thể sửa giá. Giá các chương cũ giữ nguyên, không in thêm INK.
           </p>
         </SoftCreamCard>
@@ -1253,12 +1276,12 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         {/* Card 3: NỘI DUNG CHƯƠNG * */}
         <SoftCreamCard className="space-y-2 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+            <label className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-9c1811,var(--theme-danger))] uppercase">
               {targetStory.format === 'truyen_tranh'
                 ? 'KỊCH BẢN / MÔ TẢ TRANG ẢNH 1080PX *'
                 : 'NỘI DUNG CHƯƠNG *'}
             </label>
-            <span className="text-[12px] text-[#5e5446] tabular-nums">
+            <span className="text-[12px] text-[var(--inkwash-5e5446,var(--theme-text-primary))] tabular-nums">
               {wordCount} từ · {charCount} ký tự · {paragraphCount} đoạn
             </span>
           </div>
@@ -1267,16 +1290,16 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             value={newChBody}
             onChange={(e) => setNewChBody(e.target.value)}
             placeholder="Viết hoặc dán nội dung chương. Cách nhau một dòng trống giữa các đoạn..."
-            className="font-serif-literary w-full rounded-xl border border-[#2a241e] bg-[#f7f0e2]/70 p-3.5 text-[15px] leading-relaxed text-[#1e1b18] placeholder-[#6d6253] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+            className="font-serif-literary w-full rounded-xl border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))]/70 p-3.5 text-[15px] leading-relaxed text-[var(--inkwash-1e1b18,var(--theme-text-primary))] placeholder-[var(--inkwash-6d6253,var(--theme-text-muted))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
           />
-          <p className="text-[12px] leading-relaxed text-[#5e5446]">
+          <p className="text-[12px] leading-relaxed text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
             Viết hoặc dán nội dung chương. Cách nhau một dòng trống giữa các đoạn...
           </p>
         </SoftCreamCard>
 
         {/* Card 4: TÌNH TRẠNG TRUYỆN * */}
         <SoftCreamCard className="space-y-2.5 p-4">
-          <p className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+          <p className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-9c1811,var(--theme-danger))] uppercase">
             TÌNH TRẠNG TRUYỆN *
           </p>
           <div className="flex flex-wrap gap-2">
@@ -1289,8 +1312,8 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                   onClick={() => setNewChStoryStatus(statusOpt)}
                   className={`rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#9c1811] text-[#fdf8ee]'
-                      : 'border border-[#8e8475] bg-[#f7f0e2] text-[#1e1b18] hover:bg-[#ede0c8]'
+                      ? 'bg-[var(--inkwash-9c1811,var(--theme-bg-accent))] text-[var(--inkwash-fdf8ee,var(--theme-text-on-strong))]'
+                      : 'border border-[var(--inkwash-8e8475,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] text-[var(--inkwash-1e1b18,var(--theme-text-primary))] hover:bg-[var(--inkwash-ede0c8,var(--theme-bg-surface-raised))]'
                   }`}
                 >
                   {statusOpt}
@@ -1298,23 +1321,23 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               );
             })}
           </div>
-          <p className="text-[12px] text-[#5e5446]">
+          <p className="text-[12px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
             Bắt buộc chọn tình trạng truyện trước khi xuất bản chương.
           </p>
         </SoftCreamCard>
 
         {/* Card 5: Checklist & Guarantees */}
         <SoftCreamCard className="space-y-1.5 p-4 text-[12.5px]">
-          <p className="flex items-center gap-2 font-medium text-[#1f6a43]">
+          <p className="flex items-center gap-2 font-medium text-[var(--inkwash-1f6a43,var(--theme-success))]">
             <Check className="h-3.5 w-3.5 shrink-0" />
             <span>Không kèm bài test khi đăng hoặc cập nhật chương.</span>
           </p>
-          <p className="flex items-center gap-2 font-medium text-[#1e1b18]">
-            <Check className="h-3.5 w-3.5 shrink-0 text-[#5e5446]" />
+          <p className="flex items-center gap-2 font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+            <Check className="h-3.5 w-3.5 shrink-0 text-[var(--inkwash-5e5446,var(--theme-text-muted))]" />
             <span>Định dạng đã khóa sau khi xuất bản.</span>
           </p>
-          <p className="flex items-center gap-2 text-[#5e5446]">
-            <Check className="h-3.5 w-3.5 shrink-0 text-[#7d7364]" />
+          <p className="flex items-center gap-2 text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
+            <Check className="h-3.5 w-3.5 shrink-0 text-[var(--inkwash-7d7364,var(--theme-text-muted))]" />
             <span>Ký quỹ đã đặt trước đó được giữ nguyên.</span>
           </p>
         </SoftCreamCard>
@@ -1322,7 +1345,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         {/* Bottom Publish / Draft Bar */}
         <SoftCreamCard className="space-y-3 p-4">
           {publishValidationError && (
-            <p className="text-[12.5px] font-medium text-[#9c1811]">
+            <p className="text-[12.5px] font-medium text-[var(--inkwash-9c1811,var(--theme-danger))]">
               Chưa thể xuất bản: {publishValidationError}
             </p>
           )}
@@ -1330,7 +1353,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             <button
               type="button"
               onClick={() => saveChapter(true)}
-              className="flex min-h-[42px] w-full items-center justify-center rounded-xl text-[14px] font-medium text-[#1e1b18] transition-colors hover:bg-[#e7d7b8]/60 cursor-pointer"
+              className="flex min-h-[42px] w-full items-center justify-center rounded-xl text-[14px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))] transition-colors hover:bg-[var(--inkwash-e7d7b8,var(--theme-bg-surface-raised))]/60 cursor-pointer"
             >
               Lưu nháp
             </button>
@@ -1413,17 +1436,20 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
       }
 
       const trimmedCover = editCoverUrl.trim();
-      const updatedLanguages = [
-        editLanguage,
-        ...targetStory.languages.filter((l) => l !== editLanguage),
-      ];
+      const originalLanguage = targetStory.isDraft
+        ? editLanguage
+        : targetStory.originalLanguage;
+      const targetLanguages = targetStory.targetLanguages.filter(
+        (languageCode) => languageCode !== originalLanguage,
+      );
 
       onUpdateStory(targetStory.id, {
         title: editTitle.trim(),
         summary: editSummary.trim(),
         genre: editGenre,
         originType: editOriginType,
-        languages: updatedLanguages,
+        originalLanguage,
+        targetLanguages,
         coverVariant: activePreset.variant,
         sealText: editTitle.trim().charAt(0).toUpperCase() || targetStory.sealText,
         customCoverUrl: trimmedCover || undefined,
@@ -1464,7 +1490,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         <button
           type="button"
           onClick={() => setMode({ type: 'hub', tab: 'works' })}
-          className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#4e463c] hover:text-[#1e1b18] cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[var(--inkwash-4e463c,var(--theme-text-primary))] hover:text-[var(--inkwash-1e1b18,var(--theme-text-primary))] cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Quay lại Tác phẩm</span>
@@ -1472,21 +1498,21 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
 
         {/* Top Dark Hero Card */}
         <DarkInkCard className="space-y-2.5">
-          <span className="inline-block rounded bg-[#3b342b] px-2.5 py-1 text-[10.5px] font-semibold tracking-[0.07em] text-[#cbb692] uppercase">
+          <span className="inline-block rounded bg-[var(--inkwash-3b342b,var(--theme-bg-surface-muted))] px-2.5 py-1 text-[10.5px] font-semibold tracking-[0.07em] text-[var(--inkwash-cbb692,var(--theme-text-secondary))] uppercase">
             CHỈNH SỬA TRUYỆN
           </span>
-          <h1 className="font-serif-literary text-[22px] font-semibold text-[#f5ebd6] sm:text-[24px]">
+          <h1 className="font-serif-literary text-[22px] font-semibold text-[var(--inkwash-f5ebd6,var(--theme-text-on-strong))] sm:text-[24px]">
             Cập nhật truyện &amp; giá mở khóa
           </h1>
-          <p className="text-[13px] text-[#c7bca9]">
+          <p className="text-[13px] text-[var(--inkwash-c7bca9,var(--theme-text-secondary))]">
             Sửa bìa, thể loại, mô tả và giá mở chương; định dạng đã khóa.
           </p>
           <div>
-            <span className="inline-block rounded bg-[#494238] px-2.5 py-1 text-[11px] font-semibold tracking-[0.05em] text-[#e7dcc5] uppercase">
+            <span className="inline-block rounded bg-[var(--inkwash-494238,var(--theme-bg-surface-muted))] px-2.5 py-1 text-[11px] font-semibold tracking-[0.05em] text-[var(--inkwash-e7dcc5,var(--theme-text-on-strong))] uppercase">
               {targetStory.isDraft ? 'BẢN NHÁP' : 'ĐÃ XUẤT BẢN'}
             </span>
           </div>
-          <p className="text-[13px] text-[#b4a895]">
+          <p className="text-[13px] text-[var(--inkwash-b4a895,var(--theme-text-secondary))]">
             {targetStory.isDraft
               ? 'Bản nháp · chưa ký quỹ 1.000 INK cho tác phẩm này'
               : 'Đã ký quỹ 1.000 INK cho tác phẩm này'}
@@ -1494,7 +1520,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         </DarkInkCard>
 
         {toastMsg && (
-          <ParchmentScrollBox className="p-3 text-[13.5px] font-medium text-[#8e1711]">
+          <ParchmentScrollBox className="p-3 text-[13.5px] font-medium text-[var(--inkwash-8e1711,var(--theme-danger))]">
             {toastMsg}
           </ParchmentScrollBox>
         )}
@@ -1503,14 +1529,14 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         <ParchmentScrollBox className="space-y-3 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#a41d17] text-[11px] font-bold text-[#faf4e8]">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--inkwash-a41d17,var(--theme-bg-accent))] text-[11px] font-bold text-[var(--inkwash-faf4e8,var(--theme-text-on-strong))]">
                 01
               </span>
-              <h2 className="font-serif-literary text-[17px] font-medium text-[#1e1b18]">
+              <h2 className="font-serif-literary text-[17px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Định dạng tác phẩm
               </h2>
             </div>
-            <span className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+            <span className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-9c1811,var(--theme-danger))] uppercase">
               BẮT BUỘC
             </span>
           </div>
@@ -1518,47 +1544,47 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <ParchmentScrollBox
               className={`p-3.5 ${
-                targetStory.format === 'truyen_chu' ? 'bg-[#b76e3f]/30' : 'opacity-75'
+                targetStory.format === 'truyen_chu' ? 'bg-[var(--inkwash-b76e3f,var(--theme-bg-warning))]/30' : 'opacity-75'
               }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="font-serif-literary text-[15.5px] font-semibold text-[#1e1b18]">
+                  <p className="font-serif-literary text-[15.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                     Truyện chữ
                   </p>
-                  <p className="mt-1 text-[12.5px] leading-snug text-[#4e463c]">
+                  <p className="mt-1 text-[12.5px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                     Soạn chương, chọn số chương miễn phí &amp; giá mở chương
                   </p>
                 </div>
                 {targetStory.format === 'truyen_chu' && (
-                  <Check className="h-4 w-4 shrink-0 text-[#8e1711]" />
+                  <Check className="h-4 w-4 shrink-0 text-[var(--inkwash-8e1711,var(--theme-danger))]" />
                 )}
               </div>
             </ParchmentScrollBox>
 
             <ParchmentScrollBox
               className={`p-3.5 ${
-                targetStory.format === 'truyen_tranh' ? 'bg-[#b76e3f]/30' : 'opacity-75'
+                targetStory.format === 'truyen_tranh' ? 'bg-[var(--inkwash-b76e3f,var(--theme-bg-warning))]/30' : 'opacity-75'
               }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="font-serif-literary text-[15.5px] font-semibold text-[#1e1b18]">
+                  <p className="font-serif-literary text-[15.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                     Truyện tranh
                   </p>
-                  <p className="mt-1 text-[12.5px] leading-snug text-[#4e463c]">
+                  <p className="mt-1 text-[12.5px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                     Trang ảnh chuẩn 1080px, chọn chương miễn phí &amp; giá mở chương
                   </p>
                 </div>
                 {targetStory.format === 'truyen_tranh' && (
-                  <Check className="h-4 w-4 shrink-0 text-[#8e1711]" />
+                  <Check className="h-4 w-4 shrink-0 text-[var(--inkwash-8e1711,var(--theme-danger))]" />
                 )}
               </div>
             </ParchmentScrollBox>
           </div>
 
           <ParchmentScrollBox className="px-3.5 py-2.5">
-            <p className="border-l-2 border-[#6e604b] pl-2.5 text-[12.5px] text-[#4e463c]">
+            <p className="border-l-2 border-[var(--inkwash-6e604b,var(--theme-border))] pl-2.5 text-[12.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
               Định dạng đã bị khóa sau khi xuất bản: {formatLabel}. Muốn đổi định dạng, hãy tạo tác
               phẩm mới.
             </p>
@@ -1569,14 +1595,14 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         <ParchmentScrollBox className="space-y-4 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#a41d17] text-[11px] font-bold text-[#faf4e8]">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--inkwash-a41d17,var(--theme-bg-accent))] text-[11px] font-bold text-[var(--inkwash-faf4e8,var(--theme-text-on-strong))]">
                 02
               </span>
-              <h2 className="font-serif-literary text-[17px] font-medium text-[#1e1b18]">
+              <h2 className="font-serif-literary text-[17px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Thông tin chung &amp; thể loại
               </h2>
             </div>
-            <span className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+            <span className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-9c1811,var(--theme-danger))] uppercase">
               MINH BẠCH
             </span>
           </div>
@@ -1584,8 +1610,8 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           {/* Inner Cover Box */}
           <ParchmentScrollBox className="space-y-3 p-3.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[13.5px] font-medium text-[#1e1b18]">Ảnh bìa truyện</span>
-              <span className="rounded bg-[#eadcc2] px-2 py-0.5 text-[10.5px] font-semibold tracking-[0.05em] text-[#5e5446]">
+              <span className="text-[13.5px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">Ảnh bìa truyện</span>
+              <span className="rounded bg-[var(--inkwash-eadcc2,var(--theme-bg-surface-raised))] px-2 py-0.5 text-[10.5px] font-semibold tracking-[0.05em] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                 CHUẨN 2:3
               </span>
             </div>
@@ -1593,7 +1619,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="w-20 shrink-0">
                 {editCoverUrl.trim() ? (
-                  <div className="relative aspect-[2/3] w-20 overflow-hidden rounded-sm border border-[#2a241e] shadow-sm">
+                  <div className="relative aspect-[2/3] w-20 overflow-hidden rounded-sm border border-[var(--inkwash-2a241e,var(--theme-border))] shadow-sm">
                     <img
                       src={editCoverUrl.trim()}
                       alt="Xem trước ảnh bìa"
@@ -1602,9 +1628,9 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                   </div>
                 ) : (
                   <div
-                    className={`relative flex aspect-[2/3] w-20 items-center justify-center overflow-hidden rounded-sm border border-[#2a241e] bg-gradient-to-b ${activePreset.gradient} shadow-sm`}
+                    className={`relative flex aspect-[2/3] w-20 items-center justify-center overflow-hidden rounded-sm border border-[var(--inkwash-2a241e,var(--theme-border))] bg-gradient-to-b ${activePreset.gradient} shadow-sm`}
                   >
-                    <span className="font-serif-literary text-[22px] text-[#e8dfd0]/85">
+                    <span className="font-serif-literary text-[22px] text-[var(--inkwash-e8dfd0,var(--theme-text-on-strong))]/85">
                       {activePreset.kanji}
                     </span>
                   </div>
@@ -1612,7 +1638,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               </div>
 
               <div className="min-w-0 flex-1 space-y-2">
-                <p className="text-[12px] font-medium text-[#5e5446]">Bìa mẫu</p>
+                <p className="text-[12px] font-medium text-[var(--inkwash-5e5446,var(--theme-text-primary))]">Bìa mẫu</p>
                 <div className="flex flex-wrap gap-2">
                   {COVER_PRESETS.map((preset, idx) => (
                     <InkBrushButton
@@ -1637,9 +1663,9 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                     onChange={(e) => setEditCoverUrl(e.target.value)}
                     placeholder="Dán URL https://... hoặc chọn ảnh từ máy"
                     aria-label="URL ảnh bìa truyện"
-                    className="w-full rounded-full border border-[#cbb793] bg-[#f7f0e2] px-3.5 py-1.5 text-[13px] text-[#1e1b18] placeholder-[#6d6253] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+                    className="w-full rounded-full border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] px-3.5 py-1.5 text-[13px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))] placeholder-[var(--inkwash-6d6253,var(--theme-text-muted))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
                   />
-                  <label className="shrink-0 text-[13px] font-medium text-[#1e1b18] hover:text-[#8e1711] cursor-pointer">
+                  <label className="shrink-0 text-[13px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))] hover:text-[var(--inkwash-8e1711,var(--theme-danger))] cursor-pointer">
                     <span>Chọn ảnh</span>
                     <input
                       type="file"
@@ -1660,7 +1686,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                   </label>
                 </div>
 
-                <p className="text-[11.5px] text-[#4e463c]">
+                <p className="text-[11.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                   {editCoverUrl.trim()
                     ? 'Ảnh tải lên · bắt buộc tỉ lệ 2:3, tối thiểu 400×600 px.'
                     : `Bìa mẫu · ${activePreset.label} · bắt buộc tỉ lệ 2:3, tối thiểu 400×600 px.`}
@@ -1671,7 +1697,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
 
           {/* TÊN TRUYỆN · 3–120 KÝ TỰ */}
           <div className="space-y-1.5">
-            <label className="block text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+            <label className="block text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase">
               TÊN TRUYỆN · 3–120 KÝ TỰ
             </label>
             <input
@@ -1679,13 +1705,13 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               value={editTitle}
               onChange={(e) => setEditTitle(e.target.value)}
               placeholder="Nhập tên truyện..."
-              className="w-full rounded-xl border border-[#cbb793] bg-[#f7f0e2] px-4 py-2.5 text-[14px] text-[#1e1b18] placeholder-[#6d6253] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+              className="w-full rounded-xl border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] px-4 py-2.5 text-[14px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))] placeholder-[var(--inkwash-6d6253,var(--theme-text-muted))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
             />
           </div>
 
           {/* TÓM TẮT NỘI DUNG · TỐI THIỂU 50 KÝ TỰ */}
           <div className="space-y-1.5">
-            <label className="block text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+            <label className="block text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase">
               TÓM TẮT NỘI DUNG · TỐI THIỂU 50 KÝ TỰ
             </label>
             <textarea
@@ -1693,11 +1719,11 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               value={editSummary}
               onChange={(e) => setEditSummary(e.target.value)}
               placeholder="Tóm tắt ngắn gọn để độc giả hiểu câu chuyện trước khi mở chương..."
-              className="font-serif-literary w-full rounded-xl border border-[#cbb793] bg-[#f7f0e2] px-4 py-2.5 text-[14.5px] leading-relaxed text-[#1e1b18] placeholder-[#6d6253] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+              className="font-serif-literary w-full rounded-xl border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] px-4 py-2.5 text-[14.5px] leading-relaxed text-[var(--inkwash-1e1b18,var(--theme-text-primary))] placeholder-[var(--inkwash-6d6253,var(--theme-text-muted))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
             />
             <p
               className={`text-[12px] font-semibold ${
-                editSummary.trim().length >= 50 ? 'text-[#1f6a43]' : 'text-[#7c5c22]'
+                editSummary.trim().length >= 50 ? 'text-[var(--inkwash-1f6a43,var(--theme-success))]' : 'text-[var(--inkwash-7c5c22,var(--theme-warning))]'
               }`}
             >
               {editSummary.trim().length} ký tự ·{' '}
@@ -1709,7 +1735,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
 
           {/* THỂ LOẠI CHÍNH · 8 THỂ LOẠI CHUẨN */}
           <div className="space-y-2">
-            <p className="text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+            <p className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase">
               THỂ LOẠI CHÍNH · 8 THỂ LOẠI CHUẨN
             </p>
             <div className="flex flex-wrap gap-2">
@@ -1731,27 +1757,33 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         {/* Card: NGÔN NGỮ GỐC CỦA TRUYỆN */}
         <ParchmentScrollBox className="space-y-3 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+            <span className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase">
               NGÔN NGỮ GỐC CỦA TRUYỆN
             </span>
-            <span className="rounded bg-[#f0e7d4] px-2 py-0.5 text-[11px] font-semibold text-[#1e1b18]">
+            <span className="rounded bg-[var(--inkwash-f0e7d4,var(--theme-bg-surface-raised))] px-2 py-0.5 text-[11px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
               • {originLangMeta.code}
             </span>
           </div>
 
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="font-serif-literary text-[15.5px] font-semibold text-[#1e1b18]">
-                {originLangMeta.value}
+              <p className="font-serif-literary text-[15.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+                {originLangMeta.label}
               </p>
-              <p className="text-[12px] text-[#5e5446]">{originLangMeta.sub}</p>
+              <p className="text-[12px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">{originLangMeta.sub}</p>
             </div>
-            <InkBrushButton active onClick={() => setShowEditLangModal(true)}>
-              Chọn ngôn ngữ
-            </InkBrushButton>
+            {targetStory.isDraft ? (
+              <InkBrushButton active onClick={() => setShowEditLangModal(true)}>
+                Chọn ngôn ngữ
+              </InkBrushButton>
+            ) : (
+              <span className="text-right text-[11px] leading-snug text-[var(--theme-warning)]">
+                Đã khóa sau khi xuất bản
+              </span>
+            )}
           </div>
 
-          <p className="border-l-2 border-[#6e604b] pl-3 text-[12px] leading-relaxed text-[#4e463c]">
+          <p className="border-l-2 border-[var(--inkwash-6e604b,var(--theme-border))] pl-3 text-[12px] leading-relaxed text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
             Ngôn ngữ gốc quyết định chiều dịch của tin tuyển dịch giả (ví dụ ZH → VI). Đổi ngôn ngữ
             giao diện ở Hồ sơ không làm thay đổi ngôn ngữ gốc của tác phẩm.
           </p>
@@ -1761,14 +1793,14 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         <ParchmentScrollBox className="space-y-3 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#a41d17] text-[11px] font-bold text-[#faf4e8]">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--inkwash-a41d17,var(--theme-bg-accent))] text-[11px] font-bold text-[var(--inkwash-faf4e8,var(--theme-text-on-strong))]">
                 03
               </span>
-              <h2 className="font-serif-literary text-[17px] font-medium text-[#1e1b18]">
+              <h2 className="font-serif-literary text-[17px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Nguồn gốc tác phẩm
               </h2>
             </div>
-            <span className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+            <span className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-9c1811,var(--theme-danger))] uppercase">
               CÔNG KHAI
             </span>
           </div>
@@ -1793,7 +1825,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           </div>
 
           <ParchmentScrollBox className="px-3.5 py-2.5">
-            <p className="border-l-2 border-[#355269] pl-2.5 text-[12.5px] text-[#2c2620]">
+            <p className="border-l-2 border-[var(--inkwash-355269,var(--theme-info))] pl-2.5 text-[12.5px] text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
               {editOriginType === 'original'
                 ? 'Nhãn Tự sáng tác: mở đầy đủ luồng tố cáo bản quyền/sao chép và vi phạm quy chuẩn nội dung.'
                 : 'Nhãn Lấy nguồn từ Web2: cần khai báo nguồn tham chiếu và tuân thủ quy chuẩn cộng đồng.'}
@@ -1805,42 +1837,42 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         <ParchmentScrollBox className="space-y-3.5 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#a41d17] text-[11px] font-bold text-[#faf4e8]">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--inkwash-a41d17,var(--theme-bg-accent))] text-[11px] font-bold text-[var(--inkwash-faf4e8,var(--theme-text-on-strong))]">
                 04
               </span>
-              <h2 className="font-serif-literary text-[17px] font-medium text-[#1e1b18]">
+              <h2 className="font-serif-literary text-[17px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Lựa chọn chương
               </h2>
             </div>
-            <span className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+            <span className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-9c1811,var(--theme-danger))] uppercase">
               {targetStory.format === 'truyen_chu' ? 'TRUYỆN CHỮ' : 'TRUYỆN TRANH'}
             </span>
           </div>
 
           <div>
-            <span className="inline-block rounded bg-[#f0e7d4] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#1e1b18]">
+            <span className="inline-block rounded bg-[var(--inkwash-f0e7d4,var(--theme-bg-surface-raised))] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
               • {targetStory.chapters.length} chương hiện có
             </span>
           </div>
 
           <div className="space-y-2">
-            <p className="text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+            <p className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase">
               CHỌN CHƯƠNG ĐỂ SỬA
             </p>
 
             {selectedChapter ? (
               <ParchmentScrollBox className="flex items-center justify-between gap-3 p-3.5">
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-[10.5px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+                  <p className="text-[10.5px] font-semibold tracking-[0.06em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase">
                     CHƯƠNG ĐANG SỬA
                   </p>
-                  <p className="font-serif-literary truncate text-[15px] font-semibold text-[#1e1b18]">
+                  <p className="font-serif-literary truncate text-[15px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                     {`Chương ${selectedChapter.number} · ${
                       selectedChapter.title.replace(/^Chương\s*\d+\s*[:·-]?\s*/i, '') ||
                       selectedChapter.title
                     }`}
                   </p>
-                  <p className="text-[12px] text-[#5e5446]">
+                  <p className="text-[12px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                     {selectedChapter.inkCost === 0
                       ? 'Miễn phí'
                       : `${selectedChapter.inkCost} INK`}{' '}
@@ -1856,32 +1888,32 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 </InkBrushButton>
               </ParchmentScrollBox>
             ) : (
-              <p className="text-[13px] text-[#5e5446]">Tác phẩm chưa có chương nào.</p>
+              <p className="text-[13px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">Tác phẩm chưa có chương nào.</p>
             )}
           </div>
 
           {selectedChapter && (
             <>
-              <div className="border-t border-[#8b7348]/35" />
+              <div className="border-t border-[var(--inkwash-8b7348,var(--theme-border-accent))]/35" />
 
               <div className="space-y-1.5">
-                <label className="block text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+                <label className="block text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase">
                   TIÊU ĐỀ CHƯƠNG
                 </label>
                 <input
                   type="text"
                   value={editChTitle}
                   onChange={(e) => setEditChTitle(e.target.value)}
-                  className="w-full rounded-xl border border-[#cbb793] bg-[#f7f0e2] px-4 py-2 text-[14px] text-[#1e1b18] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+                  className="w-full rounded-xl border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] px-4 py-2 text-[14px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
                 />
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+                  <span className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase">
                     GIÁ MỞ KHÓA
                   </span>
-                  <span className="text-[12px] text-[#5e5446]">Giá hiện tại</span>
+                  <span className="text-[12px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">Giá hiện tại</span>
                 </div>
 
                 <div className="flex items-center gap-2.5">
@@ -1891,9 +1923,9 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                     value={editChCost}
                     onChange={(e) => setEditChCost(e.target.value)}
                     aria-label="Giá mở khóa chương INK"
-                    className="font-mono-web3 w-24 rounded-xl border border-[#cbb793] bg-[#f7f0e2] px-3.5 py-2 text-center text-[14px] font-semibold text-[#1e1b18] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+                    className="font-mono-web3 w-24 rounded-xl border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] px-3.5 py-2 text-center text-[14px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
                   />
-                  <span className="text-[13px] font-medium text-[#6d5939]">INK</span>
+                  <span className="text-[13px] font-medium text-[var(--inkwash-6d5939,var(--theme-warning))]">INK</span>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
@@ -1915,19 +1947,19 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                   ))}
                 </div>
 
-                <p className="text-[12px] text-[#4e463c]">
+                <p className="text-[12px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                   Giá chỉ áp dụng cho chương này; không in thêm INK và không đổi giá chương khác.
                 </p>
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <label className="text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+                  <label className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase">
                     {targetStory.format === 'truyen_chu'
                       ? 'NỘI DUNG CHƯƠNG'
                       : 'KỊCH BẢN / MÔ TẢ TRANG ẢNH 1080PX'}
                   </label>
-                  <span className="text-[12px] text-[#5e5446] tabular-nums">
+                  <span className="text-[12px] text-[var(--inkwash-5e5446,var(--theme-text-primary))] tabular-nums">
                     {editChWords} từ · {editChChars} ký tự · {editChParagraphs} đoạn
                   </span>
                 </div>
@@ -1935,7 +1967,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                   rows={5}
                   value={editChBody}
                   onChange={(e) => setEditChBody(e.target.value)}
-                  className="font-serif-literary w-full rounded-xl border border-[#cbb793] bg-[#f7f0e2] px-4 py-2.5 text-[14.5px] leading-relaxed text-[#1e1b18] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+                  className="font-serif-literary w-full rounded-xl border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] px-4 py-2.5 text-[14.5px] leading-relaxed text-[var(--inkwash-1e1b18,var(--theme-text-primary))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
                 />
               </div>
             </>
@@ -1946,8 +1978,8 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             <p
               className={`border-l-2 pl-2.5 text-[12.5px] font-medium ${
                 editValidationError
-                  ? 'border-[#9c1811] text-[#9c1811]'
-                  : 'border-[#1f6a43] text-[#1e1b18]'
+                  ? 'border-[var(--inkwash-9c1811,var(--theme-border-accent))] text-[var(--inkwash-9c1811,var(--theme-danger))]'
+                  : 'border-[var(--inkwash-1f6a43,var(--theme-success))] text-[var(--inkwash-1e1b18,var(--theme-text-primary))]'
               }`}
             >
               {editValidationError || 'Chỉnh sửa hợp lệ · có thể lưu thay đổi.'}
@@ -1955,16 +1987,16 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           </ParchmentScrollBox>
 
           <div className="space-y-1 text-[12px]">
-            <p className="flex items-center gap-2 text-[#1f6a43]">
+            <p className="flex items-center gap-2 text-[var(--inkwash-1f6a43,var(--theme-success))]">
               <Check className="h-3.5 w-3.5 shrink-0" />
               <span>Không kèm bài test khi đăng hoặc cập nhật chương.</span>
             </p>
-            <p className="flex items-center gap-2 text-[#4e463c]">
-              <Check className="h-3.5 w-3.5 shrink-0 text-[#6d6253]" />
+            <p className="flex items-center gap-2 text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+              <Check className="h-3.5 w-3.5 shrink-0 text-[var(--inkwash-6d6253,var(--theme-text-muted))]" />
               <span>Không có âm thanh trong chương.</span>
             </p>
-            <p className="flex items-center gap-2 text-[#4e463c]">
-              <Check className="h-3.5 w-3.5 shrink-0 text-[#6d6253]" />
+            <p className="flex items-center gap-2 text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+              <Check className="h-3.5 w-3.5 shrink-0 text-[var(--inkwash-6d6253,var(--theme-text-muted))]" />
               <span>Ký quỹ đã đặt trước đó được giữ nguyên.</span>
             </p>
           </div>
@@ -1974,14 +2006,14 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         <ParchmentScrollBox className="space-y-3.5 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#a41d17] text-[11px] font-bold text-[#faf4e8]">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--inkwash-a41d17,var(--theme-bg-accent))] text-[11px] font-bold text-[var(--inkwash-faf4e8,var(--theme-text-on-strong))]">
                 05
               </span>
-              <h2 className="font-serif-literary text-[17px] font-medium text-[#1e1b18]">
+              <h2 className="font-serif-literary text-[17px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Xác nhận &amp; lưu thay đổi
               </h2>
             </div>
-            <span className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+            <span className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-9c1811,var(--theme-danger))] uppercase">
               BƯỚC CUỐI
             </span>
           </div>
@@ -1994,7 +2026,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 editCoverUrl.trim() ? 'Ảnh tải lên' : `Bìa mẫu · ${activePreset.label}`,
               ],
               ['Thể loại', editGenre],
-              ['Ngôn ngữ gốc', `${originLangMeta.code} · ${originLangMeta.value}`],
+              ['Ngôn ngữ gốc', `${originLangMeta.code} · ${originLangMeta.label}`],
               ['Nguồn gốc', editOriginType === 'original' ? 'Tự sáng tác' : 'Lấy nguồn từ Web2'],
               ['Ký quỹ', targetStory.isDraft ? 'Bản nháp · chưa ký quỹ' : '1.000 INK · 180 ngày'],
               ['Chương đang sửa', shortChapterLabel],
@@ -2002,15 +2034,15 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               ['Nội dung', `${editChWords} từ · ${editChChars} ký tự · ${editChParagraphs} đoạn`],
             ].map(([k, v]) => (
               <div key={k} className="flex items-center justify-between gap-3">
-                <span className="text-[#5e5446]">{k}</span>
-                <span className="text-right font-medium text-[#1e1b18]">{v}</span>
+                <span className="text-[var(--inkwash-5e5446,var(--theme-text-primary))]">{k}</span>
+                <span className="text-right font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">{v}</span>
               </div>
             ))}
           </ParchmentScrollBox>
 
           <ParchmentScrollBox className="px-3.5 py-2">
-            <p className="flex items-start gap-2 text-[12.5px] text-[#2c2620]">
-              <span className="font-bold text-[#355269]">!</span>
+            <p className="flex items-start gap-2 text-[12.5px] text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
+              <span className="font-bold text-[var(--inkwash-355269,var(--theme-info))]">!</span>
               <span>
                 {targetStory.isDraft
                   ? 'Bản nháp chưa khóa ký quỹ 1.000 INK. Khi xuất bản chính thức mới áp dụng ký quỹ 180 ngày theo snapshot.'
@@ -2019,7 +2051,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             </p>
           </ParchmentScrollBox>
 
-          <p className="text-[12.5px] text-[#4e463c]">
+          <p className="text-[12.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
             Định dạng {formatLabel} đã khóa sau khi xuất bản. Lưu chỉnh sửa không đặt cọc lại và
             không kèm bài test.
           </p>
@@ -2028,8 +2060,8 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             <p
               className={`border-l-2 pl-2.5 text-[12.5px] font-medium ${
                 editValidationError
-                  ? 'border-[#9c1811] text-[#9c1811]'
-                  : 'border-[#1f6a43] text-[#1e1b18]'
+                  ? 'border-[var(--inkwash-9c1811,var(--theme-border-accent))] text-[var(--inkwash-9c1811,var(--theme-danger))]'
+                  : 'border-[var(--inkwash-1f6a43,var(--theme-success))] text-[var(--inkwash-1e1b18,var(--theme-text-primary))]'
               }`}
             >
               {editValidationError || 'Chỉnh sửa hợp lệ · có thể lưu thay đổi.'}
@@ -2042,7 +2074,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         </ParchmentScrollBox>
 
         {/* Bottom Policy Footnote */}
-        <p className="border-l-2 border-[#6e604b] pl-3 text-[12px] leading-relaxed text-[#4e463c]">
+        <p className="border-l-2 border-[var(--inkwash-6e604b,var(--theme-border))] pl-3 text-[12px] leading-relaxed text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
           Lưu chỉnh sửa không đặt cọc lại, không kèm bài test. Định dạng NOVEL/COMIC giữ nguyên sau
           khi xuất bản. Bài test dịch nằm ở mục Đăng tin tuyển dịch giả.
         </p>
@@ -2067,14 +2099,14 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                         setShowEditChapterPicker(false);
                       }}
                       className={`flex items-center justify-between gap-3 p-3.5 ${
-                        isCurrent ? 'bg-[#b76e3f]/25' : ''
+                        isCurrent ? 'bg-[var(--inkwash-b76e3f,var(--theme-bg-warning))]/25' : ''
                       }`}
                     >
                       <div className="min-w-0">
-                        <p className="font-serif-literary truncate text-[14.5px] font-semibold text-[#1e1b18]">
+                        <p className="font-serif-literary truncate text-[14.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                           {ch.title}
                         </p>
-                        <p className="text-[12px] text-[#5e5446]">
+                        <p className="text-[12px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                           {ch.inkCost === 0 ? 'Miễn phí' : `${ch.inkCost} INK`}
                           {ch.isDraft ? ' · Bản nháp' : ''}
                         </p>
@@ -2124,14 +2156,14 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                   className="flex items-center justify-between p-3"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="font-mono-web3 flex h-7 w-7 items-center justify-center rounded border border-[#8e8475] bg-[#f7efde] text-[11px] font-bold">
+                    <span className="font-mono-web3 flex h-7 w-7 items-center justify-center rounded border border-[var(--inkwash-8e8475,var(--theme-border))] bg-[var(--inkwash-f7efde,var(--theme-bg-surface-raised))] text-[11px] font-bold">
                       {opt.code}
                     </span>
                     <div>
-                      <p className="font-serif-literary text-[14.5px] font-semibold text-[#1e1b18]">
-                        {opt.value}
+                      <p className="font-serif-literary text-[14.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+                        {opt.label}
                       </p>
-                      <p className="text-[11.5px] text-[#5e5446]">{opt.sub}</p>
+                      <p className="text-[11.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">{opt.sub}</p>
                     </div>
                   </div>
                   {editLanguage === opt.value && <SealStampBadge text="Đang chọn" />}
@@ -2164,14 +2196,14 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         <button
           type="button"
           onClick={() => setMode({ type: 'hub', tab: 'translations' })}
-          className="inline-flex items-center gap-1 text-[13.5px] font-medium text-[#2c2620] hover:text-[#8e1711] cursor-pointer"
+          className="inline-flex items-center gap-1 text-[13.5px] font-medium text-[var(--inkwash-2c2620,var(--theme-text-primary))] hover:text-[var(--inkwash-8e1711,var(--theme-danger))] cursor-pointer"
         >
           <ChevronLeft className="h-4 w-4" />
           <span>Quay lại</span>
         </button>
 
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <h1 className="font-serif-literary text-[25px] font-medium tracking-tight text-[#1c1916]">
+          <h1 className="font-serif-literary text-[25px] font-medium tracking-tight text-[var(--inkwash-1c1916,var(--theme-text-primary))]">
             Dịch thuật sáng tác
           </h1>
           <InkBrushButton
@@ -2182,6 +2214,12 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             Cách hoạt động
           </InkBrushButton>
         </div>
+
+        <R38FeatureGate title="Offer dịch và escrow" />
+        <ParchmentScrollBox className="p-3 text-[12px] leading-relaxed text-[var(--theme-danger)]">
+          Tin tuyển, ứng viên, trạng thái nghiệm thu và số INK ở đây là dữ liệu mẫu local; chưa có
+          offer ID, reservation hay escrow do máy chủ xác nhận.
+        </ParchmentScrollBox>
 
         <SegmentedInkTrack
           tabs={[
@@ -2195,7 +2233,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         />
 
         {toastMsg && (
-          <ParchmentScrollBox className="p-3 text-[13.5px] font-medium text-[#8e1711]">
+          <ParchmentScrollBox className="p-3 text-[13.5px] font-medium text-[var(--inkwash-8e1711,var(--theme-danger))]">
             {toastMsg}
           </ParchmentScrollBox>
         )}
@@ -2204,31 +2242,22 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           <div className="space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="font-serif-literary text-[19px] font-medium text-[#1c1916]">
+                <h2 className="font-serif-literary text-[19px] font-medium text-[var(--inkwash-1c1916,var(--theme-text-primary))]">
                   Tin tuyển theo ngôn ngữ
                 </h2>
-                <p className="mt-0.5 text-[12.5px] text-[#5e5446]">
+                <p className="mt-0.5 text-[12.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                   Mỗi ngôn ngữ một tin mở · tỷ lệ chia khóa theo hợp đồng
                 </p>
               </div>
-              <InkBrushButton
-                variant="lang"
-                active
-                onClick={() => {
-                  setNewJobStoryId(myStories[0]?.id || stories[0]?.id || '');
-                  setShowNewJobModal(true);
-                }}
-              >
-                Đăng tin mới
-              </InkBrushButton>
+              <VermilionSealButton disabled>Đăng tin chưa khả dụng</VermilionSealButton>
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-[12.5px] text-[#5e5446]">Bộ lọc theo bộ truyện</label>
+              <label className="block text-[12.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">Bộ lọc theo bộ truyện</label>
               <select
                 value={authorTransStoryFilter}
                 onChange={(e) => setAuthorTransStoryFilter(e.target.value)}
-                className="ink-choice-field w-full rounded-xl border border-[#cbb793] bg-[#f7f0e2] px-4 py-2.5 text-[14px] text-[#1e1b18] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+                className="ink-choice-field w-full rounded-xl border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] px-4 py-2.5 text-[14px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
               >
                 <option value="all">Tất cả bộ truyện</option>
                 {(myStories.length > 0 ? myStories : stories).map((s) => (
@@ -2241,9 +2270,9 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
 
             {filteredAuthorJobs.length === 0 ? (
               <ParchmentScrollBox className="space-y-1 p-4">
-                <p className="font-medium text-[14px] text-[#1e1b18]">Chưa có tin tuyển nào</p>
-                <p className="text-[13px] text-[#4e463c]">
-                  Bấm Đăng tin mới để tuyển dịch giả cho tác phẩm của bạn.
+                <p className="font-medium text-[14px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">Chưa có tin tuyển nào</p>
+                <p className="text-[13px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                  Tin tuyển thực sẽ xuất hiện khi dịch vụ offer phía máy chủ được bật.
                 </p>
               </ParchmentScrollBox>
             ) : (
@@ -2251,14 +2280,14 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 {filteredAuthorJobs.map((job) => (
                   <ParchmentScrollBox key={job.id} className="space-y-2 p-4">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="font-serif-literary text-[15.5px] font-semibold text-[#1e1b18]">
+                      <p className="font-serif-literary text-[15.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                         {job.storyTitle} · {job.chapterTitle}
                       </p>
-                      <SealStampBadge text={job.status} />
+                      <SealStampBadge text={`Mẫu · ${job.status}`} />
                     </div>
-                    <p className="text-[12.5px] text-[#4e463c]">
+                    <p className="text-[12.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                       {job.sourceLang} → <strong>{job.targetLang}</strong> · Thưởng{' '}
-                      <span className="font-mono-web3 font-semibold text-[#8e1711]">
+                      <span className="font-mono-web3 font-semibold text-[var(--inkwash-8e1711,var(--theme-danger))]">
                         {job.bountyInk} INK
                       </span>
                     </p>
@@ -2272,7 +2301,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         {authorTransTab === 'applicants' && (
           <div className="space-y-3">
             {applicantJobs.length === 0 ? (
-              <ParchmentScrollBox className="p-4 text-[13.5px] text-[#4e463c]">
+              <ParchmentScrollBox className="p-4 text-[13.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                 Chưa có dịch giả ứng tuyển hoặc bản dịch chờ nghiệm thu.
               </ParchmentScrollBox>
             ) : (
@@ -2280,31 +2309,25 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 <ParchmentScrollBox key={job.id} className="space-y-2.5 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <p className="font-serif-literary text-[15.5px] font-bold text-[#1e1b18]">
+                      <p className="font-serif-literary text-[15.5px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                         {job.storyTitle} · {job.chapterTitle}
                       </p>
-                      <p className="text-[12.5px] text-[#4e463c]">
+                      <p className="text-[12.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                         {job.sourceLang} → {job.targetLang} · Dịch giả:{' '}
                         {job.translatorName || 'Cộng đồng'}
                       </p>
                     </div>
-                    <SealStampBadge text={job.status} />
+                    <SealStampBadge text={`Mẫu · ${job.status}`} />
                   </div>
                   {job.draftTranslation && (
-                    <div className="rounded border border-[#2a241e]/20 bg-[#fbf7ee]/85 p-3 text-[13px] text-[#2c2620]">
+                    <div className="rounded border border-[var(--inkwash-2a241e,var(--theme-border))]/20 bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))]/85 p-3 text-[13px] text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
                       <p className="font-serif-literary leading-relaxed">{job.draftTranslation}</p>
                     </div>
                   )}
                   {job.status === 'Chờ duyệt' && (
                     <div className="flex justify-end">
-                      <VermilionSealButton
-                        onClick={() => {
-                          onApproveTranslationJob(job.id);
-                          notify(`Đã nghiệm thu bản dịch ${job.targetLang}!`);
-                        }}
-                      >
-                        <CheckCircle2 className="h-4 w-4" />
-                        <span>Nghiệm thu &amp; Giải ngân</span>
+                      <VermilionSealButton disabled>
+                        Nghiệm thu chưa khả dụng
                       </VermilionSealButton>
                     </div>
                   )}
@@ -2317,10 +2340,10 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         {authorTransTab === 'reports' && (
           <div className="space-y-3">
             <ParchmentScrollBox className="space-y-1.5 p-4">
-              <p className="font-medium text-[14.5px] text-[#1e1b18]">
+              <p className="font-medium text-[14.5px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Tố cáo bản dịch kém chất lượng / dịch máy lậu
               </p>
-              <p className="text-[13px] text-[#4e463c]">
+              <p className="text-[13px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                 {myReports.filter((r) => r.targetType === 'Bản dịch').length === 0
                   ? 'Chưa ghi nhận tố cáo bản dịch nào từ tác phẩm của bạn.'
                   : `${myReports.filter((r) => r.targetType === 'Bản dịch').length} hồ sơ tố cáo bản dịch đang theo dõi.`}
@@ -2330,29 +2353,27 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         )}
 
         {authorTransTab === 'stats' && (
-          <div className="grid grid-cols-3 gap-2.5">
-            <ParchmentScrollBox className="p-3.5">
-              <p className="text-[11px] font-semibold text-[#6d5939] uppercase">TIN ĐANG MỞ</p>
-              <p className="font-mono-web3 mt-1 text-[20px] font-semibold text-[#1e1b18]">
-                {authorCreatedJobs.filter((j) => j.status === 'Mở nhận').length}
-              </p>
-            </ParchmentScrollBox>
-            <ParchmentScrollBox className="p-3.5">
-              <p className="text-[11px] font-semibold text-[#6d5939] uppercase">ĐÃ NGHIỆM THU</p>
-              <p className="font-mono-web3 mt-1 text-[20px] font-semibold text-[#1e1b18]">
-                {translationJobs.filter((j) => j.status === 'Đã nghiệm thu').length}
-              </p>
-            </ParchmentScrollBox>
-            <ParchmentScrollBox className="p-3.5">
-              <p className="text-[11px] font-semibold text-[#6d5939] uppercase">TỔNG THƯỞNG INK</p>
-              <p className="font-mono-web3 mt-1 text-[20px] font-semibold text-[#8e1711]">
-                {translationJobs
-                  .filter((j) => j.status === 'Đã nghiệm thu')
-                  .reduce((a, b) => a + b.bountyInk, 0)}{' '}
-                INK
-              </p>
-            </ParchmentScrollBox>
-          </div>
+          <>
+            <div className="grid grid-cols-3 gap-2.5">
+              <ParchmentScrollBox className="p-3.5">
+                <p className="text-[11px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-warning))] uppercase">TIN MẪU LOCAL</p>
+                <p className="font-mono-web3 mt-1 text-[20px] font-semibold text-[var(--theme-text-primary)]">
+                  {authorCreatedJobs.filter((j) => j.status === 'Mở nhận').length}
+                </p>
+              </ParchmentScrollBox>
+              <ParchmentScrollBox className="p-3.5">
+                <p className="text-[11px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-warning))] uppercase">NGHIỆM THU MẪU</p>
+                <p className="font-mono-web3 mt-1 text-[20px] font-semibold text-[var(--theme-warning)]">—</p>
+              </ParchmentScrollBox>
+              <ParchmentScrollBox className="p-3.5">
+                <p className="text-[11px] font-semibold text-[var(--theme-warning)] uppercase">THU NHẬP XÁC MINH</p>
+                <p className="font-mono-web3 mt-1 text-[20px] font-semibold text-[var(--inkwash-6d5939,var(--theme-danger))]">—</p>
+              </ParchmentScrollBox>
+            </div>
+            <p className="text-[11.5px] leading-relaxed text-[var(--theme-danger)]">
+              Các con số trên là dữ liệu minh họa, không phải hợp đồng, quyết định nghiệm thu hay journal thanh toán.
+            </p>
+          </>
         )}
 
         {/* Modal: Cách hoạt động (Dịch thuật sáng tác) */}
@@ -2363,7 +2384,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             onClose={() => setShowHowAuthorTransModal(false)}
             maxWidthClass="max-w-md"
           >
-            <div className="space-y-3 text-[13.5px] leading-relaxed text-[#2c2620]">
+            <div className="space-y-3 text-[13.5px] leading-relaxed text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
               <ParchmentScrollBox className="p-3.5">
                 1. Mỗi ngôn ngữ đích chỉ mở một tin tuyển đang hoạt động cho mỗi bộ truyện để đảm
                 bảo nhất quán văn phong.
@@ -2374,7 +2395,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               </ParchmentScrollBox>
               <ParchmentScrollBox className="p-3.5">
                 3. Khi nghiệm thu bản dịch đạt chuẩn, hệ thống giải ngân thưởng INK từ Escrow và
-                mở khóa ngôn ngữ mới trên trang Khám phá.
+                mở khóa ngôn ngữ mới trên trang Khám phá. Luồng này hiện chỉ là mô tả; chưa có settlement thật.
               </ParchmentScrollBox>
             </div>
           </ParchmentModalShell>
@@ -2391,37 +2412,47 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                const picked =
-                  stories.find((s) => s.id === newJobStoryId) || myStories[0] || stories[0];
+                const picked = newJobStory;
                 if (!picked) {
                   notify('Vui lòng xuất bản ít nhất 1 truyện trước khi đăng tin tuyển.');
                   setShowNewJobModal(false);
                   return;
                 }
-                const sourceLang = picked.languages[0] || 'Tiếng Việt';
+                const sourceLang = picked.originalLanguage;
+                if (selectedNewJobTarget === sourceLang) {
+                  notify('Ngôn ngữ đích phải khác ngôn ngữ gốc.');
+                  return;
+                }
                 onCreateTranslationJob(
                   picked.id,
                   picked.title,
                   sourceLang,
-                  newJobTargetLang,
+                  selectedNewJobTarget,
                   Math.max(10, Number(newJobBounty) || 40),
                   newJobChapterTitle.trim() || 'Chương 1',
                   newJobExcerpt.trim() || picked.summary
                 );
                 setShowNewJobModal(false);
                 setNewJobExcerpt('');
-                notify(`Đã đăng tin tuyển dịch ${sourceLang} → ${newJobTargetLang}!`);
+                notify(`Đã đăng tin tuyển dịch ${sourceLang} → ${selectedNewJobTarget}!`);
               }}
               className="space-y-3.5"
             >
               <div>
-                <label className="mb-1 block text-[12.5px] font-semibold text-[#1e1b18]">
+                <label className="mb-1 block text-[12.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                   Chọn bộ truyện
                 </label>
                 <select
                   value={newJobStoryId}
-                  onChange={(e) => setNewJobStoryId(e.target.value)}
-                  className="ink-choice-field w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2 text-[13.5px]"
+                  onChange={(e) => {
+                    setNewJobStoryId(e.target.value);
+                    const selectedStory = stories.find((story) => story.id === e.target.value);
+                    const firstValidTarget = ORIGIN_LANGUAGE_OPTIONS.find(
+                      (option) => option.value !== selectedStory?.originalLanguage,
+                    );
+                    if (firstValidTarget) setNewJobTargetLang(firstValidTarget.value);
+                  }}
+                  className="ink-choice-field w-full rounded border border-[var(--theme-border)] bg-[var(--theme-bg-surface-raised)] px-3 py-2 text-[13.5px]"
                 >
                   {(myStories.length > 0 ? myStories : stories).map((s) => (
                     <option key={s.id} value={s.id}>
@@ -2432,23 +2463,23 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="mb-1 block text-[12.5px] font-semibold text-[#1e1b18]">
+                  <label className="mb-1 block text-[12.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                     Ngôn ngữ đích
                   </label>
                   <select
-                    value={newJobTargetLang}
-                    onChange={(e) => setNewJobTargetLang(e.target.value as TranslationLanguage)}
-                    className="ink-choice-field w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-2.5 py-2 text-[13px]"
+                    value={selectedNewJobTarget}
+                    onChange={(e) => setNewJobTargetLang(e.target.value as ContentLanguageCode)}
+                    className="ink-choice-field w-full rounded border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] px-2.5 py-2 text-[13px]"
                   >
-                    {ORIGIN_LANGUAGE_OPTIONS.map((opt) => (
+                    {newJobTargetOptions.map((opt) => (
                       <option key={opt.value} value={opt.value}>
-                        {opt.value}
+                        {opt.label}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-[12.5px] font-semibold text-[#1e1b18]">
+                  <label className="mb-1 block text-[12.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                     Thưởng (INK)
                   </label>
                   <input
@@ -2456,23 +2487,23 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                     min="10"
                     value={newJobBounty}
                     onChange={(e) => setNewJobBounty(e.target.value)}
-                    className="font-mono-web3 w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2 text-[13.5px]"
+                    className="font-mono-web3 w-full rounded border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] px-3 py-2 text-[13.5px]"
                   />
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-[12.5px] font-semibold text-[#1e1b18]">
+                <label className="mb-1 block text-[12.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                   Tên chương thử thách
                 </label>
                 <input
                   type="text"
                   value={newJobChapterTitle}
                   onChange={(e) => setNewJobChapterTitle(e.target.value)}
-                  className="w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2 text-[13.5px]"
+                  className="w-full rounded border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] px-3 py-2 text-[13.5px]"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[12.5px] font-semibold text-[#1e1b18]">
+                <label className="mb-1 block text-[12.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                   Đoạn trích kiểm tra năng lực
                 </label>
                 <textarea
@@ -2480,7 +2511,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                   value={newJobExcerpt}
                   onChange={(e) => setNewJobExcerpt(e.target.value)}
                   placeholder="Dán đoạn trích ngắn từ chương để dịch giả thử sức..."
-                  className="w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2 text-[13px]"
+                  className="w-full rounded border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] px-3 py-2 text-[13px]"
                 />
               </div>
               <div className="flex justify-end gap-2">
@@ -2529,7 +2560,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           <button
             type="button"
             onClick={() => setMode({ type: 'hub', tab: 'translations' })}
-            className="inline-flex items-center gap-1 text-[13.5px] font-medium text-[#2c2620] hover:text-[#8e1711] cursor-pointer"
+            className="inline-flex items-center gap-1 text-[13.5px] font-medium text-[var(--inkwash-2c2620,var(--theme-text-primary))] hover:text-[var(--inkwash-8e1711,var(--theme-danger))] cursor-pointer"
           >
             <ChevronLeft className="h-4 w-4" />
             <span>Quay lại</span>
@@ -2544,9 +2575,15 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           </InkBrushButton>
         </div>
 
-        <h1 className="font-serif-literary text-[25px] font-medium tracking-tight text-[#1c1916]">
+        <h1 className="font-serif-literary text-[25px] font-medium tracking-tight text-[var(--inkwash-1c1916,var(--theme-text-primary))]">
           Trung tâm dịch thuật
         </h1>
+
+        <R38FeatureGate title="Marketplace dịch giả" />
+        <ParchmentScrollBox className="p-3 text-[12px] leading-relaxed text-[var(--theme-danger)]">
+          Mọi tin tuyển, chứng chỉ và workspace hiển thị trong màn hình này là ví dụ local. Chưa thể nhận
+          việc, nộp bản dịch hoặc ghi nhận thu nhập bằng dữ liệu mẫu.
+        </ParchmentScrollBox>
 
         <SegmentedInkTrack
           tabs={[
@@ -2559,7 +2596,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         />
 
         {toastMsg && (
-          <ParchmentScrollBox className="p-3 text-[13.5px] font-medium text-[#8e1711]">
+          <ParchmentScrollBox className="p-3 text-[13.5px] font-medium text-[var(--inkwash-8e1711,var(--theme-danger))]">
             {toastMsg}
           </ParchmentScrollBox>
         )}
@@ -2570,35 +2607,37 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             <ParchmentScrollBox className="space-y-3 p-4">
               {!isCertActive ? (
                 <>
-                  <p className="font-medium text-[14px] text-[#1e1b18]">
-                    Bạn chưa có chứng chỉ dịch giả nào.
+                  <p className="font-medium text-[14px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+                    Chưa có chứng chỉ dịch giả được máy chủ xác nhận.
                   </p>
-                  <p className="text-[13px] leading-relaxed text-[#2c2620]">
-                    Mọi tin tuyển bên dưới vẫn hiển thị để bạn xem; chỉ tin khớp đúng chiều Chứng
-                    chỉ Dịch giả ACTIVE mới nhận được. Thi chứng chỉ miễn phí.
+                  <p className="text-[13px] leading-relaxed text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
+                    Chứng chỉ và điều kiện phù hợp bên dưới chỉ là dữ liệu mẫu; không thể dùng để nhận offer.
                   </p>
-                  <VermilionSealButton onClick={onOpenTranslatorExam} className="w-full">
-                    Thi Chứng chỉ Dịch giả
+                  <VermilionSealButton disabled className="w-full">
+                    Chứng chỉ chưa khả dụng
                   </VermilionSealButton>
                 </>
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="font-medium text-[14px] text-[#1e1b18]">
-                      Chứng chỉ Dịch giả ACTIVE · {translatorCert?.certCode}
+                    <p className="font-medium text-[14px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
+                      Chứng chỉ dịch giả mẫu · chưa xác minh bởi server
                     </p>
-                    <p className="text-[12.5px] text-[#4e463c]">
-                      Cặp ngôn ngữ được cấp phép: {translatorCert?.language || 'Đa ngôn ngữ'}
+                    <p className="text-[12.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      Cặp ngôn ngữ được cấp phép:{' '}
+                      {translatorCert?.languageScope?.role === 'TRANSLATOR'
+                        ? `${translatorCert.languageScope.sourceLanguage.toUpperCase()} → ${translatorCert.languageScope.targetLanguage.toUpperCase()}`
+                        : 'Chưa xác định'}
                     </p>
                   </div>
-                  <SealStampBadge text="ACTIVE" />
+                  <SealStampBadge text="Mẫu local" />
                 </div>
               )}
             </ParchmentScrollBox>
 
             {/* Filter Card: TÌM & LỌC TIN TUYỂN DỤNG */}
             <ParchmentScrollBox className="space-y-3 p-4">
-              <p className="text-[11.5px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+              <p className="text-[11.5px] font-semibold tracking-[0.06em] text-[var(--inkwash-9c1811,var(--theme-danger))] uppercase">
                 TÌM &amp; LỌC TIN TUYỂN DỤNG
               </p>
 
@@ -2608,8 +2647,8 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                   onClick={() => setTransFilterMode('all')}
                   className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
                     transFilterMode === 'all'
-                      ? 'bg-[#a41d17] text-[#faf4e8]'
-                      : 'border border-[#b9a37d] bg-[#e5d2b0] text-[#2c2620]'
+                      ? 'bg-[var(--inkwash-a41d17,var(--theme-bg-accent))] text-[var(--inkwash-faf4e8,var(--theme-text-on-strong))]'
+                      : 'border border-[var(--inkwash-b9a37d,var(--theme-border))] bg-[var(--inkwash-e5d2b0,var(--theme-bg-surface-raised))] text-[var(--inkwash-2c2620,var(--theme-text-primary))]'
                   }`}
                 >
                   Tất cả tin
@@ -2619,8 +2658,8 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                   onClick={() => setTransFilterMode('eligible')}
                   className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
                     transFilterMode === 'eligible'
-                      ? 'bg-[#a41d17] text-[#faf4e8]'
-                      : 'border border-[#b9a37d] bg-[#e5d2b0] text-[#2c2620]'
+                      ? 'bg-[var(--inkwash-a41d17,var(--theme-bg-accent))] text-[var(--inkwash-faf4e8,var(--theme-text-on-strong))]'
+                      : 'border border-[var(--inkwash-b9a37d,var(--theme-border))] bg-[var(--inkwash-e5d2b0,var(--theme-bg-surface-raised))] text-[var(--inkwash-2c2620,var(--theme-text-primary))]'
                   }`}
                 >
                   Có thể nhận
@@ -2633,7 +2672,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 onChange={(e) => setTransSearchQuery(e.target.value)}
                 placeholder="Tìm truyện, tác giả, thể loại..."
                 aria-label="Tìm truyện, tác giả, thể loại"
-                className="w-full rounded-full border border-[#cbb793] bg-[#f7f0e2] px-4 py-2 text-[14px] text-[#1e1b18] placeholder-[#6d6253] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+                className="w-full rounded-full border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] px-4 py-2 text-[14px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))] placeholder-[var(--inkwash-6d6253,var(--theme-text-muted))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
               />
 
               <div className="grid grid-cols-3 gap-2">
@@ -2650,8 +2689,8 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                     onClick={() => setTransFormatFilter(item.key)}
                     className={`rounded-full px-3 py-2 text-[13px] font-medium transition-colors cursor-pointer ${
                       transFormatFilter === item.key
-                        ? 'bg-[#a41d17] text-[#faf4e8]'
-                        : 'border border-[#b9a37d] bg-[#dfc79c]/80 text-[#2c2620]'
+                        ? 'bg-[var(--inkwash-a41d17,var(--theme-bg-accent))] text-[var(--inkwash-faf4e8,var(--theme-text-on-strong))]'
+                        : 'border border-[var(--inkwash-b9a37d,var(--theme-border))] bg-[var(--inkwash-dfc79c,var(--theme-bg-surface-raised))]/80 text-[var(--inkwash-2c2620,var(--theme-text-primary))]'
                     }`}
                   >
                     {item.label}
@@ -2659,7 +2698,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 ))}
               </div>
 
-              <p className="text-[12.5px] leading-relaxed text-[#2c2620]">
+              <p className="text-[12.5px] leading-relaxed text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
                 Hiển thị mọi tin tuyển đang mở của mọi tác giả; tin chưa khớp đúng chiều chứng chỉ
                 Dịch giả ACTIVE sẽ hiện lý do và không cho nhận nhiệm vụ.
               </p>
@@ -2667,12 +2706,12 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
 
             {/* Open Jobs Section */}
             <div className="space-y-2.5">
-              <p className="text-[11.5px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+              <p className="text-[11.5px] font-semibold tracking-[0.06em] text-[var(--inkwash-9c1811,var(--theme-danger))] uppercase">
                 TIN TUYỂN ĐANG MỞ
               </p>
 
               {filteredOpenJobs.length === 0 ? (
-                <ParchmentScrollBox className="p-3.5 text-[13px] text-[#2c2620]">
+                <ParchmentScrollBox className="p-3.5 text-[13px] text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
                   Không có tin tuyển nào khớp từ khóa, ngôn ngữ và định dạng đang lọc.
                 </ParchmentScrollBox>
               ) : (
@@ -2681,39 +2720,33 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                     <ParchmentScrollBox key={job.id} className="space-y-2.5 p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <h3 className="font-serif-literary text-[15.5px] font-bold text-[#1e1b18]">
+                          <h3 className="font-serif-literary text-[15.5px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                             {job.storyTitle} · {job.chapterTitle}
                           </h3>
-                          <p className="text-[12.5px] text-[#4e463c]">
+                          <p className="text-[12.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                             {job.sourceLang} → <strong>{job.targetLang}</strong> ·{' '}
                             {job.wordCount} từ · Thưởng{' '}
-                            <span className="font-mono-web3 font-semibold text-[#8e1711]">
+                            <span className="font-mono-web3 font-semibold text-[var(--inkwash-8e1711,var(--theme-danger))]">
                               {job.bountyInk} INK
                             </span>
                           </p>
                         </div>
-                        <SealStampBadge text={job.status} />
+                        <SealStampBadge text={`Offer mẫu · ${job.status}`} />
                       </div>
 
-                      <p className="rounded border border-[#2a241e]/15 bg-[#fbf7ee]/75 p-2.5 font-serif-literary text-[13px] italic text-[#2c2620]">
+                      <p className="rounded border border-[var(--inkwash-2a241e,var(--theme-border))]/15 bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))]/75 p-2.5 font-serif-literary text-[13px] italic text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
                         &ldquo;{job.sourceExcerpt}&rdquo;
                       </p>
 
                       {!isCertActive ? (
-                        <p className="text-[12px] font-medium text-[#8e1711]">
+                        <p className="text-[12px] font-medium text-[var(--inkwash-8e1711,var(--theme-danger))]">
                           Chưa thể nhận: cần Chứng chỉ Dịch giả ACTIVE chiều {job.sourceLang} →{' '}
                           {job.targetLang}.
                         </p>
                       ) : (
                         <div className="flex justify-end">
-                          <VermilionSealButton
-                            onClick={() => {
-                              onClaimTranslationJob(job.id);
-                              setTransCenterTab('assigned');
-                              notify(`Đã nhận dịch ${job.storyTitle} (${job.targetLang}).`);
-                            }}
-                          >
-                            Nhận dịch chương này
+                          <VermilionSealButton disabled>
+                            Nhận offer chưa khả dụng
                           </VermilionSealButton>
                         </div>
                       )}
@@ -2722,7 +2755,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 </div>
               )}
 
-              <p className="text-[12.5px] text-[#5e5446]">
+              <p className="text-[12.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                 {filteredOpenJobs.length} tin hiển thị
               </p>
             </div>
@@ -2732,28 +2765,22 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         {transCenterTab === 'assigned' && (
           <div className="space-y-3">
             {assignedJobs.length === 0 ? (
-              <ParchmentScrollBox className="p-4 text-[13.5px] text-[#4e463c]">
+              <ParchmentScrollBox className="p-4 text-[13.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                 Bạn chưa nhận gói dịch nào. Hãy chọn một tin phù hợp ở mục Tuyển dụng.
               </ParchmentScrollBox>
             ) : (
               assignedJobs.map((job) => (
                 <ParchmentScrollBox key={job.id} className="space-y-2.5 p-4">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-serif-literary text-[15.5px] font-bold text-[#1e1b18]">
+                    <p className="font-serif-literary text-[15.5px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                       {job.storyTitle} · {job.chapterTitle} ({job.sourceLang} → {job.targetLang})
                     </p>
-                    <SealStampBadge text={job.status} />
+                    <SealStampBadge text={`Mẫu · ${job.status}`} />
                   </div>
                   {job.status === 'Đang dịch' && (
                     <div className="flex justify-end">
-                      <VermilionSealButton
-                        onClick={() => {
-                          setWorkingJobId(job.id);
-                          setDraftWorkText(job.draftTranslation || '');
-                        }}
-                      >
-                        <Edit3 className="h-4 w-4" />
-                        <span>Mở bàn dịch &amp; Nộp bài</span>
+                      <VermilionSealButton disabled>
+                        Bàn dịch chưa khả dụng
                       </VermilionSealButton>
                     </div>
                   )}
@@ -2764,26 +2791,29 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
         )}
 
         {transCenterTab === 'stats' && (
-          <div className="grid grid-cols-3 gap-2.5">
-            <ParchmentScrollBox className="p-3.5">
-              <p className="text-[11px] font-semibold text-[#6d5939] uppercase">TIN ĐANG MỞ</p>
-              <p className="font-mono-web3 mt-1 text-[20px] font-semibold text-[#1e1b18]">
-                {openJobs.length}
-              </p>
-            </ParchmentScrollBox>
-            <ParchmentScrollBox className="p-3.5">
-              <p className="text-[11px] font-semibold text-[#6d5939] uppercase">ĐANG PHỤ TRÁCH</p>
-              <p className="font-mono-web3 mt-1 text-[20px] font-semibold text-[#1e1b18]">
-                {assignedJobs.length}
-              </p>
-            </ParchmentScrollBox>
-            <ParchmentScrollBox className="p-3.5">
-              <p className="text-[11px] font-semibold text-[#6d5939] uppercase">ĐÃ NGHIỆM THU</p>
-              <p className="font-mono-web3 mt-1 text-[20px] font-semibold text-[#2d5a3b]">
-                {translationJobs.filter((j) => j.status === 'Đã nghiệm thu').length}
-              </p>
-            </ParchmentScrollBox>
-          </div>
+          <>
+            <div className="grid grid-cols-3 gap-2.5">
+              <ParchmentScrollBox className="p-3.5">
+                <p className="text-[11px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-warning))] uppercase">TIN MẪU</p>
+                <p className="font-mono-web3 mt-1 text-[20px] font-semibold text-[var(--theme-text-primary)]">
+                  {openJobs.length}
+                </p>
+              </ParchmentScrollBox>
+              <ParchmentScrollBox className="p-3.5">
+                <p className="text-[11px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-warning))] uppercase">WORKSPACE MẪU</p>
+                <p className="font-mono-web3 mt-1 text-[20px] font-semibold text-[var(--theme-text-primary)]">
+                  {assignedJobs.length}
+                </p>
+              </ParchmentScrollBox>
+              <ParchmentScrollBox className="p-3.5">
+                <p className="text-[11px] font-semibold text-[var(--inkwash-2d5a3b,var(--theme-warning))] uppercase">THU NHẬP XÁC MINH</p>
+                <p className="font-mono-web3 mt-1 text-[20px] font-semibold text-[var(--theme-success)]">—</p>
+              </ParchmentScrollBox>
+            </div>
+            <p className="text-[11.5px] leading-relaxed text-[var(--theme-danger)]">
+              Offer và workspace mẫu không đại diện cho hợp đồng, nghiệm thu hoặc thanh toán thực.
+            </p>
+          </>
         )}
 
         {/* Modal: Cách hoạt động (Trung tâm dịch thuật) */}
@@ -2794,7 +2824,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             onClose={() => setShowHowTransCenterModal(false)}
             maxWidthClass="max-w-md"
           >
-            <div className="space-y-3 text-[13.5px] leading-relaxed text-[#2c2620]">
+            <div className="space-y-3 text-[13.5px] leading-relaxed text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
               <ParchmentScrollBox className="p-3.5">
                 • Cần vượt qua bài thi Chứng chỉ Dịch giả miễn phí để kích hoạt trạng thái ACTIVE.
               </ParchmentScrollBox>
@@ -2815,7 +2845,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           >
             <div className="space-y-3.5">
               <ParchmentScrollBox className="p-3 text-[13px]">
-                <p className="font-serif-literary italic text-[#2c2620]">
+                <p className="font-serif-literary italic text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
                   {activeWorkJob.sourceExcerpt}
                 </p>
               </ParchmentScrollBox>
@@ -2824,14 +2854,14 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 value={draftWorkText}
                 onChange={(e) => setDraftWorkText(e.target.value)}
                 placeholder="Nhập bản dịch hoàn chỉnh tại đây..."
-                className="font-serif-literary w-full rounded border border-[#2a241e] bg-[#fbf7ee] p-3 text-[14.5px]"
+                className="font-serif-literary w-full rounded border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] p-3 text-[14.5px]"
               />
-              <label className="flex items-center gap-2 text-[13px] text-[#2c2620] cursor-pointer">
+              <label className="flex items-center gap-2 text-[13px] text-[var(--inkwash-2c2620,var(--theme-text-primary))] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={aiAssistedWork}
                   onChange={(e) => setAiAssistedWork(e.target.checked)}
-                  className="accent-[#a41d17]"
+                  className="accent-[var(--inkwash-a41d17,var(--theme-focus))]"
                 />
                 <span>Công khai có sử dụng AI hỗ trợ hậu kỳ</span>
               </label>
@@ -2864,7 +2894,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
   return (
     <div className="relative z-10 mx-auto w-full max-w-4xl space-y-4 px-4 pt-2 pb-28 sm:px-8">
       {/* Page Title */}
-      <h1 className="font-serif-literary text-[26px] font-bold tracking-tight text-[#1c1916]">
+      <h1 className="font-serif-literary text-[26px] font-bold tracking-tight text-[var(--inkwash-1c1916,var(--theme-text-primary))]">
         Sáng tác
       </h1>
 
@@ -2881,7 +2911,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
       />
 
       {toastMsg && (
-        <ParchmentScrollBox className="p-3 text-[13.5px] font-medium text-[#8e1711]">
+        <ParchmentScrollBox className="p-3 text-[13.5px] font-medium text-[var(--inkwash-8e1711,var(--theme-danger))]">
           {toastMsg}
         </ParchmentScrollBox>
       )}
@@ -2892,13 +2922,13 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           {/* Dark Charcoal Hero Card: KÝ QUỸ TÁC PHẨM · 180 NGÀY */}
           <DarkInkCard className="space-y-3">
             <div>
-              <p className="text-[11px] font-medium tracking-[0.07em] text-[#cbb692]">
+              <p className="text-[11px] font-medium tracking-[0.07em] text-[var(--inkwash-cbb692,var(--theme-text-secondary))]">
                 KÝ QUỸ TÁC PHẨM · 180 NGÀY
               </p>
-              <p className="font-mono-web3 mt-1.5 text-[28px] font-semibold text-[#f3dec0]">
+              <p className="font-mono-web3 mt-1.5 text-[28px] font-semibold text-[var(--inkwash-f3dec0,var(--theme-text-on-strong))]">
                 {escrowDepositInk.toLocaleString('en-US')} INK
               </p>
-              <p className="mt-0.5 text-[13px] text-[#b4a895]">
+              <p className="mt-0.5 text-[13px] text-[var(--inkwash-b4a895,var(--theme-text-secondary))]">
                 Tổng số INK đang ký quỹ
               </p>
             </div>
@@ -2911,10 +2941,10 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           <section className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <h2 className="font-serif-literary text-[19px] font-semibold text-[#1c1916]">
+                <h2 className="font-serif-literary text-[19px] font-semibold text-[var(--inkwash-1c1916,var(--theme-text-primary))]">
                   Tố cáo của tôi
                 </h2>
-                <span className="rounded-md bg-[#dfb9a6]/80 px-2 py-0.5 text-[11.5px] font-semibold text-[#9c1811]">
+                <span className="rounded-md bg-[var(--inkwash-dfb9a6,var(--theme-bg-surface-raised))]/80 px-2 py-0.5 text-[11.5px] font-semibold text-[var(--inkwash-9c1811,var(--theme-danger))]">
                   {myReports.length} vụ
                 </span>
               </div>
@@ -2922,7 +2952,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               <button
                 type="button"
                 onClick={() => setShowReportModal(true)}
-                className="text-[13.5px] font-medium text-[#24201c] transition-colors hover:text-[#8e1711] cursor-pointer"
+                className="text-[13.5px] font-medium text-[var(--inkwash-24201c,var(--theme-text-primary))] transition-colors hover:text-[var(--inkwash-8e1711,var(--theme-danger))] cursor-pointer"
               >
                 Tạo hồ sơ tố cáo
               </button>
@@ -2930,10 +2960,10 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
 
             {myReports.length === 0 ? (
               <ParchmentScrollBox className="space-y-1 p-4">
-                <p className="font-medium text-[14px] text-[#1e1b18]">
+                <p className="font-medium text-[14px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                   Bạn chưa gửi tố cáo nào
                 </p>
-                <p className="text-[13px] leading-relaxed text-[#4e463c]">
+                <p className="text-[13px] leading-relaxed text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                   Chọn lane phù hợp và đính kèm bằng chứng. Trong bản xem thử, hồ sơ chỉ lưu local;
                   không thu cọc, xác minh hoặc tạo kết luận.
                 </p>
@@ -2943,15 +2973,15 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 {myReports.map((rep) => (
                   <ParchmentScrollBox key={rep.id} className="space-y-1.5 p-4">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="font-serif-literary text-[15px] font-bold text-[#1e1b18]">
+                      <p className="font-serif-literary text-[15px] font-bold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                         {rep.storyTitle}
                       </p>
                       <SealStampBadge text="Mô phỏng local" />
                     </div>
-                    <p className="text-[12.5px] text-[#4e463c]">
+                    <p className="text-[12.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                       {rep.category} · {rep.lane || 'Chưa xác định lane'} · {rep.createdAt}
                     </p>
-                    <p className="text-[13px] text-[#2c2620]">{rep.reason}</p>
+                    <p className="text-[13px] text-[var(--inkwash-2c2620,var(--theme-text-primary))]">{rep.reason}</p>
                   </ParchmentScrollBox>
                 ))}
               </div>
@@ -2966,37 +2996,37 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           {/* 1. Three KPI Parchment Cards */}
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <ParchmentScrollBox className="flex flex-col justify-between p-3 sm:p-4">
-              <p className="text-[10px] font-semibold tracking-[0.04em] text-[#6d5939] uppercase sm:text-[11px]">
+              <p className="text-[10px] font-semibold tracking-[0.04em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase sm:text-[11px]">
                 TỔNG SỐ TÁC PHẨM
               </p>
-              <p className="font-mono-web3 mt-1 text-[18px] font-semibold text-[#1e1b18] sm:text-[21px]">
+              <p className="font-mono-web3 mt-1 text-[18px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))] sm:text-[21px]">
                 {myStories.length}
               </p>
-              <p className="mt-0.5 text-[11px] leading-snug text-[#4e463c] sm:text-[12px]">
+              <p className="mt-0.5 text-[11px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))] sm:text-[12px]">
                 {myDraftCount} bản nháp · mọi định dạng
               </p>
             </ParchmentScrollBox>
 
             <ParchmentScrollBox className="flex flex-col justify-between p-3 sm:p-4">
-              <p className="text-[10px] font-semibold tracking-[0.04em] text-[#6d5939] uppercase sm:text-[11px]">
+              <p className="text-[10px] font-semibold tracking-[0.04em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase sm:text-[11px]">
                 TỔNG LƯỢT ĐỌC
               </p>
-              <p className="font-mono-web3 mt-1 text-[18px] font-semibold text-[#1e1b18] sm:text-[21px]">
+              <p className="font-mono-web3 mt-1 text-[18px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))] sm:text-[21px]">
                 {myTotalReads.toLocaleString('en-US')}
               </p>
-              <p className="mt-0.5 text-[11px] leading-snug text-[#4e463c] sm:text-[12px]">
+              <p className="mt-0.5 text-[11px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))] sm:text-[12px]">
                 gộp mọi bộ truyện
               </p>
             </ParchmentScrollBox>
 
             <ParchmentScrollBox className="flex flex-col justify-between p-3 sm:p-4">
-              <p className="text-[10px] font-semibold tracking-[0.04em] text-[#6d5939] uppercase sm:text-[11px]">
+              <p className="text-[10px] font-semibold tracking-[0.04em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase sm:text-[11px]">
                 INK MỞ KHÓA CHƯƠNG
               </p>
-              <p className="font-mono-web3 mt-1 text-[18px] font-semibold text-[#1e1b18] sm:text-[21px]">
+              <p className="font-mono-web3 mt-1 text-[18px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))] sm:text-[21px]">
                 {myUnlockInk.toLocaleString('en-US')} INK
               </p>
-              <p className="mt-0.5 text-[11px] leading-snug text-[#4e463c] sm:text-[12px]">
+              <p className="mt-0.5 text-[11px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))] sm:text-[12px]">
                 ≈ {myUnlockPiApprox} Pi · độc giả đã trả, mọi bộ truyện
               </p>
             </ParchmentScrollBox>
@@ -3014,10 +3044,10 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           {/* 3. Tìm & lọc tác phẩm Card */}
           <ParchmentScrollBox className="space-y-3 p-4 sm:p-5">
             <div>
-              <h2 className="font-serif-literary text-[19px] font-medium text-[#1e1b18]">
+              <h2 className="font-serif-literary text-[19px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Tìm &amp; lọc tác phẩm
               </h2>
-              <p className="mt-0.5 text-[12.5px] text-[#5e5446]">
+              <p className="mt-0.5 text-[12.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                 Định dạng · 8 thể loại chuẩn · nguồn gốc
               </p>
             </div>
@@ -3028,12 +3058,12 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               onChange={(e) => setWorksSearch(e.target.value)}
               placeholder="Tìm theo tên truyện"
               aria-label="Tìm theo tên truyện"
-              className="w-full rounded-full border border-[#cbb793] bg-[#f7f0e2] px-4 py-2 text-[14px] text-[#1e1b18] placeholder-[#6d6253] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+              className="w-full rounded-full border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-f7f0e2,var(--theme-bg-surface-raised))] px-4 py-2 text-[14px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))] placeholder-[var(--inkwash-6d6253,var(--theme-text-muted))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
             />
 
             {/* Định dạng */}
             <div className="space-y-1.5">
-              <p className="text-[12px] font-medium text-[#5e5446]">Định dạng</p>
+              <p className="text-[12px] font-medium text-[var(--inkwash-5e5446,var(--theme-text-primary))]">Định dạng</p>
               <div className="flex flex-wrap gap-2">
                 {(
                   [
@@ -3057,7 +3087,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
 
             {/* Thể loại chuẩn (8 thể loại) */}
             <div className="space-y-1.5">
-              <p className="text-[12px] font-medium text-[#5e5446]">Thể loại chuẩn</p>
+              <p className="text-[12px] font-medium text-[var(--inkwash-5e5446,var(--theme-text-primary))]">Thể loại chuẩn</p>
               <div className="flex flex-wrap gap-2">
                 <InkBrushButton
                   variant="lang"
@@ -3083,7 +3113,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
 
             {/* Nguồn gốc */}
             <div className="space-y-1.5">
-              <p className="text-[12px] font-medium text-[#5e5446]">Nguồn gốc</p>
+              <p className="text-[12px] font-medium text-[var(--inkwash-5e5446,var(--theme-text-primary))]">Nguồn gốc</p>
               <div className="flex flex-wrap gap-2">
                 {(
                   [
@@ -3107,19 +3137,19 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           </ParchmentScrollBox>
 
           {/* 4. Count Header */}
-          <p className="text-[13px] font-medium text-[#2c2620]">
+          <p className="text-[13px] font-medium text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
             Hiển thị {filteredMyStories.length}/{myStories.length} tác phẩm
           </p>
 
           {/* 5. Empty State or Author Stories List */}
           {filteredMyStories.length === 0 ? (
             <SoftCreamCard className="space-y-3 p-4 sm:p-5">
-              <h3 className="font-serif-literary text-[17px] font-medium text-[#1e1b18]">
+              <h3 className="font-serif-literary text-[17px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 {myStories.length === 0
                   ? 'Chưa có tác phẩm nào'
                   : 'Không có tác phẩm khớp bộ lọc'}
               </h3>
-              <p className="text-[13px] leading-relaxed text-[#4e463c]">
+              <p className="text-[13px] leading-relaxed text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                 {myStories.length === 0
                   ? 'Đăng bản nháp hoặc xuất bản tác phẩm đầu tiên trong không gian tác giả. Huy hiệu Tác giả tự kích hoạt khi có tác phẩm đã đăng.'
                   : 'Thử điều chỉnh từ khóa hoặc xóa bộ lọc để xem toàn bộ tác phẩm của bạn.'}
@@ -3152,7 +3182,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 );
                 const publishedCount = story.chapters.filter((ch) => !ch.isDraft).length;
                 const draftCount = story.chapters.filter((ch) => ch.isDraft).length;
-                const transCount = Math.max(0, story.languages.length - 1);
+                const transCount = story.targetLanguages.length;
                 const storyCommentCount = comments.filter((c) => c.storyId === story.id).length;
                 const escrowDateLabel = new Date(Date.now() + 180 * 86400000).toLocaleDateString(
                   'vi-VN'
@@ -3162,22 +3192,22 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                   <SoftCreamCard key={story.id} className="space-y-3 p-4">
                     {/* Badges Row */}
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded bg-[#dfc48a] px-2 py-0.5 text-[11px] font-semibold text-[#533c17]">
+                      <span className="rounded bg-[var(--inkwash-dfc48a,var(--theme-bg-warning))] px-2 py-0.5 text-[11px] font-semibold text-[var(--inkwash-533c17,var(--theme-warning))]">
                         {story.format === 'truyen_tranh' ? 'COMIC' : 'NOVEL'}
                       </span>
-                      <span className="rounded bg-[#eed4cb] px-2 py-0.5 text-[11px] font-semibold text-[#8e1711]">
+                      <span className="rounded bg-[var(--inkwash-eed4cb,var(--theme-bg-surface-raised))] px-2 py-0.5 text-[11px] font-semibold text-[var(--inkwash-8e1711,var(--theme-danger))]">
                         {story.originType === 'web2' ? 'Nguồn Web2' : 'Tự sáng tác'}
                       </span>
-                      <span className="rounded bg-[#e8dfd0] px-2 py-0.5 text-[11px] font-medium text-[#4e463c]">
-                        {story.languages[0] || 'Tiếng Việt'}
+                      <span className="rounded bg-[var(--inkwash-e8dfd0,var(--theme-bg-surface-raised))] px-2 py-0.5 text-[11px] font-medium text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                        {getLanguageLabel(story.originalLanguage)}
                       </span>
                       <span
                         className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
                           story.isDraft
-                            ? 'bg-[#efe1c2] text-[#7c5c22]'
+                            ? 'bg-[var(--inkwash-efe1c2,var(--theme-bg-surface-raised))] text-[var(--inkwash-7c5c22,var(--theme-warning))]'
                             : story.status === 'Hoàn thành'
-                              ? 'bg-[#d8efe2] text-[#1f6a43]'
-                              : 'bg-[#f2d7cf] text-[#8e1711]'
+                              ? 'bg-[var(--inkwash-d8efe2,var(--theme-bg-surface-raised))] text-[var(--inkwash-1f6a43,var(--theme-success))]'
+                              : 'bg-[var(--inkwash-f2d7cf,var(--theme-bg-surface-raised))] text-[var(--inkwash-8e1711,var(--theme-danger))]'
                         }`}
                       >
                         {story.isDraft
@@ -3200,13 +3230,13 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                         />
                       </div>
                       <div className="min-w-0 flex-1 space-y-0.5">
-                        <h3 className="font-serif-literary truncate text-[17.5px] font-semibold text-[#1e1b18]">
+                        <h3 className="font-serif-literary truncate text-[17.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                           {story.title}
                         </h3>
-                        <p className="truncate text-[13px] text-[#5e5446]">
+                        <p className="truncate text-[13px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                           {story.author} · {story.genre}
                         </p>
-                        <p className="flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-[#8a6523]">
+                        <p className="flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-[var(--inkwash-8a6523,var(--theme-warning))]">
                           <svg
                             viewBox="0 0 16 16"
                             className="h-3.5 w-3.5 shrink-0"
@@ -3215,17 +3245,17 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                           >
                             <path
                               d="M8 1.5L14.5 8L8 14.5L1.5 8L8 1.5Z"
-                              stroke="#9a7736"
+                              stroke="var(--inkwash-9a7736,var(--theme-warning))"
                               strokeWidth="1.2"
                             />
-                            <path d="M8 4L12 8L8 12L4 8L8 4Z" fill="#9a7736" />
+                            <path d="M8 4L12 8L8 12L4 8L8 4Z" fill="var(--inkwash-9a7736,var(--theme-warning))" />
                           </svg>
                           <span>
                             {storyUnlockInk.toLocaleString('en-US')} INK · {storyCommentCount} ·{' '}
                             {story.reads.toLocaleString('en-US')} lượt đọc mẫu
                           </span>
                         </p>
-                        <p className="text-[12.5px] text-[#2c2620]">
+                        <p className="text-[12.5px] text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
                           {transCount} bản dịch · {publishedCount} chương
                           {draftCount > 0 ? ` · ${draftCount} nháp` : ''}
                         </p>
@@ -3236,23 +3266,23 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                     {!story.isDraft ? (
                       <div className="space-y-2">
                         <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
-                          <span className="rounded bg-[#d8efe2] px-2 py-0.5 text-[11.5px] font-semibold text-[#1f6a43]">
+                          <span className="rounded bg-[var(--inkwash-d8efe2,var(--theme-bg-surface-raised))] px-2 py-0.5 text-[11.5px] font-semibold text-[var(--inkwash-1f6a43,var(--theme-success))]">
                             An toàn
                           </span>
-                          <span className="text-[#4e463c]">
+                          <span className="text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                             Ký quỹ 1.000 INK · thời hạn 180 ngày · mốc demo {escrowDateLabel}
                           </span>
                         </div>
-                        <div className="h-1 w-full overflow-hidden rounded-full bg-[#e3d5ba]">
-                          <div className="h-full w-3 rounded-full bg-[#9a7736]" />
+                        <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--inkwash-e3d5ba,var(--theme-bg-surface-raised))]">
+                          <div className="h-full w-3 rounded-full bg-[var(--inkwash-9a7736,var(--theme-bg-warning))]" />
                         </div>
                       </div>
                     ) : (
                       <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
-                        <span className="rounded bg-[#efe1c2] px-2 py-0.5 text-[11.5px] font-semibold text-[#7c5c22]">
+                        <span className="rounded bg-[var(--inkwash-efe1c2,var(--theme-bg-surface-raised))] px-2 py-0.5 text-[11.5px] font-semibold text-[var(--inkwash-7c5c22,var(--theme-warning))]">
                           Bản nháp
                         </span>
-                        <span className="text-[#4e463c]">
+                        <span className="text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                           Chưa ký quỹ 1.000 INK · sẵn sàng xuất bản khi hoàn thiện.
                         </span>
                       </div>
@@ -3283,7 +3313,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                           setCommunityStoryId(story.id);
                           setCommunityInput('');
                         }}
-                        className="flex min-h-[40px] w-full items-center justify-center rounded-xl text-[13.5px] font-medium text-[#1e1b18] transition-colors hover:bg-[#e7d7b8]/50 cursor-pointer"
+                        className="flex min-h-[40px] w-full items-center justify-center rounded-xl text-[13.5px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))] transition-colors hover:bg-[var(--inkwash-e7d7b8,var(--theme-bg-surface-raised))]/50 cursor-pointer"
                       >
                         Cộng đồng
                       </button>
@@ -3299,7 +3329,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                           setEditSummary(story.summary);
                           setEditGenre(story.genre);
                           setEditOriginType(story.originType || 'original');
-                          setEditLanguage(story.languages[0] || 'Tiếng Việt');
+                          setEditLanguage(story.originalLanguage);
                           setEditCoverPreset(matchedPreset);
                           setEditCoverUrl(story.customCoverUrl || '');
                           setEditSelectedChapterId(firstCh?.id || null);
@@ -3314,7 +3344,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                           setShowEditLangModal(false);
                           setMode({ type: 'edit_story', storyId: story.id });
                         }}
-                        className="flex min-h-[40px] w-full items-center justify-center rounded-xl text-[13.5px] font-medium text-[#1e1b18] transition-colors hover:bg-[#e7d7b8]/50 cursor-pointer"
+                        className="flex min-h-[40px] w-full items-center justify-center rounded-xl text-[13.5px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))] transition-colors hover:bg-[var(--inkwash-e7d7b8,var(--theme-bg-surface-raised))]/50 cursor-pointer"
                       >
                         Quản lý
                       </button>
@@ -3326,7 +3356,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                           setDeleteConfirmChecked(false);
                           setDeleteConfirmStoryId(story.id);
                         }}
-                        className="flex min-h-[40px] w-full items-center justify-center rounded-xl text-[13.5px] font-medium text-[#a41d17] transition-colors hover:bg-[#a41d17]/10 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                        className="flex min-h-[40px] w-full items-center justify-center rounded-xl text-[13.5px] font-medium text-[var(--inkwash-a41d17,var(--theme-danger))] transition-colors hover:bg-[var(--inkwash-a41d17,var(--theme-bg-accent))]/10 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                       >
                         {story.lifecycleStatus === 'WIND_DOWN' ? 'Đang wind-down' : 'Yêu cầu wind-down'}
                       </button>
@@ -3338,7 +3368,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           )}
 
           {/* 6. Policy Footer Note */}
-          <p className="text-[12.5px] leading-relaxed text-[#4e463c]">
+          <p className="text-[12.5px] leading-relaxed text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
             Thống kê này chỉ là dữ liệu mô phỏng local. Policy R2 đặt ký quỹ xuất bản 1.000 INK/180
             ngày cho giao dịch mới; không hồi tố snapshot cũ. Kết thúc tác phẩm phải qua lifecycle và
             giữ quyền đọc, claim, chapter lineage cùng lịch sử hợp lệ.
@@ -3350,10 +3380,10 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
       {activeTab === 'translations' && (
         <div className="space-y-4">
           <div>
-            <h2 className="font-serif-literary text-[21px] font-medium text-[#1c1916]">
+            <h2 className="font-serif-literary text-[21px] font-medium text-[var(--inkwash-1c1916,var(--theme-text-primary))]">
               Dịch thuật
             </h2>
-            <p className="mt-0.5 text-[13px] text-[#5e5446]">
+            <p className="mt-0.5 text-[13px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
               Chọn vai trò để mở màn hình dịch thuật tương ứng.
             </p>
           </div>
@@ -3363,20 +3393,20 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               onClick={() => setMode({ type: 'author_translation' })}
               className="flex items-center justify-between p-4"
             >
-              <span className="font-serif-literary text-[16px] font-medium text-[#1e1b18]">
+              <span className="font-serif-literary text-[16px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Dành cho tác giả
               </span>
-              <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#8e1711]" />
+              <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[var(--inkwash-8e1711,var(--theme-danger))]" />
             </ParchmentScrollBox>
 
             <ParchmentScrollBox
               onClick={() => setMode({ type: 'translator_center' })}
               className="flex items-center justify-between p-4"
             >
-              <span className="font-serif-literary text-[16px] font-medium text-[#1e1b18]">
+              <span className="font-serif-literary text-[16px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Dành cho dịch giả và độc giả
               </span>
-              <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#8e1711]" />
+              <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[var(--inkwash-8e1711,var(--theme-danger))]" />
             </ParchmentScrollBox>
           </div>
         </div>
@@ -3386,17 +3416,17 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
       {activeTab === 'nft' && (
         <div className="pt-2">
           <DarkInkCard className="px-6 py-10 text-center">
-            <span className="inline-block rounded-md bg-[#d8ba7d] px-3 py-1 text-[12px] font-semibold text-[#1e1b18]">
+            <span className="inline-block rounded-md bg-[var(--inkwash-d8ba7d,var(--theme-bg-warning))] px-3 py-1 text-[12px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
               Đang phát triển
             </span>
-            <h2 className="font-serif-literary mt-3.5 text-[26px] font-medium text-[#f5ebd6]">
+            <h2 className="font-serif-literary mt-3.5 text-[26px] font-medium text-[var(--inkwash-f5ebd6,var(--theme-text-on-strong))]">
               NFT Tác Phẩm
             </h2>
-            <p className="mt-2 text-[13.5px] text-[#e7dcc5]">
+            <p className="mt-2 text-[13.5px] text-[var(--inkwash-e7dcc5,var(--theme-text-on-strong))]">
               Tính năng đang trong giai đoạn phát triển...
             </p>
             <div className="mx-auto my-4 max-w-lg border-t border-white/15" />
-            <p className="mx-auto max-w-lg text-[12.5px] leading-relaxed text-[#b4a895]">
+            <p className="mx-auto max-w-lg text-[12.5px] leading-relaxed text-[var(--inkwash-b4a895,var(--theme-text-secondary))]">
               Công cụ phát hành và quản lý vật phẩm số gắn liền với tác phẩm đang được hoàn thiện.
               Hiện chưa mở giao dịch hay phát sinh INK thưởng.
             </p>
@@ -3412,7 +3442,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           onClose={() => setShowEscrowDetail(false)}
           maxWidthClass="max-w-md"
         >
-          <div className="space-y-3 text-[13.5px] text-[#2c2620]">
+          <div className="space-y-3 text-[13.5px] text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
             <ParchmentScrollBox className="p-4">
               <p className="leading-relaxed">
                 Khi xuất bản tác phẩm mới trên InkBay, tác giả ký quỹ bảo chứng bản quyền trong chu
@@ -3421,12 +3451,12 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               </p>
             </ParchmentScrollBox>
             {myStories.length === 0 ? (
-              <p className="text-[#5e5446]">Hiện chưa có khoản ký quỹ tác phẩm nào.</p>
+              <p className="text-[var(--inkwash-5e5446,var(--theme-text-primary))]">Hiện chưa có khoản ký quỹ tác phẩm nào.</p>
             ) : (
               myStories.map((s) => (
                 <ParchmentScrollBox key={s.id} className="flex justify-between p-3">
                   <span className="font-serif-literary font-semibold">{s.title}</span>
-                  <span className="font-mono-web3 font-bold text-[#8e1711]">100 INK</span>
+                  <span className="font-mono-web3 font-bold text-[var(--inkwash-8e1711,var(--theme-danger))]">100 INK</span>
                 </ParchmentScrollBox>
               ))
             )}
@@ -3455,7 +3485,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             className="space-y-3.5"
           >
             <div>
-              <label className="mb-1 block text-[13px] font-semibold text-[#1e1b18]">
+              <label className="mb-1 block text-[13px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Tác phẩm / Đối tượng vi phạm
               </label>
               <input
@@ -3463,7 +3493,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 value={repStory}
                 onChange={(e) => setRepStory(e.target.value)}
                 placeholder="Nhập tên truyện hoặc chương..."
-                className="w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2 text-[13.5px]"
+                className="w-full rounded border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] px-3 py-2 text-[13.5px]"
               />
             </div>
             <div className="grid grid-cols-2 gap-2.5">
@@ -3472,7 +3502,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 <select
                   value={repType}
                   onChange={(e) => setRepType(e.target.value as ViolationReport['targetType'])}
-                  className="ink-choice-field w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-2.5 py-2 text-[13px]"
+                  className="ink-choice-field w-full rounded border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] px-2.5 py-2 text-[13px]"
                 >
                   <option value="Truyện">Truyện</option>
                   <option value="Bản dịch">Bản dịch</option>
@@ -3484,7 +3514,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 <select
                   value={repCat}
                   onChange={(e) => setRepCat(e.target.value as ViolationReport['category'])}
-                  className="ink-choice-field w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-2.5 py-2 text-[13px]"
+                  className="ink-choice-field w-full rounded border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] px-2.5 py-2 text-[13px]"
                 >
                   <option value="Đạo văn / Sao chép">Đạo văn / Sao chép</option>
                   <option value="Dịch máy kém chất lượng">Dịch máy kém chất lượng</option>
@@ -3497,18 +3527,18 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               <select
                 value={repLane}
                 onChange={(e) => setRepLane(e.target.value as ModerationLane)}
-                className="ink-choice-field w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-2.5 py-2 text-[13px]"
+                className="ink-choice-field w-full rounded border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] px-2.5 py-2 text-[13px]"
               >
                 <option value="P0">P0 · miễn phí</option>
                 <option value="P1">P1 · quyền tác giả</option>
                 <option value="P2">P2 · policy/content</option>
               </select>
-              <p className="mt-1 text-[11.5px] leading-relaxed text-[#5e5446]">
+              <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                 P2 cần tối thiểu 20 KDV active trước khi nhận cọc/mở collection; mức cọc là 20 INK. Bản demo không thu cọc.
               </p>
             </div>
             <div>
-              <label className="mb-1 block text-[13px] font-semibold text-[#1e1b18]">
+              <label className="mb-1 block text-[13px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                 Bằng chứng đối chiếu
               </label>
               <textarea
@@ -3516,7 +3546,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 value={repReason}
                 onChange={(e) => setRepReason(e.target.value)}
                 placeholder="Mô tả chi tiết và liên kết bằng chứng..."
-                className="w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2 text-[13.5px]"
+                className="w-full rounded border border-[var(--inkwash-2a241e,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] px-3 py-2 text-[13.5px]"
               />
             </div>
             <div className="flex justify-end gap-2">
@@ -3537,14 +3567,14 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             {nftInspectStory.chapters.map((ch) => (
               <ParchmentScrollBox key={ch.id} className="flex items-center justify-between p-3.5">
                 <div>
-                  <p className="font-serif-literary text-[14.5px] font-semibold text-[#1e1b18]">
+                  <p className="font-serif-literary text-[14.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                     {ch.title}
                   </p>
-                  <p className="font-mono-web3 text-[12px] text-[#5e5446]">
+                  <p className="font-mono-web3 text-[12px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                     Giá đúc: {ch.inkCost} INK · {ch.publishedAt}
                   </p>
                 </div>
-                <span className="font-mono-web3 text-[13px] font-bold text-[#8e1711]">
+                <span className="font-mono-web3 text-[13px] font-bold text-[var(--inkwash-8e1711,var(--theme-danger))]">
                   {ch.mintedCount}/{ch.maxMintSupply}
                 </span>
               </ParchmentScrollBox>
@@ -3571,63 +3601,63 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
             <div className="space-y-4">
               <ParchmentScrollBox className="space-y-2.5 p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+                  <span className="text-[11px] font-semibold tracking-[0.06em] text-[var(--inkwash-6d5939,var(--theme-warning))] uppercase">
                     PHÒNG CHAT CỦA TRUYỆN
                   </span>
-                  <span className="rounded bg-[#faf4e8] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#1f6a43]">
+                  <span className="rounded bg-[var(--inkwash-faf4e8,var(--theme-bg-surface-raised))] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--inkwash-1f6a43,var(--theme-success))]">
                     {communityStory.originType === 'web2' ? 'Nguồn Web2' : 'Tự sáng tác'}
                   </span>
                 </div>
 
-                <h3 className="font-serif-literary text-[18px] font-semibold text-[#1e1b18]">
+                <h3 className="font-serif-literary text-[18px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                   {communityStory.title}
                 </h3>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full border border-[#8e8475]/50 bg-[#faf4e8] px-3 py-0.5 text-[11.5px] font-medium text-[#1e1b18]">
+                  <span className="rounded-full border border-[var(--inkwash-8e8475,var(--theme-border))]/50 bg-[var(--inkwash-faf4e8,var(--theme-bg-surface-raised))] px-3 py-0.5 text-[11.5px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                     {uniqueMembers} thành viên
                   </span>
-                  <span className="rounded-full bg-[#dff0e5] px-3 py-0.5 text-[11.5px] font-medium text-[#1f6a43]">
+                  <span className="rounded-full bg-[var(--inkwash-dff0e5,var(--theme-bg-surface-raised))] px-3 py-0.5 text-[11.5px] font-medium text-[var(--inkwash-1f6a43,var(--theme-success))]">
                     {storyMessages.length} hoạt động hôm nay
                   </span>
-                  <span className="rounded-full bg-[#e6dac3] px-3 py-0.5 text-[11px] font-semibold text-[#5e5446] uppercase">
+                  <span className="rounded-full bg-[var(--inkwash-e6dac3,var(--theme-bg-surface-raised))] px-3 py-0.5 text-[11px] font-semibold text-[var(--inkwash-5e5446,var(--theme-text-primary))] uppercase">
                     {isAuthorOfStory ? 'TÁC GIẢ' : 'ĐỘC GIẢ'}
                   </span>
                 </div>
 
-                <p className="text-[12.5px] leading-relaxed text-[#4e463c]">
+                <p className="text-[12.5px] leading-relaxed text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
                   Giao lưu hằng ngày cùng tác giả và độc giả. Phòng chat không thay thế luồng tố
                   cáo bản gốc hay bản dịch.
                 </p>
               </ParchmentScrollBox>
 
               <div className="flex items-center justify-between text-[12.5px]">
-                <span className="font-medium text-[#1e1b18]">Tin nhắn gần đây</span>
-                <span className="text-[#5e5446]">
+                <span className="font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">Tin nhắn gần đây</span>
+                <span className="text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                   Vai của bạn: {isAuthorOfStory ? 'Tác giả' : 'Độc giả'}
                 </span>
               </div>
 
               <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
                 {storyMessages.length === 0 ? (
-                  <p className="py-4 text-center text-[13px] text-[#5e5446]">
+                  <p className="py-4 text-center text-[13px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                     Chưa có tin nhắn cộng đồng nào. Hãy gửi lời chào đầu tiên!
                   </p>
                 ) : (
                   storyMessages.map((msg) => (
                     <SoftCreamCard key={msg.id} className="space-y-1 p-3">
                       <div className="flex items-center justify-between gap-2 text-[11.5px]">
-                        <span className="font-semibold text-[#1e1b18]">
+                        <span className="font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                           {msg.author}{' '}
                           {msg.roleTag && (
-                            <span className="ml-1 rounded bg-[#f2d7cf] px-1.5 py-0.5 text-[10px] text-[#8e1711]">
+                            <span className="ml-1 rounded bg-[var(--inkwash-f2d7cf,var(--theme-bg-surface-raised))] px-1.5 py-0.5 text-[10px] text-[var(--inkwash-8e1711,var(--theme-danger))]">
                               {msg.roleTag}
                             </span>
                           )}
                         </span>
-                        <span className="text-[#6d6253]">{msg.timestamp}</span>
+                        <span className="text-[var(--inkwash-6d6253,var(--theme-text-muted))]">{msg.timestamp}</span>
                       </div>
-                      <p className="text-[13px] leading-relaxed text-[#2c2620]">{msg.content}</p>
+                      <p className="text-[13px] leading-relaxed text-[var(--inkwash-2c2620,var(--theme-text-primary))]">{msg.content}</p>
                     </SoftCreamCard>
                   ))
                 )}
@@ -3649,7 +3679,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                     onChange={(e) => setCommunityInput(e.target.value)}
                     placeholder="Nhắn cho cộng đồng..."
                     aria-label="Nhắn cho cộng đồng"
-                    className="h-10 flex-1 rounded-full border border-[#cbb793] bg-[#fbf7ee] px-4 text-[13.5px] text-[#1e1b18] placeholder-[#6d6253] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+                    className="h-10 flex-1 rounded-full border border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-fbf7ee,var(--theme-bg-surface-raised))] px-4 text-[13.5px] text-[var(--inkwash-1e1b18,var(--theme-text-primary))] placeholder-[var(--inkwash-6d6253,var(--theme-text-muted))] focus:outline-none focus:ring-2 focus:ring-[var(--inkwash-a41d17,var(--theme-focus))]"
                   />
                   <InkBrushButton
                     variant="lang"
@@ -3663,7 +3693,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                     Gửi
                   </InkBrushButton>
                 </div>
-                <p className="text-[11.5px] text-[#5e5446]">
+                <p className="text-[11.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                   Tin nhắn chỉ để giao lưu cộng đồng, không phát sinh INK.
                 </p>
               </form>
@@ -3688,17 +3718,17 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           >
             <div className="space-y-4">
               <div className="space-y-1">
-                <h3 className="font-serif-literary text-[17.5px] font-medium text-[#1e1b18]">
+                <h3 className="font-serif-literary text-[17.5px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                   Đưa “{storyToDelete.title}” vào wind-down?
                 </h3>
-                <p className="text-[12.5px] text-[#5e5446]">
+                <p className="text-[12.5px] text-[var(--inkwash-5e5446,var(--theme-text-primary))]">
                   {storyToDelete.format === 'truyen_tranh' ? 'COMIC' : 'NOVEL'} ·{' '}
                   {storyToDelete.genre} · {storyToDelete.chapters.length} chương
                 </p>
               </div>
 
-              <ParchmentScrollBox className="space-y-2 p-4 text-[13px] leading-relaxed text-[#2c2620]">
-                <p className="font-medium text-[#8a5d1c]">Lifecycle R2 · bản demo</p>
+              <ParchmentScrollBox className="space-y-2 p-4 text-[13px] leading-relaxed text-[var(--inkwash-2c2620,var(--theme-text-primary))]">
+                <p className="font-medium text-[var(--inkwash-8a5d1c,var(--theme-warning))]">Lifecycle R2 · bản demo</p>
                 <p>
                   Tác phẩm, chapter lineage, quyền đọc đã cấp và hồ sơ liên quan được giữ lại; không
                   xóa cứng hoặc tự tạo kết quả hoàn cọc.
@@ -3713,12 +3743,12 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                 </p>
               </ParchmentScrollBox>
 
-              <label className="flex items-start gap-2.5 text-[12.5px] text-[#3d362d] cursor-pointer">
+              <label className="flex items-start gap-2.5 text-[12.5px] text-[var(--inkwash-3d362d,var(--theme-text-primary))] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={deleteConfirmChecked}
                   onChange={(e) => setDeleteConfirmChecked(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-[#8e1711] cursor-pointer"
+                  className="mt-0.5 h-4 w-4 accent-[var(--inkwash-8e1711,var(--theme-focus))] cursor-pointer"
                 />
                 <span>
                   Tôi hiểu đây chỉ là trạng thái demo; không xóa dữ liệu, không settlement và không
@@ -3733,7 +3763,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                     setDeleteConfirmStoryId(null);
                     setDeleteConfirmChecked(false);
                   }}
-                  className="flex min-h-[42px] w-full items-center justify-center rounded-lg text-[14px] font-medium text-[#1e1b18] transition-colors hover:bg-[#e7d7b8]/50 cursor-pointer"
+                  className="flex min-h-[42px] w-full items-center justify-center rounded-lg text-[14px] font-medium text-[var(--inkwash-1e1b18,var(--theme-text-primary))] transition-colors hover:bg-[var(--inkwash-e7d7b8,var(--theme-bg-surface-raised))]/50 cursor-pointer"
                 >
                   Hủy
                 </button>
@@ -3749,8 +3779,8 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                   }}
                   className={`flex min-h-[42px] w-full items-center justify-center rounded-lg border text-[14px] font-medium transition-colors ${
                     deleteConfirmChecked
-                      ? 'border-[#9c1811] bg-[#9c1811] text-[#fdf8ee] hover:bg-[#82130d] cursor-pointer'
-                      : 'border-[#cbb793] bg-[#ebd8b3]/45 text-[#8c7b64] cursor-not-allowed'
+                      ? 'border-[var(--inkwash-9c1811,var(--theme-border-accent))] bg-[var(--inkwash-9c1811,var(--theme-bg-accent))] text-[var(--inkwash-fdf8ee,var(--theme-text-on-strong))] hover:bg-[var(--inkwash-82130d,var(--theme-bg-accent))] cursor-pointer'
+                      : 'border-[var(--inkwash-cbb793,var(--theme-border))] bg-[var(--inkwash-ebd8b3,var(--theme-bg-surface-raised))]/45 text-[var(--inkwash-8c7b64,var(--theme-text-muted))] cursor-not-allowed'
                   }`}
                 >
                   Yêu cầu wind-down

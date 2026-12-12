@@ -18,7 +18,6 @@ import {
 import {
   AppSettings,
   CertRecord,
-  CertTrack,
   ModerationLane,
   NotificationItem,
   Story,
@@ -29,15 +28,31 @@ import {
   TabKey,
   TransactionRecord,
   TranslationJob,
-  TranslationLanguage,
+  ContentLanguageCode,
   ViolationReport,
 } from './types';
+import { DEFAULT_APP_SETTINGS, readAppSettings } from './language';
+import { I18nProvider, translate } from './i18n';
+import {
+  APP_THEME_STORAGE_KEY,
+  applyAppTheme,
+  readAppTheme,
+  type AppTheme,
+} from './theme';
 import {
   BENEFICIARY_DISCOUNT_ENABLED,
   MARKET_POLICY_APPROVED,
   STAKING_BACKEND_CONNECTED,
 } from './demoGates';
-import { authenticatePiUser } from './piSdk';
+import { authenticatePiUser, type PiAuthScope, type PiPayment } from './piSdk';
+import {
+  createDepositIntent,
+  createDepositPaymentCallbacks,
+  fetchTestInkBalance,
+  getDepositPaymentData,
+  PiPaymentsApiError,
+  recoverPiPayment,
+} from './piPayments';
 import {
   BottomScrollNav,
   HeaderBar,
@@ -57,22 +72,41 @@ import EnvironmentBanner from './components/EnvironmentBanner';
 const makeDemoReference = () =>
   `DEMO-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
-const DEFAULT_SETTINGS: AppSettings = {
-  uiLanguage: 'vi',
-  preferredReadingLanguages: ['Tiếng Việt', 'English'],
-  showAiTranslationWarning: true,
-  comicMode: 'vertical',
-  autoUnlockFreeChapters: true,
-  novelTheme: 'sepia',
-  novelFontSize: 18,
-  novelLineHeight: 'wide',
-  comicAntiCopyWatermark: true,
-  notificationsEnabled: true,
-};
+type TestnetDepositStatus =
+  | 'idle'
+  | 'starting'
+  | 'awaiting_payment'
+  | 'pending'
+  | 'cancelled'
+  | 'error'
+  | 'completed';
+
+type TestInkBalanceStatus = 'not_loaded' | 'loading' | 'ready' | 'error';
+
+const PENDING_PI_PAYMENT_STORAGE_KEY = 'inkbay_pending_pi_payment_id';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabKey>('kham_pha');
   const [username, setUsername] = useState<string | null>(null);
+  const [piAccessToken, setPiAccessToken] = useState<string | null>(null);
+  const [piAuthScopes, setPiAuthScopes] = useState<readonly PiAuthScope[]>([]);
+  const [testInkBalance, setTestInkBalance] = useState(0);
+  const [testInkBalanceStatus, setTestInkBalanceStatus] =
+    useState<TestInkBalanceStatus>('not_loaded');
+  const [pendingPiPaymentId, setPendingPiPaymentId] = useState<string | null>(() =>
+    sessionStorage.getItem(PENDING_PI_PAYMENT_STORAGE_KEY)
+  );
+  const [depositStatus, setDepositStatus] = useState<TestnetDepositStatus>(
+    pendingPiPaymentId ? 'pending' : 'idle'
+  );
+  const [depositMessage, setDepositMessage] = useState<string | null>(null);
+  useEffect(() => {
+    if (pendingPiPaymentId) {
+      sessionStorage.setItem(PENDING_PI_PAYMENT_STORAGE_KEY, pendingPiPaymentId);
+    } else {
+      sessionStorage.removeItem(PENDING_PI_PAYMENT_STORAGE_KEY);
+    }
+  }, [pendingPiPaymentId]);
   const [authorBio, setAuthorBio] = useState<string>(() => {
     return localStorage.getItem('inkbay_author_bio') || 'Tác giả trên InkBay.';
   });
@@ -147,14 +181,11 @@ export default function App() {
   });
   const [reports, setReports] = useState<ViolationReport[]>(INITIAL_REPORTS);
   const [myReportIds, setMyReportIds] = useState<string[]>([]);
-  const [settings, setSettings] = useState<AppSettings>(() => {
-    try {
-      const saved = localStorage.getItem('inkbay_settings');
-      return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS;
-    } catch {
-      return DEFAULT_SETTINGS;
-    }
-  });
+  const [settingsRead] = useState(() =>
+    readAppSettings(localStorage.getItem('inkbay_settings'))
+  );
+  const [settings, setSettings] = useState<AppSettings>(settingsRead.settings);
+  const [appTheme, setAppTheme] = useState<AppTheme>(() => readAppTheme());
   const [inviteRedeemed, setInviteRedeemed] = useState<boolean>(() => {
     return localStorage.getItem('inkbay_invite_redeemed') === 'true';
   });
@@ -163,7 +194,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [formatFilter, setFormatFilter] = useState<'all' | StoryFormat>('all');
   const [genreFilter, setGenreFilter] = useState<'all' | StoryGenre>('all');
-  const [languageFilter, setLanguageFilter] = useState<'all' | TranslationLanguage>('all');
+  const [languageFilter, setLanguageFilter] = useState<'all' | ContentLanguageCode>('all');
 
   // Modals
   const [selectedStoryId, setSelectedStoryId] = useState<string | null>(null);
@@ -222,6 +253,10 @@ export default function App() {
     localStorage.setItem('inkbay_settings', JSON.stringify(settings));
   }, [settings]);
 
+  useEffect(() => {
+    document.documentElement.lang = settings.appLanguage;
+  }, [settings.appLanguage]);
+
   const selectedStory = stories.find((s) => s.id === selectedStoryId) || null;
   const unreadCount = notifications.filter((n) => !n.read).length;
   const myReports = reports.filter((r) => myReportIds.includes(r.id));
@@ -261,6 +296,22 @@ export default function App() {
     ]);
   };
 
+  useEffect(() => {
+    const hasInvalidSettings = settingsRead.repairs.some(
+      (repair) =>
+        repair === 'INVALID_JSON' ||
+        repair === 'INVALID_SETTINGS' ||
+        repair === 'UNSUPPORTED_APP_LANGUAGE',
+    );
+    if (!hasInvalidSettings) return;
+
+    console.warn('InkBay settings were repaired:', settingsRead.repairs);
+    pushNotification(
+      translate(settings.appLanguage, 'settings.repairedTitle'),
+      translate(settings.appLanguage, 'settings.repairedDetail'),
+    );
+  }, []);
+
   const handleLoadSampleStories = () => {
     setStories(INITIAL_STORIES);
     pushNotification(
@@ -269,29 +320,169 @@ export default function App() {
     );
   };
 
-  const handleConnectPi = async () => {
+  const refreshTestInkBalance = async (accessToken: string) => {
+    setTestInkBalanceStatus('loading');
     try {
-      const user = await authenticatePiUser((payment) => {
-        pushNotification(
-          'Thanh toán Pi cần xử lý',
-          `Giao dịch ${payment.identifier || 'không rõ mã'} chưa được backend đối soát. Không tiếp tục thanh toán trong bản demo.`
-        );
-      });
-      setUsername(user.username);
+      const balance = await fetchTestInkBalance(accessToken);
+      setTestInkBalance(balance);
+      setTestInkBalanceStatus('ready');
+    } catch {
+      setTestInkBalanceStatus('error');
+    }
+  };
+
+  const applyPaymentRecovery = async (
+    accessToken: string,
+    paymentId: string
+  ): Promise<boolean> => {
+    const recovery = await recoverPiPayment(accessToken, paymentId);
+    if (recovery.status === 'pending') {
+      setPendingPiPaymentId(paymentId);
+      setDepositStatus('pending');
+      setDepositMessage('Pi chưa xác nhận giao dịch. Số dư test-INK chưa được cộng.');
+      return false;
+    }
+
+    setTestInkBalance(recovery.balance);
+    setTestInkBalanceStatus('ready');
+    setPendingPiPaymentId(null);
+    setDepositStatus('completed');
+    setDepositMessage('Giao dịch đã được máy chủ xác minh và ghi có test-INK.');
+    return true;
+  };
+
+  const getDepositErrorMessage = (error: unknown) => {
+    if (error instanceof PiPaymentsApiError && error.status === 401) {
+      return 'Phiên Pi chưa được máy chủ xác thực. Hãy đăng nhập lại rồi thử tiếp.';
+    }
+    if (error instanceof PiPaymentsApiError && error.status !== undefined && error.status >= 500) {
+      return 'Máy chủ thanh toán chưa sẵn sàng. Số dư test-INK chưa thay đổi.';
+    }
+    return error instanceof Error
+      ? error.message
+      : 'Không thể hoàn tất yêu cầu nạp. Số dư test-INK chưa thay đổi.';
+  };
+
+  const handleConnectPi = async () => {
+    const incompletePaymentRef: { payment: PiPayment | null } = { payment: null };
+    try {
+      const auth = await authenticatePiUser((payment) => {
+        incompletePaymentRef.payment = payment;
+      }, ['username']);
+      setUsername(auth.user.username);
+      setPiAccessToken(auth.accessToken);
+      setPiAuthScopes(['username']);
+      await refreshTestInkBalance(auth.accessToken);
       pushNotification(
         'Đăng nhập Pi thành công',
-        `Pi SDK đã xác thực @${user.username}. Backend InkBay chưa xác minh access token, nên tài khoản chưa có quyền giao dịch thật.`
+        'Số dư Testnet đã được tải.'
       );
+
+      const incompletePayment = incompletePaymentRef.payment;
+      if (incompletePayment) {
+        if (!incompletePayment.identifier) {
+          setDepositStatus('error');
+          setDepositMessage('Không lấy được mã giao dịch đang chờ để đối soát.');
+          return;
+        }
+        setPendingPiPaymentId(incompletePayment.identifier);
+        try {
+          await applyPaymentRecovery(auth.accessToken, incompletePayment.identifier);
+        } catch (error) {
+          setDepositStatus('error');
+          setDepositMessage(getDepositErrorMessage(error));
+        }
+      }
     } catch (error) {
       pushNotification(
         'Không thể đăng nhập Pi',
-        error instanceof Error ? error.message : 'Pi SDK trả về lỗi không xác định.'
+        error instanceof Error ? error.message : 'Không thể hoàn tất đăng nhập. Vui lòng thử lại.'
       );
+    }
+  };
+
+  const handleDepositTestInk = async () => {
+    if (depositStatus === 'starting' || depositStatus === 'awaiting_payment') return;
+
+    setDepositStatus('starting');
+    setDepositMessage('Đang kết nối Pi và chuẩn bị kiểm tra thanh toán Testnet.');
+    let accessToken = piAccessToken;
+    const incompletePaymentRef: { payment: PiPayment | null } = { payment: null };
+
+    try {
+      if (!accessToken || !piAuthScopes.includes('payments')) {
+        const auth = await authenticatePiUser((payment) => {
+          incompletePaymentRef.payment = payment;
+        }, ['username', 'payments']);
+        accessToken = auth.accessToken;
+        setUsername(auth.user.username);
+        setPiAccessToken(accessToken);
+        setPiAuthScopes(['username', 'payments']);
+      }
+
+      if (!accessToken) {
+        throw new Error('Pi chưa cấp phiên đăng nhập cho yêu cầu này.');
+      }
+
+      await refreshTestInkBalance(accessToken);
+      const incompletePayment = incompletePaymentRef.payment;
+      const unresolvedPaymentId = incompletePayment?.identifier || pendingPiPaymentId;
+      if (incompletePayment && !incompletePayment.identifier) {
+        throw new Error('Không lấy được mã giao dịch đang chờ để đối soát.');
+      }
+      if (unresolvedPaymentId) {
+        setPendingPiPaymentId(unresolvedPaymentId);
+        await applyPaymentRecovery(accessToken, unresolvedPaymentId);
+        return;
+      }
+
+      const created = await createDepositIntent(accessToken);
+      const pi = window.Pi;
+      if (!pi) {
+        throw new Error('Không thể kết nối Pi. Hãy mở lại ứng dụng bằng Pi Browser.');
+      }
+
+      const callbacks = createDepositPaymentCallbacks(accessToken, {
+        onCompleted: (result) => {
+          setTestInkBalance(result.balance);
+          setTestInkBalanceStatus('ready');
+          setPendingPiPaymentId(null);
+          setDepositStatus('completed');
+          setDepositMessage('Giao dịch đã được máy chủ xác minh và ghi có test-INK.');
+          pushNotification(
+            'Đã nạp test-INK',
+            `Số dư test-INK đã được cập nhật từ backend: ${result.balance}.`
+          );
+        },
+        onCancelled: () => {
+          setPendingPiPaymentId(null);
+          setDepositStatus('cancelled');
+          setDepositMessage('Bạn đã hủy thanh toán. Số dư test-INK không thay đổi.');
+        },
+        onError: (error, payment) => {
+          if (payment?.identifier) setPendingPiPaymentId(payment.identifier);
+          setDepositStatus('error');
+          setDepositMessage(getDepositErrorMessage(error));
+        },
+      });
+
+      setDepositStatus('awaiting_payment');
+      setDepositMessage('Hãy xác nhận thanh toán 1,01 Test-Pi trong Pi Browser.');
+      pi.createPayment(getDepositPaymentData(created), callbacks);
+    } catch (error) {
+      setDepositStatus('error');
+      setDepositMessage(getDepositErrorMessage(error));
     }
   };
 
   const handleUpdateProfile = (bio: string) => {
     setAuthorBio(bio);
+  };
+
+  const handleUpdateTheme = (theme: AppTheme) => {
+    applyAppTheme(theme);
+    localStorage.setItem(APP_THEME_STORAGE_KEY, theme);
+    setAppTheme(theme);
   };
 
   const handleClaimFaucet = () => {
@@ -555,8 +746,8 @@ export default function App() {
   const handleCreateTranslationJob = (
     storyId: string,
     storyTitle: string,
-    sourceLang: TranslationLanguage,
-    targetLang: TranslationLanguage,
+    sourceLang: ContentLanguageCode,
+    targetLang: ContentLanguageCode,
     bountyInk: number,
     chapterTitle: string,
     sourceExcerpt: string
@@ -589,40 +780,6 @@ export default function App() {
     if (job) {
       setInkBalance((b) => b + job.bountyInk);
       pushTx('translation', `Nghiệm thu bản dịch ${job.targetLang} (${job.storyTitle})`, job.bountyInk);
-    }
-  };
-
-  const handleCompleteExam = (
-    track: CertTrack,
-    score: number,
-    passed: boolean,
-    language?: string
-  ) => {
-    setCerts((prev) =>
-      prev.map((c) => {
-        if (c.track !== track) return c;
-        if (!passed) return { ...c, score };
-        return {
-          ...c,
-          certified: true,
-          score,
-          issuedAt: 'Hôm nay',
-          certCode: `INK-${track.toUpperCase().slice(0, 4)}-${Math.floor(1000 + Math.random() * 9000)}`,
-          language: language || c.language || 'Đa ngôn ngữ',
-          rankName:
-            track === 'moderator'
-              ? score >= 90
-                ? 'Trưởng lão Kiểm duyệt'
-                : 'Kiểm duyệt viên Chính thức'
-              : c.rankName,
-        };
-      })
-    );
-    if (passed) {
-      pushNotification(
-        'Đạt ấn chứng chỉ InkBay',
-        `Bạn đã vượt qua kỳ khảo thí (${score}/100 điểm) và được cấp chứng nhận mới.`
-      );
     }
   };
 
@@ -670,6 +827,7 @@ export default function App() {
   const handleResetLocalData = () => {
     localStorage.clear();
     setUsername(null);
+    setPiAccessToken(null);
     setAuthorBio('Tác giả trên InkBay.');
     setInkBalance(0);
     setPiBalance(25);
@@ -681,13 +839,14 @@ export default function App() {
     setReadStoryIds([]);
     setUnlockedChapterIds([]);
     setCerts(INITIAL_CERTIFICATIONS);
-    setSettings(DEFAULT_SETTINGS);
+    setSettings(DEFAULT_APP_SETTINGS);
     setInviteRedeemed(false);
     pushNotification('Đã khôi phục dữ liệu mặc định', 'Toàn bộ sổ cái thử nghiệm đã được làm mới.');
   };
 
   return (
-    <div className="inkbay-app-shell parchment-canvas relative flex min-h-screen w-full flex-col">
+    <I18nProvider language={settings.appLanguage}>
+      <div className="inkbay-app-shell parchment-canvas relative flex min-h-screen w-full flex-col">
       <EnvironmentBanner />
       {/* SVG brush & paper grain filters */}
       <InkSvgFilters />
@@ -695,7 +854,7 @@ export default function App() {
       <InkMountainBackdrop />
 
       <svg
-        className="pointer-events-none fixed inset-0 z-0 h-full w-full opacity-45"
+        className="paper-grain-overlay pointer-events-none fixed inset-0 z-0 h-full w-full opacity-45"
         aria-hidden="true"
       >
         <rect width="100%" height="100%" filter="url(#paperGrain)" />
@@ -766,10 +925,6 @@ export default function App() {
             onClaimTranslationJob={handleClaimTranslationJob}
             onSubmitTranslationJob={handleSubmitTranslationJob}
             onApproveTranslationJob={handleApproveTranslationJob}
-            onOpenTranslatorExam={() => {
-              setProfileSubScreenHint('certificates');
-              setActiveTab('ho_so');
-            }}
             onSubmitNewReport={handleCreateReport}
           />
         )}
@@ -779,6 +934,12 @@ export default function App() {
             username={username}
             inkBalance={inkBalance}
             piBalance={piBalance}
+            testInkBalance={testInkBalance}
+            testInkBalanceStatus={testInkBalanceStatus}
+            depositStatus={depositStatus}
+            depositMessage={depositMessage}
+            depositBusy={depositStatus === 'starting' || depositStatus === 'awaiting_payment'}
+            pendingPiPaymentId={pendingPiPaymentId}
             vaultLockedInk={vaultLockedInk}
             waitlistUnlockInk={waitlistUnlockInk}
             waitlistDaysRemaining={waitlistUnlockInk > 0 ? 29 : 0}
@@ -786,10 +947,11 @@ export default function App() {
             certs={certs}
             translationJobs={translationJobs}
             reports={reports}
-            nativeLanguage={settings.preferredReadingLanguages[0] || 'Tiếng Việt'}
+            nativeLanguage={null}
             userStakes={userStakes}
             transactions={transactions}
             onConnectPi={handleConnectPi}
+            onDepositTestInk={() => void handleDepositTestInk()}
             onClaimFaucet={handleClaimFaucet}
             onUnstake={handleUnstake}
             onLockVault={handleLockVault}
@@ -825,15 +987,17 @@ export default function App() {
             translationJobs={translationJobs}
             reports={reports}
             settings={settings}
+            theme={appTheme}
+            onUpdateTheme={handleUpdateTheme}
             initialSubScreen={profileSubScreenHint}
             onConsumeSubScreenHint={() => setProfileSubScreenHint('main')}
             onConnectPi={handleConnectPi}
-            onDisconnectPi={() => setUsername(null)}
+            onDisconnectPi={() => {
+              setUsername(null);
+              setPiAccessToken(null);
+            }}
             onUpdateProfile={handleUpdateProfile}
             onGoToTab={(tab) => setActiveTab(tab)}
-            onClaimTranslationJob={handleClaimTranslationJob}
-            onSubmitTranslationJob={handleSubmitTranslationJob}
-            onCompleteExam={handleCompleteExam}
             onCreateReport={handleCreateReport}
             onRedeemInvite={handleRedeemInvite}
             onUpdateSettings={(patch) => setSettings((prev) => ({ ...prev, ...patch }))}
@@ -900,6 +1064,7 @@ export default function App() {
           }
         />
       )}
-    </div>
+      </div>
+    </I18nProvider>
   );
 }

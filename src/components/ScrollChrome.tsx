@@ -1,6 +1,7 @@
 import React from 'react';
 import { Bell } from 'lucide-react';
 import { TabKey } from '../types';
+import { useI18n } from '../i18n';
 
 /* Multi-stage SVG filters: true dry-brush bristle tearing & rice-paper tooth granulation */
 export const InkSvgFilters: React.FC = () => (
@@ -191,53 +192,53 @@ export const TopScrollRoller: React.FC = () => {
         <defs>
           {/* Cylindrical parchment lighting */}
           <linearGradient id="topScrollPaper" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#d9c39e" />
-            <stop offset="18%" stopColor="#efe2c8" />
-            <stop offset="34%" stopColor="#faf3e4" />
-            <stop offset="58%" stopColor="#e8d5b3" />
-            <stop offset="84%" stopColor="#c5aa80" />
-            <stop offset="100%" stopColor="#94764c" />
+            <stop offset="0%" stopColor="var(--inkwash-d9c39e,var(--theme-text-primary))" />
+            <stop offset="18%" stopColor="var(--inkwash-efe2c8,var(--theme-text-on-strong))" />
+            <stop offset="34%" stopColor="var(--inkwash-faf3e4,var(--theme-text-on-strong))" />
+            <stop offset="58%" stopColor="var(--inkwash-e8d5b3,var(--theme-text-primary))" />
+            <stop offset="84%" stopColor="var(--inkwash-c5aa80,var(--theme-warning))" />
+            <stop offset="100%" stopColor="var(--inkwash-94764c,var(--theme-text-primary))" />
           </linearGradient>
 
           {/* Horizontal parchment roll end shading */}
           <linearGradient id="topScrollEndShadeL" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#6f5330" stopOpacity="0.45" />
-            <stop offset="60%" stopColor="#a7895c" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="#a7895c" stopOpacity="0" />
+            <stop offset="0%" stopColor="var(--inkwash-6f5330,var(--theme-warning))" stopOpacity="0.45" />
+            <stop offset="60%" stopColor="var(--inkwash-a7895c,var(--theme-warning))" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="var(--inkwash-a7895c,var(--theme-warning))" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="topScrollEndShadeR" x1="1" y1="0" x2="0" y2="0">
-            <stop offset="0%" stopColor="#6f5330" stopOpacity="0.45" />
-            <stop offset="60%" stopColor="#a7895c" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="#a7895c" stopOpacity="0" />
+            <stop offset="0%" stopColor="var(--inkwash-6f5330,var(--theme-warning))" stopOpacity="0.45" />
+            <stop offset="60%" stopColor="var(--inkwash-a7895c,var(--theme-warning))" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="var(--inkwash-a7895c,var(--theme-warning))" stopOpacity="0" />
           </linearGradient>
 
           {/* Turned walnut wood cylindrical gradient */}
           <linearGradient id="woodRodTop" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#7a5632" />
-            <stop offset="28%" stopColor="#c9a273" />
-            <stop offset="52%" stopColor="#9a7043" />
-            <stop offset="82%" stopColor="#5c3c1e" />
-            <stop offset="100%" stopColor="#3c240f" />
+            <stop offset="0%" stopColor="var(--inkwash-7a5632,var(--theme-text-primary))" />
+            <stop offset="28%" stopColor="var(--inkwash-c9a273,var(--theme-warning))" />
+            <stop offset="52%" stopColor="var(--inkwash-9a7043,var(--theme-warning))" />
+            <stop offset="82%" stopColor="var(--inkwash-5c3c1e,var(--theme-warning))" />
+            <stop offset="100%" stopColor="var(--inkwash-3c240f,var(--theme-text-primary))" />
           </linearGradient>
 
           {/* Darker wooden collar ring */}
           <linearGradient id="woodCollar" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#4f3318" />
-            <stop offset="32%" stopColor="#986f42" />
-            <stop offset="68%" stopColor="#5e3e20" />
-            <stop offset="100%" stopColor="#2e1b0a" />
+            <stop offset="0%" stopColor="var(--inkwash-4f3318,var(--theme-text-primary))" />
+            <stop offset="32%" stopColor="var(--inkwash-986f42,var(--theme-warning))" />
+            <stop offset="68%" stopColor="var(--inkwash-5e3e20,var(--theme-warning))" />
+            <stop offset="100%" stopColor="var(--inkwash-2e1b0a,var(--theme-text-primary))" />
           </linearGradient>
         </defs>
 
         {/* Left protruding wooden axle & finial */}
         <rect x="2" y="13" width="18" height="16" rx="5" fill="url(#woodRodTop)" />
-        <ellipse cx="4" cy="21" rx="2.5" ry="7.5" fill="#462c14" />
+        <ellipse cx="4" cy="21" rx="2.5" ry="7.5" fill="var(--inkwash-462c14,var(--theme-warning))" />
         {/* Left wooden collar */}
         <rect x="17" y="8" width="8" height="26" rx="2.5" fill="url(#woodCollar)" />
 
         {/* Right protruding wooden axle & finial */}
         <rect x="1180" y="13" width="18" height="16" rx="5" fill="url(#woodRodTop)" />
-        <ellipse cx="1196" cy="21" rx="2.5" ry="7.5" fill="#462c14" />
+        <ellipse cx="1196" cy="21" rx="2.5" ry="7.5" fill="var(--inkwash-462c14,var(--theme-warning))" />
         {/* Right wooden collar */}
         <rect x="1175" y="8" width="8" height="26" rx="2.5" fill="url(#woodCollar)" />
 
@@ -248,9 +249,9 @@ export const TopScrollRoller: React.FC = () => {
         <rect x="1116" y="6" width="60" height="30" fill="url(#topScrollEndShadeR)" />
 
         {/* Rolled parchment overlap seam & grain lines */}
-        <line x1="25" y1="14" x2="1175" y2="14" stroke="#ffffff" strokeOpacity="0.55" strokeWidth="1" />
-        <line x1="25" y1="26" x2="1175" y2="26" stroke="#8a6c42" strokeOpacity="0.32" strokeWidth="1" />
-        <line x1="25" y1="32" x2="1175" y2="32" stroke="#6f522d" strokeOpacity="0.28" strokeWidth="1.2" />
+        <line x1="25" y1="14" x2="1175" y2="14" stroke="var(--inkwash-ffffff,var(--theme-text-on-strong))" strokeOpacity="0.55" strokeWidth="1" />
+        <line x1="25" y1="26" x2="1175" y2="26" stroke="var(--inkwash-8a6c42,var(--theme-warning))" strokeOpacity="0.32" strokeWidth="1" />
+        <line x1="25" y1="32" x2="1175" y2="32" stroke="var(--inkwash-6f522d,var(--theme-warning))" strokeOpacity="0.28" strokeWidth="1.2" />
       </svg>
     </div>
   );
@@ -265,7 +266,7 @@ export const InkBayLogo: React.FC<{ onClick?: () => void }> = ({ onClick }) => {
       type="button"
       onClick={onClick}
       aria-label="InkBay"
-      className="inkbay-logo-art group relative flex h-[88px] w-[180px] shrink-0 items-center justify-center rounded-md text-left transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a41d17] cursor-pointer sm:h-[112px] sm:w-[230px]"
+      className="inkbay-logo-art theme-header-logo group relative flex h-[88px] w-[180px] shrink-0 items-center justify-center rounded-md text-left transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--inkwash-a41d17,var(--theme-focus))] cursor-pointer sm:h-[112px] sm:w-[230px]"
     >
       {/* Circular crimson key-fret seal with ink splatters, Pi-anchor & diagonal pen-nib brush */}
       <svg
@@ -276,41 +277,41 @@ export const InkBayLogo: React.FC<{ onClick?: () => void }> = ({ onClick }) => {
       >
         <defs>
           <linearGradient id={`sealCrimson_${logoUid}`} x1="0.15" y1="0.1" x2="0.85" y2="0.9">
-            <stop offset="0%" stopColor="#b92a1e" />
-            <stop offset="35%" stopColor="#9c1a13" />
-            <stop offset="72%" stopColor="#7b130e" />
-            <stop offset="100%" stopColor="#580d09" />
+            <stop offset="0%" stopColor="var(--inkwash-b92a1e,var(--theme-text-primary))" />
+            <stop offset="35%" stopColor="var(--inkwash-9c1a13,var(--theme-accent))" />
+            <stop offset="72%" stopColor="var(--inkwash-7b130e,var(--theme-accent))" />
+            <stop offset="100%" stopColor="var(--inkwash-580d09,var(--theme-accent))" />
           </linearGradient>
           <linearGradient id={`bronzeGold_${logoUid}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#dfbc89" />
-            <stop offset="45%" stopColor="#a76f43" />
-            <stop offset="100%" stopColor="#62321e" />
+            <stop offset="0%" stopColor="var(--inkwash-dfbc89,var(--theme-text-primary))" />
+            <stop offset="45%" stopColor="var(--inkwash-a76f43,var(--theme-warning))" />
+            <stop offset="100%" stopColor="var(--inkwash-62321e,var(--theme-text-primary))" />
           </linearGradient>
           <linearGradient id={`anchorIron_${logoUid}`} x1="0.2" y1="0" x2="0.8" y2="1">
-            <stop offset="0%" stopColor="#423531" />
-            <stop offset="48%" stopColor="#261f1d" />
-            <stop offset="85%" stopColor="#7c1d16" />
-            <stop offset="100%" stopColor="#43100d" />
+            <stop offset="0%" stopColor="var(--inkwash-423531,var(--theme-text-primary))" />
+            <stop offset="48%" stopColor="var(--inkwash-261f1d,var(--theme-text-primary))" />
+            <stop offset="85%" stopColor="var(--inkwash-7c1d16,var(--theme-accent))" />
+            <stop offset="100%" stopColor="var(--inkwash-43100d,var(--theme-accent))" />
           </linearGradient>
           <linearGradient id={`nibLeft_${logoUid}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#8d3328" />
-            <stop offset="55%" stopColor="#3e1b17" />
-            <stop offset="100%" stopColor="#1e1513" />
+            <stop offset="0%" stopColor="var(--inkwash-8d3328,var(--theme-text-primary))" />
+            <stop offset="55%" stopColor="var(--inkwash-3e1b17,var(--theme-accent))" />
+            <stop offset="100%" stopColor="var(--inkwash-1e1513,var(--theme-accent))" />
           </linearGradient>
           <linearGradient id={`nibRight_${logoUid}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#c95b45" />
-            <stop offset="50%" stopColor="#72231c" />
-            <stop offset="100%" stopColor="#281816" />
+            <stop offset="0%" stopColor="var(--inkwash-c95b45,var(--theme-text-primary))" />
+            <stop offset="50%" stopColor="var(--inkwash-72231c,var(--theme-accent))" />
+            <stop offset="100%" stopColor="var(--inkwash-281816,var(--theme-accent))" />
           </linearGradient>
           <linearGradient id={`brushHair_${logoUid}`} x1="0.2" y1="0" x2="0.8" y2="1">
-            <stop offset="0%" stopColor="#2c2422" />
-            <stop offset="55%" stopColor="#1b1715" />
-            <stop offset="100%" stopColor="#0f0d0c" />
+            <stop offset="0%" stopColor="var(--inkwash-2c2422,var(--theme-text-primary))" />
+            <stop offset="55%" stopColor="var(--inkwash-1b1715,var(--theme-text-primary))" />
+            <stop offset="100%" stopColor="var(--inkwash-0f0d0c,var(--theme-text-primary))" />
           </linearGradient>
         </defs>
 
         {/* Corner sumi-ink splatters radiating behind the seal */}
-        <g fill="#1c1715" opacity="0.92">
+        <g fill="var(--inkwash-1c1715,var(--theme-text-primary))" opacity="0.92">
           {/* Top-left splatter */}
           <path d="M27 33 C20 26, 13 18, 9 12 C13 16, 18 20, 23 24 C20 18, 17 12, 16 8 C20 13, 24 19, 29 25 C28 19, 28 14, 29 11 C31 17, 33 23, 35 28 Z" />
           <circle cx="8" cy="21" r="1.4" />
@@ -357,7 +358,7 @@ export const InkBayLogo: React.FC<{ onClick?: () => void }> = ({ onClick }) => {
         />
 
         {/* Repeating traditional meander / hồi văn key-fret border motif */}
-        <g stroke="#f6efe2" strokeWidth="1.25" strokeLinecap="square" strokeLinejoin="miter" opacity="0.88">
+        <g stroke="var(--inkwash-f6efe2,var(--theme-text-on-strong))" strokeWidth="1.25" strokeLinecap="square" strokeLinejoin="miter" opacity="0.88">
           {meanderAngles.map((deg) => (
             <path
               key={deg}
@@ -381,7 +382,7 @@ export const InkBayLogo: React.FC<{ onClick?: () => void }> = ({ onClick }) => {
             cx="79"
             cy="35"
             r="6.2"
-            stroke="#e8c391"
+            stroke="var(--inkwash-e8c391,var(--theme-text-primary))"
             strokeOpacity="0.45"
             strokeWidth="0.9"
           />
@@ -413,14 +414,14 @@ export const InkBayLogo: React.FC<{ onClick?: () => void }> = ({ onClick }) => {
           <path
             d="M 66 105.5 C 50 100.5, 39 90.5, 36.5 73 L 32 76.5 L 38 64 L 46.5 74 L 41.5 72.5 C 44 85.5, 53.5 93, 66 95.5 C 78.5 93, 88 85.5, 90.5 72.5 L 85.5 74 L 94 64 L 100 76.5 L 95.5 73 C 93 90.5, 82 100.5, 66 105.5 Z"
             fill={`url(#anchorIron_${logoUid})`}
-            stroke="#9c1a13"
+            stroke="var(--inkwash-9c1a13,var(--theme-accent))"
             strokeWidth="0.9"
             strokeLinejoin="round"
           />
           {/* Subtle metallic crimson-gold specular edge on anchor flukes */}
           <path
             d="M 42 78 C 46 89, 55 96.5, 66 99 C 77 96.5, 86 89, 90 78"
-            stroke="#c44432"
+            stroke="var(--inkwash-c44432,var(--theme-accent))"
             strokeOpacity="0.65"
             strokeWidth="1.2"
             strokeLinecap="round"
@@ -432,7 +433,7 @@ export const InkBayLogo: React.FC<{ onClick?: () => void }> = ({ onClick }) => {
           {/* Nib metallic drop shadow */}
           <path
             d="M 66 25 L 77.5 47.5 L 74.2 63.5 H 57.8 L 54.5 47.5 Z"
-            fill="#161110"
+            fill="var(--inkwash-161110,var(--theme-text-primary))"
             fillOpacity="0.35"
             transform="translate(1.5, 1.8)"
           />
@@ -440,7 +441,7 @@ export const InkBayLogo: React.FC<{ onClick?: () => void }> = ({ onClick }) => {
           <path
             d="M 66 25 L 66 63.5 H 57.8 L 54.5 47.5 Z"
             fill={`url(#nibLeft_${logoUid})`}
-            stroke="#241513"
+            stroke="var(--inkwash-241513,var(--theme-accent))"
             strokeWidth="1"
             strokeLinejoin="round"
           />
@@ -448,22 +449,22 @@ export const InkBayLogo: React.FC<{ onClick?: () => void }> = ({ onClick }) => {
           <path
             d="M 66 25 L 77.5 47.5 L 74.2 63.5 H 66 Z"
             fill={`url(#nibRight_${logoUid})`}
-            stroke="#241513"
+            stroke="var(--inkwash-241513,var(--theme-accent))"
             strokeWidth="1"
             strokeLinejoin="round"
           />
           {/* Crisp nib edge rim highlight */}
           <path
             d="M 55.8 47.5 L 66 26.8 L 76.2 47.5"
-            stroke="#f0d3b2"
+            stroke="var(--inkwash-f0d3b2,var(--theme-text-primary))"
             strokeOpacity="0.72"
             strokeWidth="0.95"
             strokeLinejoin="round"
           />
           {/* Nib ink slit & breather hole */}
-          <line x1="66" y1="27" x2="66" y2="46.5" stroke="#181210" strokeWidth="1.5" />
-          <line x1="66.7" y1="29" x2="66.7" y2="46.5" stroke="#f5e6d2" strokeOpacity="0.55" strokeWidth="0.7" />
-          <circle cx="66" cy="49.5" r="2.7" fill="#f6efe2" stroke="#241513" strokeWidth="1.2" />
+          <line x1="66" y1="27" x2="66" y2="46.5" stroke="var(--inkwash-181210,var(--theme-text-primary))" strokeWidth="1.5" />
+          <line x1="66.7" y1="29" x2="66.7" y2="46.5" stroke="var(--inkwash-f5e6d2,var(--theme-text-on-strong))" strokeOpacity="0.55" strokeWidth="0.7" />
+          <circle cx="66" cy="49.5" r="2.7" fill="var(--inkwash-f6efe2,var(--theme-text-on-strong))" stroke="var(--inkwash-241513,var(--theme-accent))" strokeWidth="1.2" />
 
           {/* Ribbed crimson-gold collar / ferrule */}
           <rect
@@ -473,7 +474,7 @@ export const InkBayLogo: React.FC<{ onClick?: () => void }> = ({ onClick }) => {
             height="4.2"
             rx="2"
             fill={`url(#sealCrimson_${logoUid})`}
-            stroke="#e4bf91"
+            stroke="var(--inkwash-e4bf91,var(--theme-text-primary))"
             strokeWidth="0.7"
           />
           <rect
@@ -489,28 +490,28 @@ export const InkBayLogo: React.FC<{ onClick?: () => void }> = ({ onClick }) => {
           <path
             d="M 58 70.2 C 52.5 81, 52.5 94, 59 104.5 C 62 109.5, 63 113.5, 59.5 117.5 C 66.5 113.5, 72 106, 73.5 96.5 C 75 87, 74.5 77.5, 73.8 70.2 Z"
             fill={`url(#brushHair_${logoUid})`}
-            stroke="#161210"
+            stroke="var(--inkwash-161210,var(--theme-text-primary))"
             strokeWidth="0.9"
             strokeLinejoin="round"
           />
           {/* Silvery highlight streaks along the brush bristles */}
           <path
             d="M 62 72.5 C 58 82.5, 58.2 93.5, 62.5 103.5"
-            stroke="#ede4d5"
+            stroke="var(--inkwash-ede4d5,var(--theme-text-on-strong))"
             strokeOpacity="0.68"
             strokeWidth="1.25"
             strokeLinecap="round"
           />
           <path
             d="M 66.2 72.5 C 64.5 82, 65 93, 66.5 103"
-            stroke="#d7ccba"
+            stroke="var(--inkwash-d7ccba,var(--theme-text-primary))"
             strokeOpacity="0.45"
             strokeWidth="1.0"
             strokeLinecap="round"
           />
           <path
             d="M 69.8 73 C 70.5 82, 70 90.5, 68.5 98"
-            stroke="#f5efe4"
+            stroke="var(--inkwash-f5efe4,var(--theme-text-on-strong))"
             strokeOpacity="0.4"
             strokeWidth="0.85"
             strokeLinecap="round"
@@ -529,11 +530,11 @@ export const InkBayLogo: React.FC<{ onClick?: () => void }> = ({ onClick }) => {
           >
             <defs>
               <linearGradient id={`wordInk_${logoUid}`} x1="0" y1="0.1" x2="1" y2="0.85">
-                <stop offset="0%" stopColor="#1f1916" />
-                <stop offset="46%" stopColor="#2a1916" />
-                <stop offset="68%" stopColor="#6c1812" />
-                <stop offset="86%" stopColor="#2c1714" />
-                <stop offset="100%" stopColor="#1b1614" />
+                <stop offset="0%" stopColor="var(--inkwash-1f1916,var(--theme-text-primary))" />
+                <stop offset="46%" stopColor="var(--inkwash-2a1916,var(--theme-accent))" />
+                <stop offset="68%" stopColor="var(--inkwash-6c1812,var(--theme-accent))" />
+                <stop offset="86%" stopColor="var(--inkwash-2c1714,var(--theme-accent))" />
+                <stop offset="100%" stopColor="var(--inkwash-1b1614,var(--theme-text-primary))" />
               </linearGradient>
             </defs>
 
@@ -585,28 +586,30 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   onOpenNotifications,
   onLogoClick,
 }) => {
+  const { t, formatNumber } = useI18n();
+
   return (
-    <header className="relative z-20 mx-auto flex w-full max-w-4xl items-center justify-between gap-2 px-4 pt-1.5 pb-1 sm:gap-4 sm:px-8 sm:pt-2">
+    <header className="theme-header relative z-20 mx-auto flex w-full max-w-4xl items-center justify-between gap-2 px-4 pt-1.5 pb-1 sm:gap-4 sm:px-8 sm:pt-2">
       <InkBayLogo onClick={onLogoClick} />
 
-      <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+      <div className="theme-header-actions flex shrink-0 items-center gap-2.5 sm:gap-3">
         {/* Hand-painted dark sumi-ink INK KHẢ DỤNG brush block */}
         <button
           type="button"
           onClick={onOpenWallet}
-          className="relative flex min-h-[46px] flex-col justify-center px-4 py-1.5 text-left transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a41d17] cursor-pointer"
+          className="theme-header-balance relative flex min-h-[46px] flex-col justify-center px-4 py-1.5 text-left transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--inkwash-a41d17,var(--theme-focus))] cursor-pointer"
         >
           <svg
             viewBox="0 0 180 54"
             preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-0 h-full w-full drop-shadow-[0_2px_4px_rgba(24,20,16,0.22)]"
+            className="theme-header-balance-art pointer-events-none absolute inset-0 h-full w-full drop-shadow-[0_2px_4px_rgba(24,20,16,0.22)]"
             aria-hidden="true"
           >
             <defs>
               <radialGradient id="sumiPool" cx="48%" cy="45%" r="65%">
-                <stop offset="0%" stopColor="#35322e" />
-                <stop offset="72%" stopColor="#262320" />
-                <stop offset="100%" stopColor="#1b1917" />
+                <stop offset="0%" stopColor="var(--inkwash-35322e,var(--theme-text-primary))" />
+                <stop offset="72%" stopColor="var(--inkwash-262320,var(--theme-text-primary))" />
+                <stop offset="100%" stopColor="var(--inkwash-1b1917,var(--theme-text-primary))" />
               </radialGradient>
             </defs>
             <path
@@ -615,11 +618,11 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               filter="url(#sumiBlockBrush)"
             />
           </svg>
-          <span className="relative z-10 text-[10px] font-medium tracking-[0.07em] text-[#e7decb] whitespace-nowrap">
-            INK KHẢ DỤNG
+          <span className="theme-header-balance-label relative z-10 text-[10px] font-medium tracking-[0.07em] text-[var(--inkwash-e7decb,var(--theme-text-on-strong))] whitespace-nowrap">
+            {t('wallet.availableBalance')}
           </span>
-          <span className="font-mono-web3 relative z-10 text-[13.5px] font-semibold text-[#faf4e8] whitespace-nowrap sm:text-[14px]">
-            {inkBalance.toLocaleString('en-US')} INK
+          <span className="theme-header-balance-value font-mono-web3 relative z-10 text-[13.5px] font-semibold text-[var(--inkwash-faf4e8,var(--theme-text-on-strong))] whitespace-nowrap sm:text-[14px]">
+            {formatNumber(inkBalance)} INK
           </span>
         </button>
 
@@ -627,12 +630,12 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         <button
           type="button"
           onClick={onOpenNotifications}
-          aria-label="Thông báo"
-          className="relative flex min-h-[42px] min-w-[42px] items-center justify-center rounded-full text-[#24201c] transition-colors duration-150 hover:bg-[#352e27]/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a41d17] cursor-pointer"
+          aria-label={t('nav.notifications')}
+          className="relative flex min-h-[42px] min-w-[42px] items-center justify-center rounded-full text-[var(--inkwash-24201c,var(--theme-text-primary))] transition-colors duration-150 hover:bg-[var(--inkwash-352e27,var(--theme-bg-surface-strong))]/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--inkwash-a41d17,var(--theme-focus))] cursor-pointer"
         >
-          <Bell className="h-6 w-6 fill-[#24201c] stroke-[#24201c]" />
+          <Bell className="h-6 w-6 fill-[var(--inkwash-24201c,var(--theme-text-primary))] stroke-[var(--inkwash-24201c,var(--theme-text-primary))]" />
           {unreadCount > 0 && (
-            <span className="font-mono-web3 absolute top-1.5 right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#a41d17] px-1 text-[9px] font-bold text-[#faf4e8]">
+            <span className="font-mono-web3 absolute top-1.5 right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--inkwash-a41d17,var(--theme-bg-accent))] px-1 text-[9px] font-bold text-[var(--inkwash-faf4e8,var(--theme-text-on-strong))]">
               {unreadCount}
             </span>
           )}
@@ -646,7 +649,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 export const InkMountainBackdrop: React.FC = () => {
   return (
     <div
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#f6efe2] select-none"
+      className="ink-mountain-backdrop pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[var(--inkwash-f6efe2,var(--theme-bg-surface-raised))] select-none"
       aria-hidden="true"
     >
       <img
@@ -654,7 +657,7 @@ export const InkMountainBackdrop: React.FC = () => {
         alt=""
         className="h-full w-full object-cover object-[right_52%] opacity-95"
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-[#f6efe2]/30 via-transparent to-[#f3ead8]/25" />
+      <div className="absolute inset-0 bg-gradient-to-b from-[var(--inkwash-f6efe2,var(--theme-gradient-start))]/30 via-transparent to-[var(--inkwash-f3ead8,var(--theme-gradient-end))]/25" />
     </div>
   );
 };
@@ -742,6 +745,7 @@ export const BottomScrollNav: React.FC<BottomScrollNavProps> = ({
   activeTab,
   onSelectTab,
 }) => {
+  const { t } = useI18n();
   const [pressedTab, setPressedTab] = React.useState<TabKey | null>(null);
   const pressTimerRef = React.useRef<number | null>(null);
   const navId = React.useId().replace(/:/g, '');
@@ -772,10 +776,10 @@ export const BottomScrollNav: React.FC<BottomScrollNavProps> = ({
   }[] = [
     {
       key: 'kham_pha',
-      label: 'Khám phá',
+      label: t('nav.discover'),
       renderIcon: (isActive) => {
-        const ink = isActive ? '#fdf8ee' : '#1a1714';
-        const innerFill = isActive ? '#9c1811' : '#f4ead6';
+        const ink = isActive ? 'var(--inkwash-fdf8ee,var(--theme-accent-foreground))' : 'var(--inkwash-1a1714,var(--theme-text-muted))';
+        const innerFill = isActive ? 'var(--inkwash-9c1811,var(--theme-accent))' : 'var(--inkwash-f4ead6,var(--theme-bg-surface))';
         return (
           <svg viewBox="0 0 32 32" className="h-[25px] w-[25px] sm:h-7 sm:w-7" fill="none">
             <g filter={isActive ? 'url(#inkBrushFilter)' : undefined}>
@@ -808,10 +812,10 @@ export const BottomScrollNav: React.FC<BottomScrollNavProps> = ({
     },
     {
       key: 'tu_sach',
-      label: 'Tủ sách',
+      label: t('nav.bookshelf'),
       renderIcon: (isActive) => {
-        const ink = isActive ? '#fdf8ee' : '#1a1714';
-        const pageFill = isActive ? '#9c1811' : '#f4ead6';
+        const ink = isActive ? 'var(--inkwash-fdf8ee,var(--theme-accent-foreground))' : 'var(--inkwash-1a1714,var(--theme-text-muted))';
+        const pageFill = isActive ? 'var(--inkwash-9c1811,var(--theme-accent))' : 'var(--inkwash-f4ead6,var(--theme-bg-surface))';
         return (
           <svg viewBox="0 0 32 32" className="h-[25px] w-[25px] sm:h-7 sm:w-7" fill="none">
             <g filter={isActive ? 'url(#inkBrushFilter)' : undefined}>
@@ -850,10 +854,10 @@ export const BottomScrollNav: React.FC<BottomScrollNavProps> = ({
     },
     {
       key: 'sang_tac',
-      label: 'Sáng tác',
+      label: t('nav.studio'),
       renderIcon: (isActive) => {
-        const ink = isActive ? '#fdf8ee' : '#1a1714';
-        const inner = isActive ? '#9c1811' : '#f4ead6';
+        const ink = isActive ? 'var(--inkwash-fdf8ee,var(--theme-accent-foreground))' : 'var(--inkwash-1a1714,var(--theme-text-muted))';
+        const inner = isActive ? 'var(--inkwash-9c1811,var(--theme-accent))' : 'var(--inkwash-f4ead6,var(--theme-bg-surface))';
         return (
           <svg viewBox="0 0 32 32" className="h-[25px] w-[25px] sm:h-7 sm:w-7" fill="none">
             <g filter={isActive ? 'url(#inkBrushFilter)' : undefined}>
@@ -892,11 +896,11 @@ export const BottomScrollNav: React.FC<BottomScrollNavProps> = ({
     },
     {
       key: 'vi',
-      label: 'Ví',
+      label: t('nav.wallet'),
       renderIcon: (isActive) => {
-        const ink = isActive ? '#fdf8ee' : '#1a1714';
-        const bodyFill = isActive ? '#9c1811' : '#f4ead6';
-        const claspFill = isActive ? '#a41d17' : '#f0e2c6';
+        const ink = isActive ? 'var(--inkwash-fdf8ee,var(--theme-accent-foreground))' : 'var(--inkwash-1a1714,var(--theme-text-muted))';
+        const bodyFill = isActive ? 'var(--inkwash-9c1811,var(--theme-accent))' : 'var(--inkwash-f4ead6,var(--theme-bg-surface))';
+        const claspFill = isActive ? 'var(--inkwash-a41d17,var(--theme-accent))' : 'var(--inkwash-f0e2c6,var(--theme-bg-surface-muted))';
         return (
           <svg viewBox="0 0 32 32" className="h-[25px] w-[25px] sm:h-7 sm:w-7" fill="none">
             <g filter={isActive ? 'url(#inkBrushFilter)' : undefined}>
@@ -936,9 +940,9 @@ export const BottomScrollNav: React.FC<BottomScrollNavProps> = ({
     },
     {
       key: 'ho_so',
-      label: 'Hồ sơ',
+      label: t('nav.profile'),
       renderIcon: (isActive) => {
-        const ink = isActive ? '#fdf8ee' : '#1a1714';
+        const ink = isActive ? 'var(--inkwash-fdf8ee,var(--theme-accent-foreground))' : 'var(--inkwash-1a1714,var(--theme-text-muted))';
         return (
           <svg viewBox="0 0 32 32" className="h-[25px] w-[25px] sm:h-7 sm:w-7" fill="none">
             <g filter={isActive ? 'url(#inkBrushFilter)' : undefined}>
@@ -960,10 +964,10 @@ export const BottomScrollNav: React.FC<BottomScrollNavProps> = ({
 
   return (
     <nav
-      aria-label="Điều hướng chính"
-      className="inkbay-bottom-nav fixed inset-x-0 bottom-0 z-40 px-1.5 pt-1 sm:px-6"
+      aria-label={t('nav.main')}
+      className="theme-bottom-nav inkbay-bottom-nav fixed inset-x-0 bottom-0 z-40 px-1.5 pt-1 sm:px-6"
     >
-      <div className="mx-auto grid w-full max-w-4xl grid-cols-5 items-end gap-1 sm:gap-2.5">
+      <div className="theme-bottom-nav-panel mx-auto grid w-full max-w-4xl grid-cols-5 items-end gap-1 sm:gap-2.5">
         {navItems.map((item, idx) => {
           const isActive = activeTab === item.key;
           const isPressed = pressedTab === item.key;
@@ -973,37 +977,38 @@ export const BottomScrollNav: React.FC<BottomScrollNavProps> = ({
             <button
               key={item.key}
               type="button"
+              aria-current={isActive ? 'page' : undefined}
               onClick={() => handleSelectTab(item.key)}
               style={{ transform: isPressed ? 'scale(0.95)' : `rotate(${subtleTilts[idx]})` }}
-              className="group relative flex min-h-[58px] flex-col items-center justify-center gap-0.5 px-1.5 py-2 transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.94] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a41d17] cursor-pointer sm:min-h-[64px] sm:px-3"
+              className="theme-bottom-nav-item group relative flex min-h-[58px] flex-col items-center justify-center gap-0.5 px-1.5 py-2 transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.94] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--inkwash-a41d17,var(--theme-focus))] cursor-pointer sm:min-h-[64px] sm:px-3"
             >
               {/* Flowing, naturally torn giay do piece per section (modeled after "Đọc nhiều nhất") */}
               <svg
                 viewBox="0 0 156 70"
                 preserveAspectRatio="none"
-                className="pointer-events-none absolute inset-0 h-full w-full drop-shadow-[0_3px_5px_rgba(38,26,12,0.18)]"
+                className="theme-bottom-nav-art pointer-events-none absolute inset-0 h-full w-full drop-shadow-[0_3px_5px_rgba(38,26,12,0.18)]"
                 aria-hidden="true"
               >
                 <defs>
                   <linearGradient id={`navPaper_${navId}_${idx}`} x1="0" y1="0" x2="1" y2="0.1">
-                    <stop offset="0%" stopColor="#d3b482" />
-                    <stop offset="10%" stopColor="#e7d1aa" />
-                    <stop offset="50%" stopColor="#f0e1c4" />
-                    <stop offset="88%" stopColor="#e6cea4" />
-                    <stop offset="100%" stopColor="#ceb07c" />
+                    <stop offset="0%" stopColor="var(--inkwash-d3b482,var(--theme-warning))" />
+                    <stop offset="10%" stopColor="var(--inkwash-e7d1aa,var(--theme-text-primary))" />
+                    <stop offset="50%" stopColor="var(--inkwash-f0e1c4,var(--theme-text-on-strong))" />
+                    <stop offset="88%" stopColor="var(--inkwash-e6cea4,var(--theme-text-primary))" />
+                    <stop offset="100%" stopColor="var(--inkwash-ceb07c,var(--theme-warning))" />
                   </linearGradient>
                   <linearGradient id={`navCurlShade_${navId}_${idx}`} x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#6a4f2a" stopOpacity="0.24" />
-                    <stop offset="7%" stopColor="#6a4f2a" stopOpacity="0" />
-                    <stop offset="91%" stopColor="#6a4f2a" stopOpacity="0" />
-                    <stop offset="100%" stopColor="#6a4f2a" stopOpacity="0.28" />
+                    <stop offset="0%" stopColor="var(--inkwash-6a4f2a,var(--theme-warning))" stopOpacity="0.24" />
+                    <stop offset="7%" stopColor="var(--inkwash-6a4f2a,var(--theme-warning))" stopOpacity="0" />
+                    <stop offset="91%" stopColor="var(--inkwash-6a4f2a,var(--theme-warning))" stopOpacity="0" />
+                    <stop offset="100%" stopColor="var(--inkwash-6a4f2a,var(--theme-warning))" stopOpacity="0.28" />
                   </linearGradient>
                   <linearGradient id={`navVermilion_${navId}_${idx}`} x1="0" y1="0" x2="1" y2="0.15">
-                    <stop offset="0%" stopColor="#94160f" />
-                    <stop offset="22%" stopColor="#ad2017" />
-                    <stop offset="56%" stopColor="#9c1811" />
-                    <stop offset="85%" stopColor="#a71d14" />
-                    <stop offset="100%" stopColor="#89130c" />
+                    <stop offset="0%" stopColor="var(--inkwash-94160f,var(--theme-accent))" />
+                    <stop offset="22%" stopColor="var(--inkwash-ad2017,var(--theme-accent))" />
+                    <stop offset="56%" stopColor="var(--inkwash-9c1811,var(--theme-accent))" />
+                    <stop offset="85%" stopColor="var(--inkwash-a71d14,var(--theme-accent))" />
+                    <stop offset="100%" stopColor="var(--inkwash-89130c,var(--theme-accent))" />
                   </linearGradient>
                 </defs>
 
@@ -1021,19 +1026,19 @@ export const BottomScrollNav: React.FC<BottomScrollNavProps> = ({
                     />
                     <path
                       d={shape.vermilionPool}
-                      fill="#7d110b"
+                      fill="var(--inkwash-7d110b,var(--theme-accent))"
                       fillOpacity={isPressed ? '0.32' : '0.22'}
                     />
-                    <circle cx="3.8" cy="20" r="1.15" fill="#9c1811" opacity="0.65" />
-                    <circle cx="152.2" cy="22" r="1.05" fill="#8e140d" opacity="0.58" />
-                    <circle cx="149.8" cy="52" r="0.95" fill="#9c1811" opacity="0.52" />
+                    <circle cx="3.8" cy="20" r="1.15" fill="var(--inkwash-9c1811,var(--theme-accent))" opacity="0.65" />
+                    <circle cx="152.2" cy="22" r="1.05" fill="var(--inkwash-8e140d,var(--theme-accent))" opacity="0.58" />
+                    <circle cx="149.8" cy="52" r="0.95" fill="var(--inkwash-9c1811,var(--theme-accent))" opacity="0.52" />
                   </>
                 ) : (
                   <>
                     {/* Black sumi-ink dry-brush borders echoing "Đọc nhiều nhất" torn edge strokes */}
                     <path
                       d={shape.leftStroke}
-                      stroke="#1c1814"
+                      stroke="var(--inkwash-1c1814,var(--theme-text-primary))"
                       strokeWidth="3.4"
                       strokeLinecap="round"
                       fill="none"
@@ -1041,7 +1046,7 @@ export const BottomScrollNav: React.FC<BottomScrollNavProps> = ({
                     />
                     <path
                       d={shape.topStroke}
-                      stroke="#211c17"
+                      stroke="var(--inkwash-211c17,var(--theme-text-primary))"
                       strokeWidth="2.4"
                       strokeLinecap="round"
                       fill="none"
@@ -1049,7 +1054,7 @@ export const BottomScrollNav: React.FC<BottomScrollNavProps> = ({
                     />
                     <path
                       d={shape.bottomStroke}
-                      stroke="#221d18"
+                      stroke="var(--inkwash-221d18,var(--theme-text-primary))"
                       strokeWidth="2.2"
                       strokeLinecap="round"
                       fill="none"
@@ -1057,7 +1062,7 @@ export const BottomScrollNav: React.FC<BottomScrollNavProps> = ({
                     />
                     <path
                       d={shape.rightCurl}
-                      stroke="#463b2f"
+                      stroke="var(--inkwash-463b2f,var(--theme-text-primary))"
                       strokeOpacity="0.52"
                       strokeWidth="1.25"
                       strokeDasharray="7 3 4 5"
@@ -1077,7 +1082,7 @@ export const BottomScrollNav: React.FC<BottomScrollNavProps> = ({
               </span>
               <span
                 className={`font-serif-literary relative z-10 text-[11.5px] leading-tight whitespace-nowrap sm:text-[13px] ${
-                  isActive ? 'font-semibold text-[#fdf8ee]' : 'font-medium text-[#1e1b18]'
+                  isActive ? 'font-semibold text-[var(--inkwash-fdf8ee,var(--theme-accent))]' : 'font-medium text-[var(--inkwash-1e1b18,var(--theme-text-muted))]'
                 }`}
               >
                 {item.label}

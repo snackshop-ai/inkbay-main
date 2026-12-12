@@ -1,6 +1,8 @@
 import React from 'react';
 import { ChevronRight, Search, X } from 'lucide-react';
-import { Story, StoryFormat, StoryGenre, TranslationLanguage } from '../types';
+import { ContentLanguageCode, Story, StoryFormat, StoryGenre } from '../types';
+import { WORLD_LANGUAGES } from '../data/ecosystemData';
+import { useI18n, type MessageKey } from '../i18n';
 import {
   DryBrushScrollBorder,
   InkBrushButton,
@@ -17,31 +19,36 @@ interface DiscoverViewProps {
   onFormatChange: (f: 'all' | StoryFormat) => void;
   genreFilter: 'all' | StoryGenre;
   onGenreChange: (g: 'all' | StoryGenre) => void;
-  languageFilter: 'all' | TranslationLanguage;
-  onLanguageChange: (l: 'all' | TranslationLanguage) => void;
+  languageFilter: 'all' | ContentLanguageCode;
+  onLanguageChange: (l: 'all' | ContentLanguageCode) => void;
   onSelectStory: (story: Story) => void;
   onOpenStakeLeaderboard: () => void;
   onConnectPi: () => void;
   userStakes: Record<string, number>;
 }
 
-const GENRE_OPTIONS: { value: 'all' | StoryGenre; label: string }[] = [
-  { value: 'all', label: 'Tất cả thể loại' },
-  { value: 'Tiên Hiệp / Huyền Huyễn', label: 'Tiên Hiệp / Huyền Huyễn' },
-  { value: 'Ngôn Tình / Lãng Mạn', label: 'Ngôn Tình / Lãng Mạn' },
-  { value: 'Hành Động / Phiêu Lưu', label: 'Hành Động / Phiêu Lưu' },
+const GENRE_OPTIONS: { value: 'all' | StoryGenre; labelKey: MessageKey }[] = [
+  { value: 'all', labelKey: 'content.allGenres' },
+  { value: 'Tiên Hiệp / Huyền Huyễn', labelKey: 'genre.xianxia' },
+  { value: 'Ngôn Tình / Lãng Mạn', labelKey: 'genre.romance' },
+  { value: 'Hành Động / Phiêu Lưu', labelKey: 'genre.action' },
+  { value: 'Đô Thị / Đời Thường', labelKey: 'genre.urban' },
+  { value: 'Trinh Thám / Kinh Dị', labelKey: 'genre.mystery' },
+  { value: 'Khoa Huyễn / Hệ Thống', labelKey: 'genre.scifi' },
+  { value: 'Lịch Sử / Kiếm Hiệp', labelKey: 'genre.history' },
+  { value: 'Hài Hước / Đời Vui', labelKey: 'genre.comedy' },
 ];
 
-const LANGUAGE_OPTIONS: { value: 'all' | TranslationLanguage; label: string }[] = [
-  { value: 'all', label: 'Tất cả ngôn ngữ' },
-  { value: 'English', label: 'English' },
-  { value: 'Tiếng Việt', label: 'Tiếng Việt' },
-  { value: '中文', label: '中文' },
-  { value: '한국어', label: '한국어' },
-  { value: '日本語', label: '日本語' },
-  { value: 'Español', label: 'Español' },
-  { value: 'Français', label: 'Français' },
-];
+const GENRE_LABELS: Record<StoryGenre, MessageKey> = {
+  'Tiên Hiệp / Huyền Huyễn': 'genre.xianxia',
+  'Ngôn Tình / Lãng Mạn': 'genre.romance',
+  'Hành Động / Phiêu Lưu': 'genre.action',
+  'Đô Thị / Đời Thường': 'genre.urban',
+  'Trinh Thám / Kinh Dị': 'genre.mystery',
+  'Khoa Huyễn / Hệ Thống': 'genre.scifi',
+  'Lịch Sử / Kiếm Hiệp': 'genre.history',
+  'Hài Hước / Đời Vui': 'genre.comedy',
+};
 
 export const DiscoverView: React.FC<DiscoverViewProps> = ({
   username,
@@ -59,16 +66,32 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   onConnectPi,
   userStakes,
 }) => {
-  const getOriginLanguage = (story: Story) => story.languages[0] || 'Tiếng Việt';
-  const getTranslationCount = (story: Story) =>
-    Math.max(0, story.languages.filter((language) => language !== getOriginLanguage(story)).length);
+  const { t, formatNumber } = useI18n();
+  const languageOptions = [
+    { value: 'all' as const, label: t('content.allLanguages') },
+    ...WORLD_LANGUAGES.map((language) => ({
+      value: language.code,
+      label: language.native,
+    })),
+  ];
+  const getOriginLanguage = (story: Story) =>
+    WORLD_LANGUAGES.find((language) => language.code === story.originalLanguage)?.native ??
+    story.originalLanguage.toUpperCase();
+  const getTranslationCount = (story: Story) => story.targetLanguages.length;
+  const getGenreLabel = (genre: StoryGenre) => t(GENRE_LABELS[genre]);
   const getBoostScore = (story: Story, userStake = 0) =>
     (story.stakedInk + userStake) * 2;
 
   const filteredStories = stories.filter((story) => {
     if (formatFilter !== 'all' && story.format !== formatFilter) return false;
     if (genreFilter !== 'all' && story.genre !== genreFilter) return false;
-    if (languageFilter !== 'all' && !story.languages.includes(languageFilter)) return false;
+    if (
+      languageFilter !== 'all' &&
+      story.originalLanguage !== languageFilter &&
+      !story.targetLanguages.includes(languageFilter)
+    ) {
+      return false;
+    }
     if (searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase();
       const matchTitle = story.title.toLowerCase().includes(q);
@@ -87,47 +110,47 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
     .slice(0, 3);
 
   return (
-    <div className="relative z-10 mx-auto w-full max-w-4xl px-4 pb-24 sm:px-8">
+    <div className="bamboo-discover relative z-10 mx-auto w-full max-w-4xl px-4 pb-24 sm:px-8">
       {/* Greeting Header matching screenshot exact typography & no underline */}
       <section className="mt-3 sm:mt-4">
-        <h1 className="font-serif-literary text-[22px] font-semibold tracking-tight text-[#1c1916] sm:text-[25px]">
-          Xin chào,{' '}
+        <h1 className="font-serif-literary text-[22px] font-semibold tracking-tight text-[var(--inkwash-1c1916,var(--theme-text-primary))] sm:text-[25px]">
+          {t('discover.greeting')}{' '}
           {username ? (
-            <span className="text-[#8e1711]">@{username} · Pi SDK, backend chưa xác minh</span>
+            <span className="text-[var(--inkwash-8e1711,var(--theme-danger))]">@{username}</span>
           ) : (
             <button
               type="button"
               onClick={onConnectPi}
-              className="text-left transition-colors hover:text-[#8e1711] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a41d17] cursor-pointer"
+              className="text-left transition-colors hover:text-[var(--inkwash-8e1711,var(--theme-danger))] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--inkwash-a41d17,var(--theme-focus))] cursor-pointer"
             >
-              Đăng nhập bằng Pi
+              {t('auth.loginPi')}
             </button>
           )}
         </h1>
-        <p className="font-serif-literary mt-0.5 text-[14px] text-[#2b251f] sm:text-[15px]">
-          Hôm nay bạn muốn đọc bộ truyện nào?
+        <p className="font-serif-literary mt-0.5 text-[14px] text-[var(--inkwash-2b251f,var(--theme-text-primary))] sm:text-[15px]">
+          {t('discover.readPrompt')}
         </p>
       </section>
 
       {/* Hand-brushed rounded-pill aged scroll Search Bar */}
-      <section className="mt-3.5">
-        <div className="relative flex min-h-[46px] items-center rounded-full px-4 transition-shadow focus-within:ring-2 focus-within:ring-[#a41d17]/50">
+      <section className="autumn-peach-search mediterranean-search bamboo-search mt-3.5">
+        <div className="relative flex min-h-[46px] items-center rounded-full px-4 transition-shadow focus-within:ring-2 focus-within:ring-[var(--inkwash-a41d17,var(--theme-focus))]/50">
           <DryBrushScrollBorder mode="search" />
-          <Search className="relative z-10 mr-2.5 h-5 w-5 shrink-0 text-[#1c1916]" aria-hidden="true" />
+          <Search className="relative z-10 mr-2.5 h-5 w-5 shrink-0 text-[var(--inkwash-1c1916,var(--theme-text-primary))]" aria-hidden="true" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Tìm tên truyện hoặc tác giả..."
-            aria-label="Tìm tên truyện hoặc tác giả"
-            className="font-serif-literary relative z-10 w-full bg-transparent py-2 text-[15px] text-[#1c1916] placeholder-[#2b251f] focus:outline-none"
+            placeholder={t('discover.searchPlaceholder')}
+            aria-label={t('discover.searchPlaceholder')}
+            className="font-serif-literary relative z-10 w-full bg-transparent py-2 text-[15px] text-[var(--inkwash-1c1916,var(--theme-text-primary))] placeholder-[var(--inkwash-2b251f,var(--theme-text-primary))] focus:outline-none"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => onSearchChange('')}
-              aria-label="Xóa tìm kiếm"
-              className="relative z-10 ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#3f382f] hover:bg-[#1e1b18]/10 cursor-pointer"
+              aria-label={t('common.clear')}
+              className="relative z-10 ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--inkwash-3f382f,var(--theme-text-primary))] hover:bg-[var(--inkwash-1e1b18,var(--theme-bg-surface-strong))]/10 cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -136,13 +159,13 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
       </section>
 
       {/* Filter Row 1: 3-column Format Filter */}
-      <section className="mt-3.5 grid grid-cols-3 gap-2.5 sm:gap-3.5" aria-label="Định dạng truyện">
+      <section className="mt-3.5 grid grid-cols-3 gap-2.5 sm:gap-3.5" aria-label={t('discover.formatFilter')}>
         <InkBrushButton
           active={formatFilter === 'all'}
           onClick={() => onFormatChange('all')}
           className="w-full"
         >
-          Tất cả
+          {t('common.all')}
         </InkBrushButton>
         <InkBrushButton
           active={formatFilter === 'truyen_chu'}
@@ -150,7 +173,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
           shapeSeed={0}
           className="w-full"
         >
-          Truyện chữ
+          {t('content.novel')}
         </InkBrushButton>
         <InkBrushButton
           active={formatFilter === 'truyen_tranh'}
@@ -158,14 +181,14 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
           shapeSeed={1}
           className="w-full"
         >
-          Truyện tranh
+          {t('content.comic')}
         </InkBrushButton>
       </section>
 
       {/* Filter Row 2: Genre Filter */}
       <section
         className="no-scrollbar mt-2.5 flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap"
-        aria-label="Thể loại truyện"
+        aria-label={t('discover.genreFilter')}
       >
         {GENRE_OPTIONS.map((genre, idx) => (
           <InkBrushButton
@@ -175,18 +198,18 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             onClick={() => onGenreChange(genre.value)}
             shapeSeed={idx}
           >
-            {genre.label}
+            {t(genre.labelKey)}
           </InkBrushButton>
         ))}
       </section>
 
       {/* Filter Row 3: NGÔN NGỮ BẢN DỊCH */}
-      <section className="mt-3" aria-label="Ngôn ngữ bản dịch">
-        <div className="mb-1.5 text-[11px] font-medium tracking-[0.06em] text-[#4e463c]">
-          NGÔN NGỮ BẢN DỊCH
+      <section className="mt-3" aria-label={t('discover.languageFilter')}>
+        <div className="mb-1.5 text-[11px] font-medium tracking-[0.06em] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+          {t('discover.languageFilter').toLocaleUpperCase()}
         </div>
         <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap">
-          {LANGUAGE_OPTIONS.map((lang, idx) => (
+          {languageOptions.map((lang, idx) => (
             <InkBrushButton
               key={lang.value}
               variant="lang"
@@ -198,35 +221,35 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             </InkBrushButton>
           ))}
         </div>
-        <p className="mt-2 text-[13px] text-[#6d6253] tabular-nums">
-          {filteredStories.length} truyện phù hợp
+        <p className="mt-2 text-[13px] text-[var(--inkwash-6d6253,var(--theme-text-muted))] tabular-nums">
+          {t('discover.resultCount', { count: formatNumber(filteredStories.length) })}
         </p>
       </section>
 
       {/* Section 1: Top Stake */}
       <section className="mt-4">
         <div className="mb-2 flex items-baseline justify-between">
-          <h2 className="font-serif-literary text-[21px] font-semibold text-[#1c1916] sm:text-[22px]">
-            Top Stake
+          <h2 className="font-serif-literary text-[21px] font-semibold text-[var(--inkwash-1c1916,var(--theme-text-primary))] sm:text-[22px]">
+            {t('discover.topStake')}
           </h2>
           <button
             type="button"
             onClick={onOpenStakeLeaderboard}
-            className="inline-flex items-center gap-0.5 text-[14px] font-medium text-[#9a7736] transition-colors hover:text-[#7a5b21] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a41d17] cursor-pointer"
+            className="inline-flex items-center gap-0.5 text-[14px] font-medium text-[var(--inkwash-9a7736,var(--theme-warning))] transition-colors hover:text-[var(--inkwash-7a5b21,var(--theme-warning))] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--inkwash-a41d17,var(--theme-focus))] cursor-pointer"
           >
-            <span>Bảng stake</span>
+            <span>{t('discover.stakeBoard')}</span>
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
         {topStakedStories.length === 0 ? (
           <ParchmentScrollBox borderMode="compact_top" className="max-w-[440px]">
-            <p className="text-[14px] text-[#231f1a]">
-              Chưa có truyện khớp bộ lọc để xếp Top Stake.
+            <p className="text-[14px] text-[var(--inkwash-231f1a,var(--theme-text-primary))]">
+              {t('discover.noTopStake')}
             </p>
           </ParchmentScrollBox>
         ) : (
-          <div className="grid grid-cols-3 gap-2 md:gap-3">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3 lg:grid-cols-3">
             {topStakedStories.map((story, idx) => {
               const totalStake = story.stakedInk + (userStakes[story.id] || 0);
               const originLanguage = getOriginLanguage(story);
@@ -236,9 +259,9 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 <ParchmentScrollBox
                   key={story.id}
                   onClick={() => onSelectStory(story)}
-                  className="flex min-w-0 flex-col gap-1.5 p-2 md:flex-row md:gap-3 md:p-3"
+                  className="flex min-w-0 flex-row gap-3 p-3"
                 >
-                  <div className="w-full shrink-0 md:w-16">
+                  <div className="w-16 shrink-0">
                     <StoryCoverArt
                       variant={story.coverVariant}
                       sealText={story.sealText}
@@ -247,63 +270,73 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                     />
                   </div>
                   <div className="min-w-0 flex-1 md:hidden">
-                    <div className="flex items-start justify-between gap-1 text-[10px] font-medium leading-tight text-[#7c5c22]">
+                    <div className="flex items-start justify-between gap-1 text-[10px] font-medium leading-tight text-[var(--inkwash-7c5c22,var(--theme-warning))]">
                       <span className="font-mono-web3 font-semibold">#{idx + 1}</span>
                       <span className="break-words text-right">
-                        {story.lifecycleStatus === 'WIND_DOWN' ? 'WIND_DOWN' : story.status}
+                        {story.lifecycleStatus === 'WIND_DOWN'
+                          ? t('common.windDown')
+                          : story.status === 'Đang ra'
+                            ? t('common.statusOngoing')
+                            : t('common.statusComplete')}
                       </span>
                     </div>
                     <h3
                       title={story.title}
-                      className="font-serif-literary mt-1 break-words text-[11px] leading-snug font-semibold text-[#1e1b18]"
+                      className="font-serif-literary mt-1 break-words text-[11px] leading-snug font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]"
                     >
                       {story.title}
                     </h3>
-                    <p className="mt-1 break-words text-[10px] leading-snug text-[#4e463c]">
-                      Tác giả: {story.author}
+                    <p className="mt-1 break-words text-[10px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      {t('common.author')}: {story.author}
                     </p>
-                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[#4e463c]">
-                      {story.genre}
+                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      {getGenreLabel(story.genre)}
                     </p>
-                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[#4e463c]">
-                      Gốc: {originLanguage}
+                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      {t('common.origin')}: {originLanguage}
                     </p>
-                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[#4e463c]">
-                      {translationCount} bản dịch
+                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      {t('language.translations', { count: formatNumber(translationCount) })}
                     </p>
-                    <p className="mt-1 break-words text-[10px] leading-snug text-[#4e463c]">
-                      {story.reads.toLocaleString('en-US')} lượt đọc mẫu
+                    <p className="mt-1 break-words text-[10px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      {t('common.sampleReads', { count: formatNumber(story.reads) })}
                     </p>
-                    <p className="font-mono-web3 mt-0.5 break-words text-[10px] font-semibold leading-snug text-[#8e1711]">
-                      {totalStake.toLocaleString('en-US')} INK
+                    <p className="theme-stake-badge font-mono-web3 mt-0.5 break-words text-[10px] font-semibold leading-snug text-[var(--inkwash-8e1711,var(--theme-danger))]">
+                      {formatNumber(totalStake)} INK
                     </p>
-                    <p className="font-mono-web3 mt-0.5 break-words text-[10px] font-semibold leading-snug text-[#7c5c22]">
-                      Boost Score: {boostScore.toLocaleString('en-US')}
+                    <p className="font-mono-web3 mt-0.5 break-words text-[10px] font-semibold leading-snug text-[var(--inkwash-7c5c22,var(--theme-warning))]">
+                      {t('common.boostScore', { score: formatNumber(boostScore) })}
                     </p>
                   </div>
                   <div className="hidden min-w-0 flex-1 md:block">
-                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#7c5c22]">
+                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--inkwash-7c5c22,var(--theme-warning))]">
                       <span className="font-mono-web3 font-semibold">#{idx + 1}</span>
                       <span aria-hidden="true">·</span>
-                      <span>{story.lifecycleStatus === 'WIND_DOWN' ? 'WIND_DOWN' : story.status}</span>
+                      <span>
+                        {story.lifecycleStatus === 'WIND_DOWN'
+                          ? t('common.windDown')
+                          : story.status === 'Đang ra'
+                            ? t('common.statusOngoing')
+                            : t('common.statusComplete')}
+                      </span>
                     </div>
-                    <h3 className="font-serif-literary truncate text-[16px] font-semibold text-[#1e1b18]">
+                    <h3 className="font-serif-literary truncate text-[16px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                       {story.title}
                     </h3>
-                    <p className="truncate text-[12.5px] text-[#4e463c]">
-                      Tác giả: {story.author}
+                    <p className="truncate text-[12.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      {t('common.author')}: {story.author}
                     </p>
-                    <p className="truncate text-[11.5px] text-[#4e463c]">{story.genre}</p>
-                    <p className="text-[11.5px] text-[#4e463c]">
-                      Gốc: {originLanguage} · {translationCount} bản dịch
+                    <p className="truncate text-[11.5px] text-[var(--inkwash-4e463c,var(--theme-warning))]">{getGenreLabel(story.genre)}</p>
+                    <p className="text-[11.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      {t('common.origin')}: {originLanguage} · {t('language.translations', { count: formatNumber(translationCount) })}
                     </p>
                     <div className="mt-1 grid grid-cols-2 gap-x-2 text-[11px]">
-                      <span>{story.reads.toLocaleString('en-US')} lượt đọc mẫu</span>
-                      <span className="font-mono-web3 text-right font-semibold text-[#8e1711]">
-                        {totalStake.toLocaleString('en-US')} INK
+                      <span>{t('common.sampleReads', { count: formatNumber(story.reads) })}</span>
+                      <span className="theme-stake-badge font-mono-web3 text-right font-semibold text-[var(--inkwash-8e1711,var(--theme-danger))]">
+                        {formatNumber(totalStake)} INK
                       </span>
-                      <span className="col-span-2 mt-0.5 font-mono-web3 font-semibold text-[#7c5c22]">
-                        Boost Score: {boostScore.toLocaleString('en-US')}
+                      <span className="col-span-2 mt-0.5 font-mono-web3 font-semibold text-[var(--inkwash-7c5c22,var(--theme-warning))]">
+                        {t('common.boostScore', { score: formatNumber(boostScore) })}
                       </span>
                     </div>
                   </div>
@@ -317,28 +350,28 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
       {/* Section 2: Đọc nhiều nhất */}
       <section className="mt-5">
         <div className="mb-2 flex items-baseline justify-between">
-          <h2 className="font-serif-literary text-[21px] font-semibold text-[#1c1916] sm:text-[22px]">
-            Đọc nhiều nhất
+          <h2 className="font-serif-literary text-[21px] font-semibold text-[var(--inkwash-1c1916,var(--theme-text-primary))] sm:text-[22px]">
+            {t('discover.mostRead')}
           </h2>
         </div>
 
         {mostReadStories.length === 0 ? (
           <ParchmentScrollBox borderMode="compact_reads" className="max-w-[440px]">
-            <p className="text-[14px] text-[#231f1a]">
-              Chưa có dữ liệu lượt đọc được xác minh trong bản demo.
+            <p className="text-[14px] text-[var(--inkwash-231f1a,var(--theme-text-primary))]">
+              {t('discover.noReads')}
             </p>
           </ParchmentScrollBox>
         ) : (
-          <div className="grid grid-cols-3 gap-2 md:gap-3">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3 lg:grid-cols-3">
             {mostReadStories.map((story) => {
               const totalStake = story.stakedInk + (userStakes[story.id] || 0);
               return (
                 <ParchmentScrollBox
                   key={story.id}
                   onClick={() => onSelectStory(story)}
-                  className="flex min-w-0 flex-col gap-1.5 p-2 md:flex-row md:gap-3 md:p-3"
+                  className="flex min-w-0 flex-row gap-3 p-3"
                 >
-                  <div className="w-full shrink-0 md:w-16">
+                  <div className="w-16 shrink-0">
                     <StoryCoverArt
                       variant={story.coverVariant}
                       sealText={story.sealText}
@@ -347,56 +380,64 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                     />
                   </div>
                   <div className="min-w-0 flex-1 md:hidden">
-                    <p className="break-words text-[10px] leading-tight text-[#7c5c22]">
-                      {story.lifecycleStatus === 'WIND_DOWN' ? 'WIND_DOWN' : story.status}
+                    <p className="break-words text-[10px] leading-tight text-[var(--inkwash-7c5c22,var(--theme-warning))]">
+                      {story.lifecycleStatus === 'WIND_DOWN'
+                        ? t('common.windDown')
+                        : story.status === 'Đang ra'
+                          ? t('common.statusOngoing')
+                          : t('common.statusComplete')}
                     </p>
                     <h3
                       title={story.title}
-                      className="font-serif-literary mt-1 break-words text-[11px] leading-snug font-semibold text-[#1e1b18]"
+                      className="font-serif-literary mt-1 break-words text-[11px] leading-snug font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]"
                     >
                       {story.title}
                     </h3>
-                    <p className="mt-1 break-words text-[10px] leading-snug text-[#4e463c]">
-                      Tác giả: {story.author}
+                    <p className="mt-1 break-words text-[10px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      {t('common.author')}: {story.author}
                     </p>
-                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[#4e463c]">
-                      {story.genre}
+                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      {getGenreLabel(story.genre)}
                     </p>
-                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[#4e463c]">
-                      Gốc: {getOriginLanguage(story)}
+                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      {t('common.origin')}: {getOriginLanguage(story)}
                     </p>
-                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[#4e463c]">
-                      {getTranslationCount(story)} bản dịch
+                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      {t('language.translations', { count: formatNumber(getTranslationCount(story)) })}
                     </p>
-                    <p className="mt-1 break-words text-[10px] leading-snug text-[#4e463c]">
-                      {story.reads.toLocaleString('en-US')} lượt đọc mẫu
+                    <p className="mt-1 break-words text-[10px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      {t('common.sampleReads', { count: formatNumber(story.reads) })}
                     </p>
-                    <p className="font-mono-web3 mt-0.5 break-words text-[10px] font-semibold leading-snug text-[#8e1711]">
-                      {totalStake.toLocaleString('en-US')} INK đã Stake
+                    <p className="theme-stake-badge font-mono-web3 mt-0.5 break-words text-[10px] font-semibold leading-snug text-[var(--inkwash-8e1711,var(--theme-danger))]">
+                      {t('common.staked', { amount: formatNumber(totalStake) })}
                     </p>
-                    <p className="font-mono-web3 mt-0.5 break-words text-[10px] font-semibold leading-snug text-[#7c5c22]">
-                      Boost Score: {getBoostScore(story, userStakes[story.id] || 0).toLocaleString('en-US')}
+                    <p className="font-mono-web3 mt-0.5 break-words text-[10px] font-semibold leading-snug text-[var(--inkwash-7c5c22,var(--theme-warning))]">
+                      {t('common.boostScore', { score: formatNumber(getBoostScore(story, userStakes[story.id] || 0)) })}
                     </p>
                   </div>
                   <div className="hidden min-w-0 flex-1 md:block">
-                    <h3 className="font-serif-literary truncate text-[15.5px] font-semibold text-[#1e1b18]">
+                    <h3 className="font-serif-literary truncate text-[15.5px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                       {story.title}
                     </h3>
-                    <p className="truncate text-[12px] text-[#4e463c]">Tác giả: {story.author}</p>
-                    <p className="truncate text-[11.5px] text-[#4e463c]">{story.genre}</p>
-                    <p className="text-[11.5px] text-[#4e463c]">
-                      Gốc: {getOriginLanguage(story)} · {getTranslationCount(story)} bản dịch
+                    <p className="truncate text-[12px] text-[var(--inkwash-4e463c,var(--theme-warning))]">{t('common.author')}: {story.author}</p>
+                    <p className="truncate text-[11.5px] text-[var(--inkwash-4e463c,var(--theme-warning))]">{getGenreLabel(story.genre)}</p>
+                    <p className="text-[11.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      {t('common.origin')}: {getOriginLanguage(story)} · {t('language.translations', { count: formatNumber(getTranslationCount(story)) })}
                     </p>
-                    <p className="text-[11.5px] text-[#4e463c]">
-                      {story.lifecycleStatus === 'WIND_DOWN' ? 'WIND_DOWN' : story.status}
+                    <p className="text-[11.5px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      {story.lifecycleStatus === 'WIND_DOWN'
+                        ? t('common.windDown')
+                        : story.status === 'Đang ra'
+                          ? t('common.statusOngoing')
+                          : t('common.statusComplete')}
                     </p>
                     <div className="mt-1 grid grid-cols-2 gap-x-2 text-[11px]">
-                      <span>{story.reads.toLocaleString('en-US')} lượt đọc mẫu</span>
-                      <span className="font-mono-web3 text-right font-semibold text-[#8e1711]">
-                        {totalStake.toLocaleString('en-US')} INK
+                      <span>{t('common.sampleReads', { count: formatNumber(story.reads) })}</span>
+                      <span className="theme-stake-badge font-mono-web3 text-right font-semibold text-[var(--inkwash-8e1711,var(--theme-danger))]">
+                        {t('common.staked', { amount: formatNumber(totalStake) })}
                       </span>
-                      <span className="col-span-2 mt-0.5 font-mono-web3 font-semibold text-[#7c5c22]">
-                        Boost Score: {getBoostScore(story, userStakes[story.id] || 0).toLocaleString('en-US')}
+                      <span className="col-span-2 mt-0.5 font-mono-web3 font-semibold text-[var(--inkwash-7c5c22,var(--theme-warning))]">
+                        {t('common.boostScore', { score: formatNumber(getBoostScore(story, userStakes[story.id] || 0)) })}
                       </span>
                     </div>
                   </div>
@@ -410,18 +451,18 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
       {/* Section 3: Khám phá & Đề cử */}
       <section className="mt-5">
         <div className="mb-2 flex items-baseline justify-between">
-          <h2 className="font-serif-literary text-[21px] font-semibold text-[#1c1916] sm:text-[22px]">
-            Khám phá &amp; Đề cử
+          <h2 className="font-serif-literary text-[21px] font-semibold text-[var(--inkwash-1c1916,var(--theme-text-primary))] sm:text-[22px]">
+            {t('discover.recommend')}
           </h2>
         </div>
 
         {filteredStories.length === 0 ? (
           <ParchmentScrollBox className="py-3.5">
-            <p className="text-[15px] font-medium text-[#1c1916]">
-              Không có truyện phù hợp
+            <p className="text-[15px] font-medium text-[var(--inkwash-1c1916,var(--theme-text-primary))]">
+              {t('discover.noStories')}
             </p>
-            <p className="mt-1.5 text-[13.5px] text-[#2b251f]">
-              Chưa có truyện khớp bộ lọc hiện tại.
+            <p className="mt-1.5 text-[13.5px] text-[var(--inkwash-2b251f,var(--theme-text-primary))]">
+              {t('discover.noStoriesDetail')}
             </p>
           </ParchmentScrollBox>
         ) : (
@@ -447,23 +488,27 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                       />
                     </div>
                     <div className="hidden min-w-0 flex-1 md:block">
-                      <p className="text-[11.5px] text-[#6d6253] truncate">
-                        {story.format === 'truyen_tranh' ? 'Truyện tranh' : 'Truyện chữ'}
+                      <p className="text-[11.5px] text-[var(--inkwash-6d6253,var(--theme-text-muted))] truncate">
+                        {story.format === 'truyen_tranh' ? t('content.comic') : t('content.novel')}
                       </p>
-                      <h3 className="font-serif-literary mt-0.5 truncate text-[17px] font-semibold text-[#1e1b18]">
+                      <h3 className="font-serif-literary mt-0.5 truncate text-[17px] font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]">
                         {story.title}
                       </h3>
-                      <p className="text-[12.5px] font-medium text-[#4e463c] truncate">
-                        Tác giả: {story.author}
+                      <p className="text-[12.5px] font-medium text-[var(--inkwash-4e463c,var(--theme-text-primary))] truncate">
+                        {t('common.author')}: {story.author}
                       </p>
-                      <p className="mt-1 truncate text-[12px] text-[#4e463c]">
-                        Thể loại: {story.genre}
+                      <p className="mt-1 truncate text-[12px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                        {t('common.genre')}: {getGenreLabel(story.genre)}
                       </p>
-                      <p className="mt-1 text-[12px] text-[#4e463c]">
-                        Ngôn ngữ gốc: {originLanguage}
+                      <p className="mt-1 text-[12px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                        {t('common.origin')}: {originLanguage}
                       </p>
-                      <p className="mt-1 text-[12px] text-[#4e463c]">
-                        Tình trạng: {story.lifecycleStatus === 'WIND_DOWN' ? 'WIND_DOWN' : story.status}
+                      <p className="mt-1 text-[12px] text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                        {story.lifecycleStatus === 'WIND_DOWN'
+                          ? t('common.windDown')
+                          : story.status === 'Đang ra'
+                            ? t('common.statusOngoing')
+                            : t('common.statusComplete')}
                       </p>
                     </div>
                   </div>
@@ -471,45 +516,49 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   <div className="min-w-0 md:hidden">
                     <h3
                       title={story.title}
-                      className="font-serif-literary break-words text-[11px] leading-snug font-semibold text-[#1e1b18]"
+                      className="font-serif-literary break-words text-[11px] leading-snug font-semibold text-[var(--inkwash-1e1b18,var(--theme-text-primary))]"
                     >
                       {story.title}
                     </h3>
-                    <p className="mt-1 break-words text-[10px] leading-snug text-[#4e463c]">
-                      Tác giả: {story.author}
+                    <p className="mt-1 break-words text-[10px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      {t('common.author')}: {story.author}
                     </p>
-                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[#4e463c]">
-                      {story.format === 'truyen_tranh' ? 'Truyện tranh' : 'Truyện chữ'} ·{' '}
-                      {story.lifecycleStatus === 'WIND_DOWN' ? 'WIND_DOWN' : story.status}
+                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      {story.format === 'truyen_tranh' ? t('content.comic') : t('content.novel')} ·{' '}
+                      {story.lifecycleStatus === 'WIND_DOWN'
+                        ? t('common.windDown')
+                        : story.status === 'Đang ra'
+                          ? t('common.statusOngoing')
+                          : t('common.statusComplete')}
                     </p>
-                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[#4e463c]">
-                      Thể loại: {story.genre}
+                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      {t('common.genre')}: {getGenreLabel(story.genre)}
                     </p>
-                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[#4e463c]">
-                      Ngôn ngữ gốc: {originLanguage}
+                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      {t('common.origin')}: {originLanguage}
                     </p>
-                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[#4e463c]">
-                      Số bản dịch: {translationCount}
+                    <p className="mt-0.5 break-words text-[10px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))]">
+                      {t('language.translations', { count: formatNumber(translationCount) })}
                     </p>
                   </div>
 
-                  <div className="hidden grid-cols-2 gap-2 border-t border-[#2a241e]/20 pt-2 text-[12px] text-[#4e463c] md:grid">
-                    <p>Số bản dịch: <strong>{translationCount}</strong></p>
-                    <p>{story.reads.toLocaleString('en-US')} lượt đọc mẫu</p>
-                    <p className="font-mono-web3 font-semibold text-[#8e1711]">
-                      {totalStake.toLocaleString('en-US')} INK đã Stake
+                  <div className="hidden grid-cols-2 gap-2 border-t border-[var(--inkwash-2a241e,var(--theme-border))]/20 pt-2 text-[12px] text-[var(--inkwash-4e463c,var(--theme-text-primary))] md:grid">
+                    <p>{t('language.translations', { count: formatNumber(translationCount) })}</p>
+                    <p>{t('common.sampleReads', { count: formatNumber(story.reads) })}</p>
+                    <p className="theme-stake-badge font-mono-web3 font-semibold text-[var(--inkwash-8e1711,var(--theme-danger))]">
+                      {t('common.staked', { amount: formatNumber(totalStake) })}
                     </p>
-                    <p className="font-mono-web3 text-right font-semibold text-[#7c5c22]">
-                      Boost Score: {boostScore.toLocaleString('en-US')}
+                    <p className="font-mono-web3 text-right font-semibold text-[var(--inkwash-7c5c22,var(--theme-warning))]">
+                      {t('common.boostScore', { score: formatNumber(boostScore) })}
                     </p>
                   </div>
-                  <div className="grid min-w-0 gap-0.5 border-t border-[#2a241e]/20 pt-1.5 text-[10px] leading-snug text-[#4e463c] md:hidden">
-                    <p className="break-words">{story.reads.toLocaleString('en-US')} lượt đọc mẫu</p>
-                    <p className="font-mono-web3 break-words font-semibold text-[#8e1711]">
-                      {totalStake.toLocaleString('en-US')} INK đã Stake
+                  <div className="grid min-w-0 gap-0.5 border-t border-[var(--inkwash-2a241e,var(--theme-border))]/20 pt-1.5 text-[10px] leading-snug text-[var(--inkwash-4e463c,var(--theme-text-primary))] md:hidden">
+                    <p className="break-words">{t('common.sampleReads', { count: formatNumber(story.reads) })}</p>
+                    <p className="theme-stake-badge font-mono-web3 break-words font-semibold text-[var(--inkwash-8e1711,var(--theme-danger))]">
+                      {t('common.staked', { amount: formatNumber(totalStake) })}
                     </p>
-                    <p className="font-mono-web3 break-words font-semibold text-[#7c5c22]">
-                      Boost Score: {boostScore.toLocaleString('en-US')}
+                    <p className="font-mono-web3 break-words font-semibold text-[var(--inkwash-7c5c22,var(--theme-warning))]">
+                      {t('common.boostScore', { score: formatNumber(boostScore) })}
                     </p>
                   </div>
                 </ParchmentScrollBox>

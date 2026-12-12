@@ -1,15 +1,16 @@
+import { useI18n } from '../i18n';
+
 export default function EnvironmentBanner() {
+  const { t } = useI18n();
+
   return (
     <aside
       role="status"
       aria-live="polite"
-      className="inkbay-environment-banner sticky top-0 z-50 border-b border-[#8f6e3c] bg-[#f3e8d2] px-3 pb-2 text-center text-sm text-[#3d3021]"
+      className="inkbay-environment-banner theme-environment-banner sticky top-0 z-50 border-b border-[var(--inkwash-8f6e3c,var(--theme-border-accent))] bg-[var(--inkwash-f3e8d2,var(--theme-bg-surface-raised))] px-3 pb-2 text-center text-sm text-[var(--inkwash-3d3021,var(--theme-warning))]"
     >
-      <strong className="mr-1">BẢN XEM THỬ GIAO DIỆN</strong>
-      <span>
-        Pi Login dùng để thử nhận diện trong Sandbox; backend chưa xác minh danh tính. Số dư, quyền
-        đọc, vai trò và giao dịch vẫn là dữ liệu mô phỏng, không có giá trị thực.
-      </span>
+      <strong className="mr-1">{t('environment.preview')}</strong>
+      <span>{t('environment.notice')}</span>
     </aside>
   );
 }
