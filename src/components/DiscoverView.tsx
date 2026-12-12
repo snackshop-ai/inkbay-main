@@ -249,7 +249,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             </p>
           </ParchmentScrollBox>
         ) : (
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3 lg:grid-cols-3">
+          <div className="top-stake-grid grid grid-cols-3 gap-2 md:grid-cols-2 md:gap-3 lg:grid-cols-3">
             {topStakedStories.map((story, idx) => {
               const totalStake = story.stakedInk + (userStakes[story.id] || 0);
               const originLanguage = getOriginLanguage(story);
@@ -259,9 +259,9 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 <ParchmentScrollBox
                   key={story.id}
                   onClick={() => onSelectStory(story)}
-                  className="flex min-w-0 flex-row gap-3 p-3"
+                  className="flex min-w-0 flex-row gap-3 p-3 max-md:flex-col max-md:gap-1 max-md:p-1.5"
                 >
-                  <div className="w-16 shrink-0">
+                  <div className="w-16 shrink-0 max-md:w-full">
                     <StoryCoverArt
                       variant={story.coverVariant}
                       sealText={story.sealText}
@@ -269,7 +269,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                       format={story.format}
                     />
                   </div>
-                  <div className="min-w-0 flex-1 md:hidden">
+                  <div className="top-stake-mobile-copy min-w-0 flex-1 md:hidden">
                     <div className="flex items-start justify-between gap-1 text-[10px] font-medium leading-tight text-[var(--inkwash-7c5c22,var(--theme-warning))]">
                       <span className="font-mono-web3 font-semibold">#{idx + 1}</span>
                       <span className="break-words text-right">
@@ -362,16 +362,16 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             </p>
           </ParchmentScrollBox>
         ) : (
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3 lg:grid-cols-3">
+          <div className="most-read-grid grid grid-cols-3 gap-2 md:grid-cols-2 md:gap-3 lg:grid-cols-3">
             {mostReadStories.map((story) => {
               const totalStake = story.stakedInk + (userStakes[story.id] || 0);
               return (
                 <ParchmentScrollBox
                   key={story.id}
                   onClick={() => onSelectStory(story)}
-                  className="flex min-w-0 flex-row gap-3 p-3"
+                  className="flex min-w-0 flex-row gap-3 p-3 max-md:flex-col max-md:gap-1 max-md:p-1.5"
                 >
-                  <div className="w-16 shrink-0">
+                  <div className="w-16 shrink-0 max-md:w-full">
                     <StoryCoverArt
                       variant={story.coverVariant}
                       sealText={story.sealText}
